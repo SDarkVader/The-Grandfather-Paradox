@@ -76,14 +76,36 @@
  // translucent. Slightly displaced copies produce long diverging lines.
  const stone=flat(0x436576),sites=flat(0x75939c),trace=flat(0xffb334)
  const layer=group(glassTwin),contrast=flat(0x8dd1ed)
+ // The archive is a relief cut on the original bearing centres. Returning
+ // the exposure lifts that relief through the glass. Both damaged spans
+ // stay captive at their far ends while the failed footing settles.
+ const west=group(datum,-1.386,0,0),middle=group(datum,.462,0,0)
+ const shoe=group(datum,-.462,0,0)
+ const signalArm=group(west,1.386-.841,.542,0)
+ const lampGlass=flat(0x8dd1ed)
+ const incidentLight=group(datum,.863,.333,.158)
+ glow(incidentLight,0,0,0,1.238,0xff7225)
+ const train=group(datum)
+ for(let j=0;j<3;j++){
+   const g=group(train,-j*.313,.197,.167)
+   shell(g,j?blue:cool,0,0,0,.283,.132,.052,.039)
+   for(let k=-1;k<=1;k++)box(g,j?iceLight:ink,.072*k,.006,.058,.039,.043,.014)
+   if(j)box(g,silver,.156,-.048,.022,.054,.017,.026)
+   for(let k of [-1,1])cyl(g,silver,k*.086,-.079,.032,.022,.048,'z')
+ }
+ batch(train,true)
  function viaduct(root,ghost){
    const archM=ghost?trace:stone,fine=ghost?trace:contrast,span=ghost?trace:sites
-   function piece(m,x,y,z,w,h,d=.021){return box(root,m,x,y,z,w,h,d)}
+   // Preserve the registration of the flat negative. Only the physical
+   // relief breaks into rigid bodies, including the rail above each arch.
+   let part=root
+   function piece(m,x,y,z,w,h,d=.021){return box(part,m,x-(part===root?0:part.position.x),y,z,w,h,d)}
    function edge(a,b,w,m=fine){
      const dx=b[0]-a[0],dy=b[1]-a[1]
      piece(m,(a[0]+b[0])/2,(a[1]+b[1])/2,.084,Math.hypot(dx,dy)+.009,w).rotation.z=Math.atan2(dy,dx)
    }
    for(let j=0;j<3;j++){
+     if(!ghost)part=[west,middle,root][j]
      const x=(j-1)*.924
      for(let k=0;k<13;k++){
        const a=pi*(k+.5)/13
@@ -91,32 +113,77 @@
      }
    }
    for(let j=0;j<4;j++){
+     if(!ghost)part=j===1?shoe:root
      const x=(j-1.5)*.924
      piece(archM,x,-.667,.029,.132,.313,.067)
      piece(span,x,-.537,.053,.187,.072,.089)
      piece(fine,x,-.821,.041,.252,.042,.083)
      piece(span,x,-.863,.028,.286,.049,.066)
    }
-   piece(archM,0,.007,.032,3.144,.153,.115)
-   piece(fine,0,.061,.114,3.183,.018)
-   piece(fine,0,-.031,.114,3.183,.018)
-   for(let k=-14;k<=14;k++)piece(span,k*.105,.128,.041,.013,.14)
-   piece(fine,0,.186,.038,3.086,.018)
+   for(let j=0;j<3;j++){
+     if(!ghost)part=[west,middle,root][j]
+     const l=[-1.572,-.462,.462][j],r=[-.462,.462,1.572][j]
+     piece(archM,(l+r)/2,.007,.032,r-l,.153,.115)
+     // Put the exposed rail under the wheel centres. The rear handrail
+     // is further into the relief, so the two still separate at oblique views.
+     if(!ghost){
+       piece(fine,(l+r)/2,.084,.199,r-l,.024,.027)
+       piece(archM,(l+r)/2,.051,.137,r-l,.052,.129)
+     }
+     for(let y of [.061,-.031,.186])piece(fine,(l+r)/2,y,y===.186?.038:.114,r-l,.018)
+   }
+   for(let k=-14;k<=14;k++){
+     const x=k*.105
+     if(!ghost)part=x<-.462?west:x<.462?middle:root
+     piece(span,x,.128,.041,.013,.14)
+   }
+   part=root
    // Guard cabin and relays.
    piece(archM,.865,.282,.037,.53,.382,.116)
-   for(let j=0;j<3;j++)piece(fine,.745+j*.125,.331,.117,.082,.133)
+   for(let j=0;j<3;j++){
+     piece(ghost?fine:lampGlass,.745+j*.125,.331,.117,.082,.133)
+   }
    edge([.526,.443],[.886,.668],.064);edge([.886,.668],[1.201,.443],.064)
    piece(span,1.052,.623,.046,.113,.23,.089)
    // The semaphore is recognizable even at a large offset.
+   if(!ghost)part=west
    piece(fine,-.837,.418,.098,.049,.673)
    piece(archM,-.837,.688,.044,.104,.162,.058)
-   edge([-.841,.542],[-1.198,.387],.077)
+   if(ghost)edge([-.841,.542],[-1.198,.387],.077)
+   else{
+     box(signalArm,fine,-.1785,-.0775,.084,.399,.077,.021).rotation.z=Math.atan2(.155,.357)
+     cyl(signalArm,stone,0,0,.098,.071,.029,'z')
+   }
    piece(fine,-.833,.796,.046,.126,.062)
    for(let k=0;k<7;k++)piece(span,-.919,.246+k*.063,.101,.123,.018)
    piece(span,-.98,.403,.076,.017,.49)
    batch(root)
  }
  viaduct(datum,false);viaduct(layer,true)
+ batch(west);batch(middle)
+ let exposure=S.evidence?1:0
+ function projectIncident(dt,read){
+   exposure=read?Math.min(1,exposure+dt*.235):0
+   const u=(t,d)=>{const v=cl((exposure-t)/d,0,1);return v*v*(3-2*v)}
+   const {wet,hot,late,shock}=S.incident
+   // The cradle retracts, the slab rises, then the stored loads act.
+   datum.position.z=.018+.226*u(.047,.156)
+   const drop=wet?cl(.135+.198*(shock-1),.135,.245)*u(.218,.204):0
+   shoe.position.y=-drop
+   west.rotation.z=-Math.asin(drop/.924)
+   middle.rotation.z=-west.rotation.z
+   const slip=late?u(.201,.22):0
+   signalArm.rotation.z=slip*(-1.481+.113*sin(56*exposure)*Math.exp(-3*slip))
+   signalArm.children[0].material=slip>.3?coral:contrast
+   incidentLight.visible=hot&&exposure>.19
+   const burn=hot?u(.19,.16)*(.87+.11*sin(93*exposure)+.02*sin(163*exposure)):0
+   incidentLight.children[0].material.opacity=burn
+   lampGlass.color.setRGB(.267+.733*burn,.638-.481*burn,.847-.803*burn)
+   const clear=!hot&&!late&&!wet
+   train.visible=clear&&read&&exposure>.205
+   if(train.visible)train.position.x=-.864+2.241*u(.208,.755)
+ }
+
  const filmMaterial=new T.MeshBasicMaterial({transparent:true,color:0xffb956,opacity:.056,side:T.DoubleSide,depthWrite:false})
  mesh(layer,new T.PlaneGeometry(3.23,1.861),filmMaterial)
  for(let s of [-1,1])for(let i of [-1,1]){
@@ -279,7 +346,7 @@
  station(id,{
    views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
    note:'Two jaws carry the old glass survey. Its gold spans once lay exactly over the blue viaduct. Each returning wave records a different distance to the same event. Two traces can cross twice. Only the lower cradle can read a captured sample.',
-   rewind(){S.negative=null;slip=0;held=false;deploy=.001;previous=''},
+   rewind(){S.negative=null;slip=exposure=0;held=false;deploy=.001;previous=''},
    tick(dt){
      p.visible=S.era==='future'&&!!S.incident
      lightWell.intensity=0
@@ -287,6 +354,7 @@
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
      const n=N(),stage=n.stage,ready=window.salvaged()
      const [x,y,kind]=locus()
+     projectIncident(dt,stage===3)
      lightWell.intensity=ready?3.75:.64
      slip=Math.max(0,slip-dt)
      const before=n.arms[0],after=n.arms[1]
@@ -319,12 +387,13 @@
      else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','RETURN TO BASE')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
      lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
-     mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy))
+     mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample
-     probe.visible=reader.visible=field.visible
-     probe.position.set(u,v,.314)
+     reader.visible=field.visible
+     probe.visible=field.visible||stage===3&&exposure<.16
+     probe.position.set(u,v,.314-.695*cl(exposure/.16,0,1))
      rim.material=slip?coral:stage===2?cool:amber
-     cross.visible=stage===1;flash.visible=shard.visible=stage===2
+     cross.visible=stage===1;flash.visible=shard.visible=stage>=2
      shard.rotation.y=clock*1.53
      if(probe.visible){
        let a=V(0,-1.14,.227)

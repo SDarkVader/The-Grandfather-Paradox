@@ -101,6 +101,18 @@ const coreIndex=stations.length
  },()=>{if(S[kk]>.88){S[kk]=1;sfx('latch',4)}else if(S[kk]<.1)S[kk]=0},()=>true,()=>[0,1.09+s*(.523+.373*(1-S[kk])),3.5,.06])
  batch(piece);batch(half)
  }
+ // Two lap dogs sink over the copper tongue as each cam passes.
+ // The shoes return to the open angle if the player backs the sleeve out.
+ const dogs=[]
+ for(const side of [-1,1]){
+   const dog=group(center,side*.518,-.084,.237)
+   cyl(dog,steel,0,0,0,.045,.05,'z')
+   box(dog,brass,0,.085,0,.052,.185,.036)
+   box(dog,enamel,0,.161,.003,.086,.041,.048)
+   box(dog,ink,0,.071,.019,.016,.109,.01)
+   cyl(dog,cu,0,0,.034,.031,.021,'z')
+   dogs.push({side,dog})
+ }
  const lock=group(center)
  for(let i=0;i<2;i++){
  let g=group(lock);g.rotation.z=pi*i
@@ -127,12 +139,46 @@ const coreIndex=stations.length
  cyl(hand,oxid,0,0,.062,.096,.11,'z')
  cyl(hand,cu,0,0,.126,.052,.035,'z')
  box(hand,brass,0,0,.057,.354,.042,.045)
- const balls=[-1,1].map(s=>{
-   let arm=group(hand)
-   rod(arm,steel,[.04*s,0,.01],[.163*s,0,.056],.02)
-   cyl(arm,cu,.146*s,0,.051,.056,.09,'z')
-   return arm
- })
+ // Two equal-length links scissor from each flyball to an axial
+ // sleeve. The radial stops are set by the player's selected flyweights.
+ const regulator=group(hand),weights=[],slides=[]
+ for(const side of [-1,1]){
+   cyl(hand,steel,.071*side,0,.045,.016,.337)
+   const bridge=group(hand)
+   box(bridge,oxid,0,0,.062,.182,.027,.024)
+   for(const side of [-1,1])cyl(bridge,brass,side*.071,0,.045,.022,.034)
+   slides.push(bridge)
+ }
+ cyl(regulator,steel,0,0,.052,.057,.092,'z')
+ ring(regulator,cu,0,0,.086,.058,.008)
+ for(const side of [-1,1]){
+   const fly=group(hand)
+   cyl(fly,cu,0,0,0,.053,.072,'z')
+   cyl(fly,steel,0,0,.037,.043,.013,'z')
+   cyl(fly,enamel,0,0,.048,.015,.009,'z')
+   const arms=[-1,1].map(d=>{
+     const arm=group(hand)
+     box(arm,d===1?brass:steel,side*.081,0,0,.162,.029,.024)
+     box(arm,ink,side*.081,0,.014,.087,.009,.006)
+     cyl(arm,steel,0,0,.007,.019,.042,'z')
+     return arm
+   })
+   weights.push({side,fly,arms})
+ }
+ function flyout(amount){
+   // The axle and link lengths constrain the lift and the opening.
+   const u=.064+amount*(.045+.018*Math.max(0,S.massRadius)),h=Math.sqrt(.162**2-u*u)
+   for(const {side,fly,arms} of weights){
+     fly.position.set(side*(.071+u),0,.093)
+     for(const [j,arm] of arms.entries()){
+       const s=j?1:-1
+       arm.position.set(side*.071,s*h,.084)
+       arm.rotation.z=-side*s*Math.atan2(h,u)
+     }
+   }
+   slides.forEach((g,i)=>g.position.y=(i?1:-1)*h)
+   regulator.position.z=.06*(.149-h)/.078
+ }
  grab(carriage,'governor','Centrifugal regulator','pull',[1,0,0],()=>S.hubTravel,v=>{
   S.hubTravel=cl(v,0,.96)
  },()=>{if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
@@ -207,7 +253,7 @@ const coreIndex=stations.length
  cyl(dock,iron,x,-.733,.063,.069,.096,'z')
  lamps.push(cyl(dock,black,x,-.733,.121,.043,.035,'z'))
  }
- let bay=group(center,.989,-.586,.131)
+ const bay=group(bed,.989,.054,.131)
  box(bay,steel,0,0,-.071,.225,.758,.085)
  cyl(bay,brass,0,0,.03,.026,.704)
  let shoe=group(bay,0,-.27,.062)
@@ -216,25 +262,80 @@ const coreIndex=stations.length
  grab(shoe,'ram','Transfer ram','pull',[0,1,0],()=>S.coreStroke,v=>{
  if(!arming()){jam();return}
  S.coreStroke=cl(v,0,.54)
- if(S.coreStroke>.514)commitBuild()
- },()=>{if(!S.coreFit)S.coreStroke=0})
+ },()=>{
+   if(S.coreStroke>.514&&arming()&&!S.coreFit){
+     commitBuild()
+     if(!S.cycle)reveal(coreIndex,'transfer')
+   }else if(!S.coreFit)S.coreStroke=0
+ })
+ // A captive trunnion tips the head onto two running shoes. A second
+ // rack takes it under the pod once the loaded journals lie flat.
+ const skid=group(bed),runners=group(bed),roll=[]
+ for(const s of [-1,1]){
+   const x=s*.814
+   box(runners,ink,x,-.179,-.943,.153,.221,2.63)
+   box(runners,steel,x,-.067,-.943,.115,.021,2.67)
+   box(runners,cu,x,-.053,-.943,.032,.013,2.64)
+   for(let j=0;j<15;j++)box(runners,brass,x+.054*s,-.044,.291-.175*j,.026,.012,.046)
+   box(skid,oxid,x,.089,0,.152,.104,.516)
+   for(const z of [-.171,.171]){
+     const runner=group(skid,x,0,z)
+     cyl(runner,steel,0,0,0,.054,.137,'x')
+     cyl(runner,cu,.079*s,0,0,.047,.029,'x')
+     box(runner,ink,.095*s,0,0,.008,.02,.077)
+     roll.push(runner)
+   }
+   const socket=group(skid,x,.143,0)
+   cyl(socket,ink,0,0,0,.087,.118)
+   cyl(socket,cu,0,.061,0,.096,.028)
+   const journal=group(center,x,0,0)
+   cyl(journal,steel,0,0,0,.093,.188,'x')
+   cyl(journal,brass,.096*s,0,0,.082,.034,'x')
+   box(journal,ink,.115*s,0,0,.009,.038,.134)
+ }
+ const columns=[-1,1].map(s=>cyl(skid,steel,s*.814,.389,0,.048,.552))
+ batch(runners)
+ const ease=(x,lo,hi)=>{const t=cl((x-lo)/(hi-lo),0,1);return t*t*(3-2*t)}
  let placed=S.coreFit?1:0
+
  const podLamp=light(0,.9,2.23,0x81f9ff,0,3.9)
  station(id,{
  views:[{name:'Rotor',at:cx,az:-.016,el:.12,d:3.3,span:2.79,width:3.02},{name:'Spindle',at:[0,1.09,3.4],az:.06,el:.06,d:1.97,span:1.68,width:1.71}],
  note:'The shaft flats have to clear both forks. The green jacket overlaps the white lip. Slide the regulator into the centre to print the three test traces. The red line marks the nominal load. The ram transfers the whole assembly.',
  tick(dt){
- placed=S.coreFit?Math.min(1,placed+dt*.95):0
- let working=assemblyReady()&&S.fabricated?1:0
- let up=S.coreFit?1-placed:working
- center.position.set(0,.04+up*.6,-placed*2.13)
- center.rotation.x=-(1-up)*pi*.5
- center.scale.setScalar(.82+.18*up)
+ const prior=placed
+ placed=S.coreFit?Math.min(1,placed+dt/(S.cycle?1.42:2.26)):0
+ const working=assemblyReady()&&S.fabricated
+ // The raised hull clears the top of the regulator before the rack
+ // can run. Lower the vehicle onto the journals before dropping the rails.
+ const tilt=ease(placed,.115,.427),lower=ease(placed,.287,.472)
+ const travel=ease(placed,.478,.744),sink=ease(placed,.768,1)
+ const support=ease(placed,0,.109)*(1-ease(placed,.927,1))
+ const rise=1.028*ease(placed,.104,.436)*(1-ease(placed,.735,.943))
+ podCycle.loading=S.coreFit&&placed<1
+ podCycle.lift(rise,support)
+ if(prior<.111&&placed>=.111)sfx('mass',4,.43)
+ if(prior<.46&&placed>=.46)sfx('keeper',4,.74)
+ if(prior<.751&&placed>=.751)sfx('seal',4,.82)
+ if(prior<.93&&placed>=.93)sfx('heavy',4,.58)
+ center.position.set(0,.64-.45*lower-.305*sink,-2.13*travel)
+ center.rotation.x=-tilt*pi*.5
+ skid.position.set(0,-.503*sink,center.position.z)
+ runners.position.y=-.503*sink
+ for(const part of columns){
+   const high=.64-.45*lower+.198*sink
+   part.position.y=(high+.128)*.5;part.scale.y=high-.128
+ }
+ for(const runner of roll)runner.rotation.x=-travel*2.13/.054
+ // The recorder stays upright on the frame while its stand descends.
+ plot.rotation.x=tilt*pi*.5
+ plot.position.set(0,.953*(1-ease(placed,0,.24)),.098-.705*ease(placed,0,.24))
+
  bed.visible=S.era==='now'&&!previewing&&!!(working||S.coreFit&&placed<1)
  dock.visible=S.keelEarned;arbor.visible=S.keelEarned
  cheeks[0].visible=S.seatEarned;cheeks[1].visible=S.cast
  halves[0].visible=S.weight;halves[1].visible=S.shellFit
- plot.visible=bed.visible&&clamped();readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible&&!installed();bay.visible=seated()
+ plot.visible=bed.visible&&clamped()&&placed<.24;readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible&&!installed()
  carriage.position.x=S.hubTravel-.96
  if(S.cycle&&S.coreFit&&S.era==='now'&&placed>=1&&!jump)eraShift('future')
  if(loadOK()&&!S.coreFit){
@@ -243,17 +344,28 @@ const coreIndex=stations.length
    S.coreSpin+=dt*rate;run=.44
  }
  spin+=(run>0?1-spin:-spin)*Math.min(1,dt*6)
- balls.forEach((g,j)=>g.position.x=(j?1:-1)*spin*.043)
+ flyout(spin)
+ for(const {side,dog} of dogs){
+   dog.visible=seated()
+   dog.rotation.z=side*1.28*(1-ease(S.collar,-.82,-.17))
+ }
+
  lamps.forEach((o,i)=>{o.material=[driven(),S.ringTrue,S.shellFit,S.canopyFit&&S.seatFit&&S.visor<.05,S.coreSpin>=tau][i]?ready:shake>0?strip:ink})
 
- if(S.coreFit&&S.era!=='home'&&!S.boarded&&!S.run)S.visor=Math.min(1.72,S.visor+dt*1.1)
+ if(S.coreFit&&placed>.797&&S.era!=='home'&&!S.boarded&&!S.run)S.visor=Math.min(1.72,S.visor+dt*1.1)
  shoe.position.y=S.coreStroke-.27
+ bay.position.y=.054-.968*ease(placed,.08,.42)
+ bay.visible=seated()&&placed<.42
  podLamp.position.set(working?.81:0,working?2.2:.9,working?4.84:2.23)
  podLamp.intensity=S.era!=='now'?0:working?4.9:placed*4.3
  podLamp.color.setHex(working?0xfff2dc:S.era==='home'?0xffb36a:0x81f9ff)
  if(!loadOK()||!clamped()){S.coreSpin=0}
  shake=Math.max(0,shake-dt);run=Math.max(0,run-dt)
- hand.rotation.z=S.coreSpin;arbor.rotation.z=S.spindle
+ // The drive coasts after the shaft dogs disengage. Closing the
+ // visor interlock can clear S.coreSpin, but cannot reverse the flyballs.
+ if(!S.coreFit)hand.rotation.z=S.coreSpin
+ else if(placed<1&&S.incident)hand.rotation.z+=5.4*Math.sqrt(2.5956/S.incident.inertia)*dt*(1-ease(placed,0,.45))
+ arbor.rotation.z=S.spindle
  arbor.position.x=.032*shake*sin(clock*43)
  lock.rotation.z=S.collar
  cheeks.forEach((o,i)=>o.position.x=(i?1:-1)*.707*(1-S[i?'cheekR':'cheekL']))

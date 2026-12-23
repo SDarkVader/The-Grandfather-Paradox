@@ -241,7 +241,7 @@ function inspectField(i,p,c){
    return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
-function stopTransition(){transitPass.stop();sequence=look=null}
+function stopTransition(){clearRelease();transitPass.stop();sequence=look=null}
 function playAngles(steps){
  const from={yaw,pitch,zoom},frames=[]
  for(const [field,time,hold=0] of steps){
@@ -280,6 +280,10 @@ function inspect(i,p,c){
 // targets that track the hand. A new touch interrupts immediately.
 function reveal(i,event){
  if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
+ if(releaseShots[event]){
+   releaseView={name:event,start:clock}
+   return
+ }
  if(inspection&&(inspection.station!==i||!inspection.field))return
  if(!inspection)inspection={before:{yaw,pitch,zoom},station:i,field:event}
  if(event==='capture'){
@@ -294,17 +298,12 @@ function reveal(i,event){
    playAngles([['catch',.65]])
  }else if(event==='pour'){
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
- }else if(event==='unship'){
-   playAngles([[[0,2.07,1.55,6.86,4.16,1.61,.89],.57,.65],
-     [[0,1.48,2.08,5.99,3.035,1.56,.9],.68]])
- }else if(event==='gasket'){
-   playAngles([[[-.68,1.79,1.6,7.46,3.56,1.84,.91],.76]])
  }else if(event==='pressure'){
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
      [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
  }
 }
-function syncLens(){$('back').hidden=!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
+function syncLens(){$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
 function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
@@ -329,6 +328,7 @@ function arrive(){
  $('info').hidden=true
 }
 function back(){
+ if(releaseView){stopTransition();view(0);return}
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
@@ -366,6 +366,7 @@ let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
+ if(releaseView){stopTransition();view(0);return}
  if(transitPass.active){
    stopTransition()
    const to=frameVolume(transitFields.tide)
@@ -554,8 +555,74 @@ const transitRail=[
  [8.93, -.418,2.802,3.431,    0,4.94,.39, 53,    0],
  [9.62, -.301,2.839,3.493,    0,3.13,.62, 62,    0],
  [10.27, -.032,1.86,3.271,    0, .84,.98, 49,    0]]
-function railValue(t,k){
- const q=transitRail,last=q.length-1
+// In world metres. Each setup records a physical event from a chosen
+// sightline. No part or moving hand is a camera target. Two setups at
+// different locations can meet on a mechanical impact without a fly-through.
+const releaseShots={
+ unship:{end:4.08,out:.58,frames:[[
+   [.28,1.82,1.24,3.25, .67,.766,1.70, 44,-.03],
+   [1.13,2.49,1.57,4.81, .39,1.49,1.82, 53,-.015],
+   [2.41,1.96,2.12,6.13, .05,2.59,1.39, 57,0],
+   [3.52,.15,1.89,6.84, 0,1.69,1.06, 44,0]
+ ]]},
+ interlock:{end:3.32,out:.56,frames:[[
+   [.24,2.01,1.127,3.31, 1.185,1.044,2.58, 35,-.071],
+   [.83,2.568,1.49,3.25, 1.614,1.229,2.376, 30,-.034],
+   [1.51,3.06,1.52,2.631, 1.972,1.363,2.054, 31,.012],
+   [1.74,3.106,1.46,2.58, 1.972,1.363,2.054, 33,.012]
+ ],[
+   [1.75,.081,.526,3.803, 0,.748,2.713, 32,0],
+   [2.03,0,.572,3.89, 0,.724,2.714, 32,0],
+   [2.82,0,.896,5.971, 0,1.15,2.058, 43,0]
+ ]]},
+ gasket:{end:5.76,out:.74,frames:[[
+   [.32,1.59,2.799,3.563, .968,2.531,2.044, 33,.035],
+   [.97,2.79,2.88,2.858, 1.56,2.54,1.454, 36,.03],
+   [1.58,3.365,3.171,.939, 1.55,2.56,.502, 39,0]
+ ],[
+   [1.63,.762,4.187,2.703, .345,3.09,1.013, 41,.041],
+   [2.52,.137,4.371,2.771, 0,3.125,.968, 45,.017],
+   [3.03,-.179,3.937,3.162, 0,3.204,1, 47,0],
+   [3.96,-1.25,2.953,5.293, 0,3.43,.919, 57,-.025],
+   [4.87,-2.744,1.532,6.31, 0,1.862,1.02, 42,0],
+   [5.19,-2.976,1.493,6.381, 0,1.833,1.036, 42,0]
+ ]]},
+ transfer:{end:2.94,out:.59,frames:[[
+   [.22,1.964,1.736,5.139, .06,1.032,3.209, 42,.016],
+   [.824,1.89,1.41,4.56, 0,.788,3.06, 44,0],
+   [1.28,1.49,.885,4.35, 0,.868,2.526, 44,0],
+   [1.83,.427,.694,4.879, 0,.937,1.54, 41,0],
+   [2.362,-.613,1.032,5.629, 0,1.37,1.71, 43,0]
+ ]]}
+}
+let releaseView=null
+function clearRelease(){
+ if(!releaseView)return
+ const name=releaseView.name
+ if(name!=='transfer'){
+   podCycle.finish(name)
+   sfx('podStop',4)
+ }
+ releaseView=null
+}
+function frameRelease(){
+ if(!releaseView)return
+ const {name,start}=releaseView,shot=releaseShots[name],t=clock-start
+ if(t>=shot.end||jump||S.era!=='now'||S.boarded){releaseView=null;return}
+ const path=shot.frames.findLast(line=>line[0][0]<=t)||shot.frames[0]
+ const k=n=>railValue(t,n,path)
+ const side=name==='interlock'?podCycle.side:1
+ const pos=cam.position.clone(),q=cam.quaternion.clone()
+ cam.position.set(side*k(1),k(2),k(3))
+ cam.lookAt(side*k(4),k(5),k(6))
+ cam.rotateZ(side*k(8))
+ const blend=easeLens(cl(t/shot.frames[0][0][0],0,1))*easeLens(cl((shot.end-t)/shot.out,0,1))
+ cam.quaternion.slerp(q,1-blend);cam.position.lerp(pos,1-blend)
+ const fov=360/pi*Math.atan(Math.tan(k(7)*pi/360)*Math.max(1,1.78/cam.aspect))
+ cam.fov+=blend*(fov-cam.fov)
+}
+function railValue(t,k,q=transitRail){
+ const last=q.length-1
  if(t<=q[0][0])return q[0][k]
  if(t>=q[last][0])return q[last][k]
  const j=q.findIndex(e=>e[0]>=t),a=q[j-1],b=q[j]
@@ -591,7 +658,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- travelLens()
+ travelLens();frameRelease()
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }

@@ -7,10 +7,10 @@ base = Path(__file__).resolve().parent
 groups = {
     'transit': 'orrery.js hall.js layout.js game.js engine.js rigging.js pointer-tests.js transit-test.cjs',
     'water': 'water.js water-test.cjs pump-test.cjs game.js',
-    'pod': 'pod.js pod-lift.js pod-seat.js pod-hall.js rigging.js pointer-tests.js',
+    'pod': 'pod.js pod-lift.js pod-seat.js pod-hall.js rigging.js game.js pod-test.cjs pointer-tests.js bench.json',
     'sound': 'audio.js audio-test.cjs listen.cjs game.js title/menu.js',
     'story': 'engine.js chronology.js passage.js notes.js API.md',
-    'core': 'assembly.js core.js chronology.js assembly-test.js bench.json',
+    'core': 'assembly.js core.js chronology.js passage.js rigging.js assembly-test.js bench.json',
     'survey': 'forensics.js optics.js tide.js membrane.js cell.js forensic-test.js',
     'profiles': 'title/ledger.js title/menu.js engine.js save-test.cjs',
     'title': 'title/menu.html title/menu.css title/menu.js title/light.js title/wordmark.py title/desk.py title/drawing.js landscape.js',
@@ -25,7 +25,7 @@ def read(name):
 
 
 def message(topic):
-    task = read('playground/transit.txt') if topic == 'transit' else (
+    task = read(f'playground/{topic}.txt') if topic in ('transit', 'pod') else (
         f"Review the {topic} subsystem of Meridian Works. Trace a player's action "
         "to its consequence and look for a reproducible failure. Propose a focused "
         "fix if needed, with a regression test and recovery steps.\n"
@@ -43,7 +43,10 @@ if __name__ == '__main__':
         args.pack.mkdir(parents=True, exist_ok=True)
         (args.pack / 'Developer.txt').write_text(read('playground/developer.txt'), encoding='utf-8')
         (args.pack / 'Start here.md').write_text(read('PLAYGROUND.md'), encoding='utf-8')
-        for name in ['API.md', 'playground/developer.txt', 'playground/transit.txt',
+        for name in ['API.md', 'playground/developer.txt', 'playground/transit.txt', 'playground/pod.txt',
+                     'screenshots/sill-interlock.jpg', 'screenshots/canopy-proof.jpg',
+                     'screenshots/core-transfer.jpg', 'screenshots/year-register.jpg',
+                     'screenshots/archive-train.jpg', 'screenshots/archive-cascade.jpg',
                      'screenshots/transit-drive.jpg', 'screenshots/transit-charge.jpg',
                      'screenshots/transit-shoe.jpg', 'screenshots/transit-zenith.jpg', 'screenshots/transit-grip.jpg', 'screenshots/field-journal.jpg',
                      'screenshots/hull.jpg', 'screenshots/pod.jpg', 'screenshots/waterworks.jpg']:

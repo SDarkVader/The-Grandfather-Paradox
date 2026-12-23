@@ -17,7 +17,7 @@
  for(let y of [1,1.29,3.65,3.97])box(g,brass,s*2.36,y,-.24,.221,.074,.385)
  box(g,iron,0,2.43+1.51*s,-.19,4.84,.085,.21)
  for(let i=0;i<13;i++)screw(g,s*2.356,1.03+i*.243,-.046,.035)
- for(let x=.6;x<2.3;x+=1.1){box(g,iron,s*x,.41,.694,1,.654,.04);box(g,enamel,s*x,.41,.73,.924,.57,.055);cyl(g,gold,s*x,.47,.794,.041,.12,'z')}
+ for(let x=.6;x<2.3;x+=1.1){if(s>0&&x>1)continue;box(g,iron,s*x,.41,.694,1,.654,.04);box(g,enamel,s*x,.41,.73,.924,.57,.055);cyl(g,gold,s*x,.47,.794,.041,.12,'z')}
  }
  for(let i=0;i<3;i++){
  let y=levels[i],h=group(bench,0,y,.105);pivot.push(h)
@@ -73,6 +73,37 @@
  S.raiser=0}})
  let cup=group(bench,1.774,1.308,.088)
  cyl(cup,iron,0,-.054,0,.173,.137);ring(cup,gold,0,.033,0,.177,.038,'y')
+ // A front service hatch carries the lower end of the weigh-pan rod.
+ // Its two leaves translate on tracks as the latch drops. The spring
+ // unwinds behind them, drawing the release cable into the floor.
+ const locker=group(bench,1.7,.41,.718),leaves=[],spring=group(locker,0,0,.082)
+ box(locker,black,0,0,0,1,.68,.04)
+ for(const s of [-1,1]){
+   box(locker,steel,0,s*.309,.132,1.08,.042,.068)
+   const leaf=group(locker)
+   leaves.push({leaf,s})
+   box(leaf,enamel,0,0,.153,.466,.567,.033)
+   box(leaf,brassBall,-s*.228,0,.173,.012,.545,.012)
+   box(leaf,gold,-s*.143,0,.174,.09,.026,.013)
+   for(const t of [-1,1])cyl(leaf,iron,s*.139,t*.263,.17,.026,.043,'z')
+ }
+ const stem=group(bench,1.774,0,0)
+ cyl(stem,steel,0,1.075,.09,.054,.353)
+ box(stem,steel,0,.814,.446,.081,.071,.764)
+ cyl(stem,brass,0,.766,.821,.033,.166)
+ cyl(locker,iron,0,0,.055,.218,.057,'z')
+ ring(locker,steel,0,0,.086,.211,.014)
+ const turns=Array.from({length:71},(_,i)=>{
+   const r=.053+.00185*i,a=i*.318
+   return V(r*cos(a),r*sin(a),.021)
+ })
+ mesh(spring,new T.TubeGeometry(new T.CatmullRomCurve3(turns),100,.010,6,false),brassBall,0,0,0)
+ cyl(spring,gold,0,0,.033,.051,.055,'z')
+ box(spring,iron,0,0,.064,.077,.013,.007)
+ cyl(spring,signal,.122,0,.041,.026,.037,'z')
+ const cable=group(locker,.211,0,.074)
+ cyl(locker,black,.211,-.2,.074,.013,.47)
+ for(let i=0;i<5;i++)cyl(cable,brassBall,0,-.023-i*.036,0,.017,.018)
  plaque(g,'CENTRIFUGAL   •   No. 6',0,3.745,-.177,1.34)
 
  const orb=group(bench);ball(orb,brassBall,0,0,0,R)
@@ -136,7 +167,7 @@
  }else if(i===4){S.bv-=1.16*dt;S.bx+=S.bv*dt;orb.position.set(S.bx,1.35+.083*S.bx,.565)
  if(S.bx<=-2.05){S.stage=5;sfx('latch',5,.67)}}
  else if(i===5)orb.position.set(-2.068,1.226+S.raiser,.522)
- else if(i===6)orb.position.set(1.774,1.45-.183*S.delivery,.09)
+ else if(i===6)orb.position.set(1.774,1.45+stem.position.y,.09)
  }
  batch(g,true)
  station(5,{views:[{name:'Balance beams',at:[-6.73,2.05,2.07],az:0,el:.045,d:4.89,span:5.99,width:5.96},
@@ -150,18 +181,27 @@
  brakeLight.material=clear(1)?mint:black
  cage.position.y=1.07+S.raiser
  if(S.stage===6){
-    S.delivery=Math.min(1,S.delivery+dt*1.62)
+    const last=S.delivery
+    S.delivery=Math.min(1,S.delivery+dt*.76)
+    if(last<.362&&S.delivery>=.362)sfx('pin',5,.46)
     if(S.delivery>=1&&!S.weight){
       S.weight=true;sfx('latch',5,.84);sfx('heavy',5,.57)
     }
  }
- cup.position.y=1.308-.183*S.delivery
- counter.position.y=1.84+.183*S.delivery
- yoke.rotation.z=1.53*S.delivery
- chain.scale.y=.232+.183*S.delivery;chain.position.y=1.377-.0915*S.delivery
+ const smooth=t=>t*t*(3-2*t)
+ const stroke=smooth(cl(S.delivery/.39,0,1))
+ const wind=cl((S.delivery-.42)/.58,0,1)
+ stem.position.y=-.183*stroke
+ cup.position.y=1.308+stem.position.y
+ counter.position.y=1.84-stem.position.y
+ yoke.rotation.z=1.53*stroke
+ chain.scale.y=.232-stem.position.y;chain.position.y=1.377+stem.position.y*.5
+ for(const {leaf,s} of leaves)leaf.position.x=s*(.235+.283*smooth(cl((stroke-.28)/.72,0,1)))
+ spring.rotation.z=-6.88*(1-(1-wind)**2)
+ cable.position.y=-((-.211*spring.rotation.z)%.036)
  orb.visible=true
  for(const o of tickMarks)o.visible=S.seatEarned
- if(S.stage===6)orb.position.set(1.774,1.45-.183*S.delivery,.09)
+ if(S.stage===6)orb.position.set(1.774,1.45+stem.position.y,.09)
  if(!S.weight)for(let t=0;t<dt;t+=.01)move(Math.min(dt-t,.01))
  }})
 }

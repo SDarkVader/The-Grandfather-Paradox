@@ -629,37 +629,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       surge:.324,cushion:.412,mirror:.406,step:.232,wade:.271,snow:.243,glassDeck:.226,dust:.245,
       leaf:.339,skin:.375,gust:.316,cooling:.35}
     const materials=['mass','brass','iron','timber','iron','rail']
-    // Inside Transit the listener travels past the mechanism. Keep these
-    // close reflections independent of the stationary workshop emitter.
-    // Reuse the machine beds. Only the short contacts need new samples.
-    let stopPass,flint,collet
-    function stopTransit(){stopPass?.()}
-    function transit(strength){
-      stopTransit()
-      if(!strength||period!=='now'||document.hidden)return
-      flint??=bake(ctx,.17,a=>{
-        tap(a,0,.68,3790)
-        band(a,.003,.139,1667,3.4,.43,.007,.023)
-        metal(a,.004,852,.049,.058,[1,1.37,2.96,4.31])
-        tap(a,.018,.2,4811)
-      })
-      collet??=bake(ctx,.44,a=>{
-        band(a,0,.256,217,.84,1.46,.003,.049)
-        tap(a,.004,.57,1472)
-        metal(a,.011,165,.101,.139,[1,1.29,2.61,5.76,8.29])
-        tap(a,.046,.22,2141)
-      })
+    // The player can leave a travelling shot before its last scheduled
+    // sound. Release only this mechanism, including sources not yet started.
+    const cues=new Map()
+    function stopCue(id){cues.get(id)?.();cues.delete(id)}
+    function stopCues(){for(const cut of cues.values())cut();cues.clear()}
+    function score(id,strength){
+      stopCue(id)
       const start=ctx.currentTime,channel=bus(strength),send=bus(.28),active=new Set()
       channel.connect(mix)
       channel.connect(send).connect(roomSend)
-      const cut=stopPass=()=>{
-        stopPass=null
+      const cut=()=>{
         channel.gain.setTargetAtTime(0,ctx.currentTime,.016)
         for(const src of active)src.stop(ctx.currentTime+.096)
       }
+      cues.set(id,cut)
       // Each knot gives time, level, relative speed, stereo position and
       // time constant. Starting/stopping on the audio clock avoids frame jitter.
-      function layer(buffer,knots){
+      return function layer(buffer,knots){
         const src=ctx.createBufferSource(),level=bus(0)
         const pan=ctx.createStereoPanner?.()||bus()
         src.buffer=buffer
@@ -671,7 +658,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           src.disconnect();level.disconnect();pan.disconnect()
           if(active.size)return
           channel.disconnect();send.disconnect()
-          if(stopPass===cut)stopPass=null
+          if(cues.get(id)===cut)cues.delete(id)
         }
         const [t,amp,speed,x]=knots[0]
         if(!src.loop)level.gain.value=amp
@@ -686,6 +673,102 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         src.start(start+t)
         if(src.loop)src.stop(start+knots.at(-1)[0]+.64)
       }
+    }
+
+    // The moving listener hears the structure from inside the assembly.
+    // Existing machine beds supply the sustained motion. Short contacts
+    // retain the changing material and pan of each side of the frame.
+    let cable,hook,seat,vent
+    function pod(name,strength){
+      if(!strength||period!=='now'||document.hidden)return
+      const layer=score('pod',strength)
+      if(name==='cradle'){
+        // As the clevis clears, the unstressed end of the wire rope
+        // shivers and then runs back through its hanging tackle.
+        cable??=bake(ctx,.73,a=>{
+          band(a,0,.28,703,1.53,.79,.037,.094)
+          tap(a,.061,.49,2170)
+          for(const [f,v] of [[121,.16],[249,.109],[381,.06],[698,.04],[1195,.016]]){
+            mode(a,.065,f,.147,v,.19)
+            mode(a,.069,f*1.014,.125,.65*v,.13)
+          }
+          for(let j=0;j<7;j++)tap(a,.1+j*.034+j*j*.002,.17/(1+.32*j),1440+noise()*249)
+        })
+        layer(cable,[[.031,.262,1.06,-.07]])
+        // Opposed stops take up the load in quick succession. The lighter
+        // second strike carries less weight and rings higher.
+        layer(clips('heavy'),[[.567,.378,.869,-.47]])
+        layer(clips('mass'),[[.663,.247,1.073,.51]])
+        layer(hoist.buffer()||air.buffer(),[
+          [.788,.084,.57,.04,.173],[1.14,.304,1.39,.29,.28],
+          [1.69,.197,1.81,.42,.26],[2.22,.143,.84,.61,.22],[2.65,0,.5,.65,.088]])
+        layer(cable,[[2.58,.161,1.39,.53]])
+        layer(clips('pin'),[[2.94,.168,1.21,.55]])
+      }else if(name==='interlock'){
+        // Each dog scuffs the channel, hits its shoulder and falls back
+        // into the notch. The pair narrows as the bridge pulls in.
+        hook??=bake(ctx,.398,a=>{
+          band(a,0,.142,727,2.26,.54,.037,.094)
+          band(a,.066,.086,2830,1.41,.149,.029,.047)
+          tap(a,.101,.68,1661)
+          metal(a,.103,223,.062,.173,[1,1.68,2.93,5.2,7.01])
+          band(a,.105,.118,281,1.39,1.61,.002,.024)
+          tap(a,.147,.28,2594)
+          mode(a,.147,138,.059,.096,.067)
+        })
+        for(const [t,pitch,width] of [[.42,1.16,.75],[.88,1.04,.53],[1.37,.93,.32]]){
+          for(const side of [-1,1]){
+            const r=pitch+side*.043
+            layer(hook,[[t-.101/r+side*.026,.269,r,side*width]])
+          }
+        }
+        layer(rail.buffer()||air.buffer(),[
+          [1.49,.097,.63,-.24,.102],[1.67,.268,1.19,.09,.122],[1.94,0,.48,.12,.044]])
+        layer(clips('heavy'),[[1.996,.39,1.089,0]])
+        layer(clips('pin'),[[2.159,.179,.89,.066]])
+      }else{
+        // Three muffled catches against the rubber gasket precede a
+        // narrowing air gap. Finally the yoke peels off the glass.
+        seat??=bake(ctx,.36,a=>{
+          band(a,0,.205,361,.87,.94,.063,.119)
+          band(a,.026,.147,1290,2.82,.46,.017,.039)
+          mode(a,.063,113,.054,.234,.251)
+          tap(a,.084,.291,1314)
+          mode(a,.089,487,.047,.086,-.184)
+          metal(a,.094,235,.033,.059,[1,1.77,3.16])
+        })
+        vent??=bake(ctx,1.16,a=>{
+          band(a,0,1.1,584,.82,.57,.129,.421)
+          band(a,.056,.983,1625,1.81,.39,.166,.401)
+          band(a,.207,.83,3720,1.43,.137,.123,.395)
+          band(a,.248,.76,262,4.46,1.39,.26,.293)
+          band(a,.783,.176,1195,6.8,.196,.028,.057)
+          tap(a,1.043,.09,900)
+        })
+        for(const [t,r,x] of [[.34,.93,-.65],[.83,1.07,.63],[1.383,.84,0]])
+          layer(seat,[[t,.255,r,x]])
+        layer(vent,[[1.659,.26,1,-.18]])
+        layer(vent,[[1.815,.168,1.19,.43]])
+        layer(clips('release'),[[2.932,.235,1.08,.13]])
+        layer(clips('friction'),[[3.21,.102,.91,-.23]])
+      }
+    }
+    let flint,collet
+    function transit(strength){
+      if(!strength||period!=='now'||document.hidden)return
+      const layer=score('transit',strength)
+      flint??=bake(ctx,.17,a=>{
+        tap(a,0,.68,3790)
+        band(a,.003,.139,1667,3.4,.43,.007,.023)
+        metal(a,.004,852,.049,.058,[1,1.37,2.96,4.31])
+        tap(a,.018,.2,4811)
+      })
+      collet??=bake(ctx,.44,a=>{
+        band(a,0,.256,217,.84,1.46,.003,.049)
+        tap(a,.004,.57,1472)
+        metal(a,.011,165,.101,.139,[1,1.29,2.61,5.76,8.29])
+        tap(a,.046,.22,2141)
+      })
       // The two curved racks have different tooth counts and radii.
       for(let j=0;j<2;j++)for(let i=0;i<(j?10:14);i++){
         const u=i/(j?9:13),x=j?.09+.57*u:-.67+.61*u
@@ -744,7 +827,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return name
     }
     function play(name,index,strength=1){
-      if(name==='transitStop')return stopTransit()
+      if(name==='transitStop')return stopCue('transit')
+      if(name==='podStop')return stopCue('pod')
+      if(name==='cradle'||name==='interlock'||name==='pressureSeal')return pod(name,clamp(strength))
       if(name==='transit')return transit(clamp(strength))
       const take=voice(name,index),volume=levels[take],amp=clamp(strength)
       if(!volume||!amp||document.hidden)return
@@ -854,8 +939,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ramp(rotor.gain,running?.166*spin+.056*pressure:0,.19)
       ramp(rotor.speed,.41+.613*spin*(state.proofRate||1)+.23*pressure,.41)
     }
-    return {ctx,play,update,stopTransit,setVolume(on){
-      if(!on)stopTransit()
+    return {ctx,play,update,stopCues,setVolume(on){
+      if(!on)stopCues()
       ramp(master.gain,on?.79:0,on?.156:.016)
     }}
   }
@@ -935,14 +1020,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   document.addEventListener('visibilitychange',restore)
   window.addEventListener?.('pageshow',restore)
   window.addEventListener?.('focus',restore)
-  window.addEventListener?.('blur',()=>sound?.stopTransit())
+  window.addEventListener?.('blur',()=>sound?.stopCues())
   // Start only a quiet air loop on entry. Impact sounds require an action.
   window.WorksSound={
     isActive,unlock,mute,
     async toggle(){return isActive()?mute():unlock()},
     era(value){
       if(period===value)return
-      sound?.stopTransit()
+      sound?.stopCues()
       period=value
       if(isActive())sound.play(value==='home'?'horn':'arrival',-1,.49)
     },
@@ -3613,9 +3698,10 @@ window.buildPodLift=function(parent){
   return function update(dt){
     const home=Number(S.canopyFit)
     if(lastY!==null&&parked===home&&lastY===S.roofDrop&&loaded===S.weightHung)return
-    parked+=cl(home-parked,-dt*.87,dt*.87)
+    const elapsed=podCycle.age('gasket')
+    parked=home?cl((elapsed-2.76)/1.72,0,1):0
     const open=smooth(parked/.17),raise=smooth((parked-.14)/.54),fold=smooth((parked-.43)/.57)
-    const wx=(R+.16)*fold,wy=4.58-S.roofDrop*(1-raise)+.53*raise
+    const wx=(R+.16)*fold,wy=4.58-S.roofDrop*(1-raise)+.53*raise+.046*(home?1-smooth((elapsed-.18)/1.34):smooth((S.roofDrop-.94)/.14))
     const tx=wx-R,ty=wy-baseY,length=Math.hypot(tx,ty)
     const a=Math.atan2(ty,tx)+Math.acos(cl((L1*L1+length*length-L2*L2)/(2*L1*length),-1,1))
     const ex=R+L1*cos(a),ey=baseY+L1*sin(a),b=Math.atan2(wy-ey,wx-ex)
@@ -4104,6 +4190,15 @@ window.buildPodHall=function(parent){
 "use strict"
 // The shell is laid out from a common set of waterlines. Each pressure joint
 // has an outside skin, a cut edge and its own inner gasket. World +Z is the nose.
+// Only a released joint starts a stroke. A loaded save reconstructs
+// the final hardware from the earned state without replaying a close-up.
+const podCycle={
+ starts:{},loading:false,
+ get side(){return S.lastShoulder===1?-1:1},
+ start(kind){this.starts[kind]=clock},
+ age(kind){return kind in this.starts?clock-this.starts[kind]:100},
+ finish(kind){delete this.starts[kind]}
+}
 window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  const both=m=>(m.side=T.DoubleSide,m)
  const alloy=(color,spec,shine,reflection)=>{
@@ -4480,6 +4575,143 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  weld(crown)
  const yoke=handle(roof,0,.149,1.311,false,.604)
+ // Six knuckle latches sit across the split between the slipped-in
+ // shoulders and the rising sill. Each fork folds over a fixed cross-pin.
+ const dogs=[],sealLocks=[],vents=[],sockets=[]
+ for(const side of [-1,1]){
+   const part=parts[side<0?1:2]
+   for(const [i,arc] of [.57,.759,.961].entries()){
+     const a=side*arc,h=sill(a)
+     const hinge=group(base,...surface(a,h-.084,.064))
+     hinge.rotation.y=Math.atan2(sin(a)/2.347,cos(a)/1.795)
+     const lug=group(part,...surface(a,h+.091,.063))
+     lug.rotation.y=hinge.rotation.y
+     box(lug,ink,0,0,-.038,.175,.133,.087)
+     for(const s of [-1,1]){
+       box(lug,chrome,.069*s,0,.012,.027,.096,.071)
+       cyl(lug,brassEdge,.082*s,0,.056,.034,.017,'x')
+     }
+     cyl(lug,chrome,0,0,.055,.024,.177,'x')
+     box(hinge,ink,0,-.013,-.033,.182,.116,.107)
+     cyl(hinge,chrome,0,0,.029,.037,.193,'x')
+     weld(lug);weld(hinge)
+     const fork=group(hinge,0,0,.03)
+     for(const s of [-1,1]){
+       box(fork,steelBlue,.041*s,.091,.032,.027,.201,.047)
+       box(fork,chrome,.041*s,.204,.014,.028,.025,.079)
+       cyl(fork,brassEdge,.041*s,0,0,.045,.037,'x')
+     }
+     box(fork,pearl,0,.072,.056,.125,.119,.026)
+     box(fork,ink,0,.069,.071,.075,.024,.011)
+     weld(fork)
+     const tell=box(fork,warm,0,.069,.078,.056,.012,.005)
+     dogs.push({fork,tell,side,i})
+   }
+   // Sliding keys inside the crown chase. At the end of each stroke
+   // the crossbar rotates into an undercut below the glass line.
+   for(const [i,a] of [.54,1.12,2.28].entries()){
+     const angle=a*side
+     const slot=group(roof,...crownAt(angle,0,.049))
+     slot.rotation.y=Math.atan2(sin(angle)/2.347,cos(angle)/1.795)
+     box(slot,ink,0,.024,0,.264,.158,.065)
+     for(const s of [-1,1]){
+       box(slot,chrome,s*.079,.035,.047,.025,.144,.035)
+       cyl(slot,brassEdge,s*.079,.098,.053,.02,.03,'z')
+     }
+     weld(slot)
+     const key=group(slot)
+     box(key,steelBlue,0,.055,.037,.111,.199,.048)
+     box(key,pearl,0,.089,.066,.091,.09,.018)
+     const head=group(key,0,-.034,.071)
+     box(head,ink,0,0,0,.041,.14,.037)
+     cyl(head,chrome,0,0,.018,.033,.024,'z')
+     box(head,teal,0,0,.035,.012,.045,.006)
+     const stud=box(slot,warm,0,.109,.089,.068,.012,.01)
+     sealLocks.push({side,i,key,head,stud})
+   }
+   // Two sets of axial vent reeds surround the real lifting sockets.
+   const relief=group(roof,.77*side,.44,.191)
+   relief.rotation.x=.18
+   box(relief,ink,0,0,0,.393,.027,.205)
+   for(let i=-3;i<=3;i++){
+     const vane=group(relief,.048*i,.014,0)
+     box(vane,frost,.019,0,0,.042,.011,.172)
+     box(vane,brassEdge,.036,0,0,.006,.016,.157)
+     vents.push({side,vane,i})
+   }
+   const socket=group(roof,.77*side,.581,0)
+   cyl(socket,teal,0,0,0,.093,.035)
+   cyl(socket,chrome,0,.022,0,.069,.012)
+   ring(socket,cyan,0,.03,0,.043,.005,'y')
+   sockets.push(socket)
+ }
+ const testRing=group(roof,0,.569,-.144)
+ const meterSectors=[]
+ for(let j=0;j<12;j++){
+   const p=group(testRing);p.rotation.y=j*pi/6
+   box(p,ink,0,0,.151,.073,.011,.051)
+   meterSectors.push(box(p,teal,0,.007,.151,.061,.007,.034))
+ }
+ const packing=group(roof)
+ loop(packing,teal,.026,a=>crownAt(a,0,.018))
+ loop(packing,chrome,.011,a=>crownAt(a,0,.04))
+ // Recessed toggle head driven by the sill handle.
+ const catchHead=group(base,0,.736,1.753)
+ cyl(catchHead,ink,0,0,0,.133,.041,'z')
+ ring(catchHead,chrome,0,0,.024,.114,.011)
+ const tongue=group(catchHead,0,0,.046)
+ for(const s of [-1,1]){
+   box(tongue,brassEdge,.082*s,0,0,.085,.049,.021)
+   cyl(tongue,chrome,.105*s,0,.012,.022,.02,'z')
+ }
+ cyl(tongue,steelBlue,0,0,.013,.077,.035,'z')
+ box(tongue,cyan,0,0,.034,.087,.014,.008)
+ // A relieved, split collet clamps the underside of the ring as the
+ // sling comes off. It remains visible if the ballast was fitted first.
+ const sectors=[]
+ for(let i=0;i<8;i++){
+   const p=group(pod);p.rotation.y=(i+.5)*pi/4
+   const slide=group(p)
+   box(slide,ink,0,.376,0,.227,.119,.36)
+   box(slide,frost,0,.469,-.074,.192,.11,.14)
+   box(slide,brassEdge,0,.544,-.116,.172,.041,.225)
+   box(slide,chrome,0,.57,-.184,.177,.025,.092)
+   for(const s of [-1,1])cyl(slide,steelBlue,.063*s,.573,-.086,.017,.022)
+   weld(slide)
+   sectors.push(slide)
+ }
+ function fittings(){
+   const lock=podCycle.age('interlock'),test=podCycle.age('gasket'),land=podCycle.age('unship')
+   for(const [i,block] of sectors.entries()){
+     block.visible=S.dock
+     block.position.z=1.494-.284*smooth((land-.04-.039*(i%4))/.47)
+   }
+   for(const {fork,tell,side,i} of dogs){
+     const start=[.42,.88,1.37][i]+(side===podCycle.side?0:.096)
+     const t=lock-start,u=S.shellFit?smooth((t+.39)/.39):0
+     fork.rotation.x=1.91*(1-u)+.018*u
+     fork.position.z=.03+.024*(1-smooth(t/.128))
+     tell.material=u===1?cyan:orange
+   }
+   tongue.rotation.z=S.shellFit?pi*.5*smooth((lock-1.46)/.54):0
+   for(const {side,i,key,head,stud} of sealLocks){
+     const at=[.43,.91,1.48][i]
+     const t=test-at
+     key.position.y=S.canopyFit?.026-.157*smooth((t+.4)/.33):.026
+     const a=S.canopyFit?smooth((t+.17)/.17):0
+     head.rotation.z=side*a*pi/2
+     stud.material=a===1?cyan:warm
+   }
+   const compressed=S.canopyFit?smooth((test-.22)/1.31):0
+   packing.position.y=-.046+.041*compressed
+   const proof=S.canopyFit?smooth((test-1.49)/1.26):0
+   for(let j=0;j<12;j++)meterSectors[j].material=j<Math.round(12*proof)?cyan:teal
+   for(const {vane,side,i} of vents){
+     const t=test-1.58-.039*(side*i+3)
+     vane.rotation.z=S.canopyFit?side*1.24*smooth(t/.31)*(1-smooth((t-.59)/.39)):0
+   }
+   for(const p of sockets)p.position.y=.58-.107*(S.canopyFit?smooth((test-3.06)/.34):0)
+ }
  // Four independent load paths. A floating bridge couples the left and
  // right shoes. Leading by more than its travel forces the bridge against stop.
  // Existing saves stored back travel up to 1.896 m. A raised rear
@@ -4529,13 +4761,20 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const p=progress(j)
   if(S.boundShoe&&S.boundShoe===j)return
   if(p>.955){
-   S.height[j]=travel[j];S.stuck[j]=true;sfx(j===3?'seal':'keeper',4,.97)
+   S.height[j]=travel[j];S.stuck[j]=true
+   if(j===1||j===2)S.lastShoulder=j
+   if(j!==3)sfx('keeper',4,.97)
   }else{
    if(j===0||j===3)S.height[j]=0
    else if(!S.boundShoe&&p>.475&&p<.56)S.height[j]=travel[j]*.5
    sfx('click',3,.55)
   }
+  const prior=S.shellFit
   S.shellFit=S.stuck.every(Boolean)
+  if(!prior&&S.shellFit){
+    podCycle.start('interlock');sfx('interlock',4)
+    reveal(3,'interlock')
+  }
  }
  for(let j=0;j<4;j++){
   const grip=grips[j]
@@ -4638,7 +4877,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     const [side,row,r,z]=positions[i], j=side<0?1:2
     const u=progress(j), travelEdge=1.39+(1-u)*travel[j]+.69
     const f=smooth(1-Math.abs(r-travelEdge)/1.09)
-    const y=(.42+.253*f-.084*row)*(1-smooth(parks))*transitHeight
+    const unloaded=S.shellFit?smooth((podCycle.age('interlock')-1.36-.28*(r-1.33))/.55):0
+    const y=(.42+.253*f-.084*row)*(1-unloaded)*transitHeight
     const place=(g,dy)=>g.setMatrixAt(i,matrix.makeTranslation(side*r,y+dy,z))
     place(pucks,-.357);place(shoesLit,.011);place(contact,.034)
     const hot=S.boundShoe===j||stalled===j&&impact>0||stalled===3&&impact>0&&!S.stuck[j]
@@ -4661,9 +4901,11 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  weld(curtain)
  const liftUpdate=window.buildPodLift(group(pod))
  return {yoke,shells:[back,left,right,base],update:(dt,retreat,mast)=>{
-   const trans=smooth(cl(retreat*1.44,0,1))
+   const trans=smooth((retreat-.33)/.48)
    impact=Math.max(0,impact-dt)
-   parks=cl(parks+(S.shellFit?1:-1)*dt*1.73,0,1)
+   const lock=podCycle.age('interlock')
+   parks=S.shellFit?smooth((lock-1.53)/.86):0
+   fittings()
    support(trans)
    docks.visible=trans<1;docks.position.y=-1.62*trans
    guides.visible=S.dock&&parks<1;guides.position.y=-smooth(parks)
@@ -4687,10 +4929,15 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    }
    rocker.rotation.z=cl((progress(2)-progress(1))*.42,-.213,.213)
    for(let j=0;j<4;j++)grips[j].visible=!S.stuck[j]&&S.dock
+   if(S.shellFit){
+     grips[3].visible=lock<2.11
+     grips[3].position.z=1.818-.204*smooth((lock-1.49)/.62)
+   }
    base.position.y=-(1-progress(3))*.24-1.26*(1-trans)
    base.visible=trans>0
    signal.color.setHex(S.coreFit?0xc5fffd:S.canopyFit?0x7adfdb:S.shellFit?0xffbf79:0x367d86)
-   roof.position.y=top-.33+1.08-S.roofDrop
+   const takeUp=S.canopyFit?.046*(1-smooth((podCycle.age('gasket')-.18)/1.34)):0
+   roof.position.y=top-.33+1.08-S.roofDrop+(S.canopyFit?takeUp:.046*smooth((S.roofDrop-.94)/.14))
    yoke.visible=!!S.weight&&mast<.57;yoke.position.z=1.311-.214*mast
    door.visible=true
    door.position.y=roof.position.y-top
@@ -4740,7 +4987,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   darkGlass.opacity=.26
   let retreat=S.dock?1:0, movement=0, rotation=0, shake=0
   const car=group(hoist), deck=group(hoist), hook=group(hoist), ropes=[]
-  const x=()=>S.travel/2, rail=()=>S.dock?5*cl((retreat-.46)/.54,0,1):x()
+  const x=()=>S.travel/2, rail=()=>S.dock?5*ease(cl((retreat-.65)/.35,0,1)):x()
   const y=()=>bed+S.cable, free=()=>(S.keelFit||S.weightHung)&&!S.dock
   // Stow each independent fixture only after the last part leaves it.
   // Reconstruct a parked shop immediately when loading a completed save.
@@ -4758,7 +5005,14 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   function bolt(p,a,b,c){cyl(p,brass,a,b,c,.053,.067,'z');cyl(p,black,a,b,c+.04,.025,.017,'z')}
   // Trolley, four flanged rollers and a grooved winding drum.
   box(car,green,0,0,0,1.86,.29,1.97)
-  const drum=group(car,0,-.3,0)
+  // The winding carriage extends on paired runners. It takes the empty
+  // falls outside the dome before winding them past the crown line.
+  const slide=group(car), drum=group(slide,0,-.3,0)
+  for(const s of [-1,1]){
+    box(car,carbon,s*.795,-.103,.471,.21,.182,1.18)
+    box(slide,nickel,s*.795,-.135,-.468,.133,.119,1.266)
+    cyl(slide,carbon,s*.795,-.293,0,.081,.15,'x')
+  }
   cyl(drum,red,0,0,0,.29,1.65,'x')
   for(let s of [-1,1]){
     for(let t of [-1,1])cyl(car,iron,s*.67,.18,t*.89,.27,.19,'z')
@@ -4773,7 +5027,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       cyl(block,nickel,t*.087,0,0,.046,.031,'x')
       ropes.push({s,t,fall:cyl(hoist,carbon,0,0,0,.026,1)})
     }
-    box(car,titanium,s*.72,-.201,-.147,.114,.28,.095)
+    box(slide,titanium,s*.72,-.201,-.147,.114,.28,.095)
     rod(hook,iron,[s*.72,.51,0],[s*.72,.51,.76],.058)
     cyl(hook,steel,s*.72,.51,.78,.113,.12,'z')
     box(hook,red,s*.64,.51,.84,.18,.18,.13)
@@ -4881,8 +5135,11 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       if(S.dock)return
       if(x()>.055||S.cable>.032){jam();say('The pin binds under load.');return}
       S.clevis=cl(v,0,.74)
-      if(S.clevis>=.71){S.travel=S.cable=0;S.dock=true;sfx('heavy',3)}
-    },end:()=>{if(!S.dock)S.clevis=0;else reveal(3,'unship')}})
+    },end:()=>{
+      if(S.clevis<.71){S.clevis=0;return}
+      S.travel=S.cable=0;S.dock=true
+      podCycle.start('unship');sfx('cradle',3);reveal(3,'unship')
+    }})
   const keel=group(pod), couch=group(pod,0,.33,0), gantry=group(pod,0,.33,0)
   // No vehicle geometry is exposed in the empty bed until a station releases it.
   for(let [h,r,d,m] of [[.08,2.16,.16,black],[.17,2,.06,titanium],[.23,1.97,.08,carbon],[.29,1.48,.08,carbon]])
@@ -4963,6 +5220,45 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const seatTrack=group(pod)
   // The rear seat lip rises clear of its rails when the hinge is pulled.
   for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
+  // Fixed-length knee braces unfold from the sled. Their moving ends
+  // share the same journals as the backrest, even on a partial stroke.
+  const braces=[],linkLength=.508
+  for(const s of [-1,1]){
+    const x=s*.573
+    const knee=group(couch,x,0,0),ankle=group(couch,x,.527,.257)
+    const shoulder=group(chair,x,.405,-.169)
+    for(const pin of [ankle,shoulder]){
+      cyl(pin,carbon,-.101*s,0,0,.043,.217,'x')
+      cyl(pin,nickel,.012*s,0,0,.041,.051,'x')
+    }
+    cyl(knee,carbon,0,0,0,.064,.098,'x')
+    cyl(knee,nickel,s*.055,0,0,.051,.019,'x')
+    cyl(knee,coral,s*.069,0,0,.024,.013,'x')
+    const links=[1,-1].map(t=>{
+      const arm=group(knee,s*t*.023,0,0)
+      box(arm,t>0?carbon:titanium,0,linkLength/2,0,.035,linkLength,.063)
+      box(arm,nickel,0,linkLength/2,.032,.019,linkLength-.079,.008)
+      return arm
+    })
+    braces.push({knee,ankle,links})
+  }
+  let trackDrop=Number(S.seatFit)
+  function unfoldSeat(dt){
+    const t=chair.rotation.x
+    const dy=.682+.405*cos(t)+.169*sin(t)-.527
+    const dz=-.411+.405*sin(t)-.169*cos(t)-.257
+    const ratio=Math.sqrt(Math.max(0,linkLength**2/(dy*dy+dz*dz)-.25))
+    const y=dy*.5+dz*ratio,z=dz*.5-dy*ratio
+    for(const {knee,ankle,links} of braces){
+      knee.position.y=ankle.position.y+y
+      knee.position.z=ankle.position.z+z
+      links[0].rotation.x=Math.atan2(-z,-y)
+      links[1].rotation.x=Math.atan2(dz-z,dy-y)
+    }
+    trackDrop=moveTo(trackDrop,S.seatFit,dt*1.56)
+    seatTrack.position.y=-.93*ease(trackDrop)
+    seatTrack.visible=S.seatEarned&&trackDrop<1
+  }
   const seatGrip=window.carriageHandle
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
@@ -5004,7 +5300,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     set:v=>{
       const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4);reveal(4,'gasket')}else S.roofDrop=0}})
+    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
   const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
@@ -5127,6 +5423,32 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     }
   }
   batch(feet,true)
+  // The governor stands proud of the trunnion when it's tipped flat.
+  // Four telescoping rams lift the keel and its bearing as one body,
+  // leaving an open centre lane for the two running shoes.
+  const jacks=[]
+  for(const s of [-1,1])for(const t of [-1,1]){
+    const foot=group(fixedRig,s*1.442,0,t*.51),inner=group(foot),cap=group(foot)
+    cyl(foot,carbon,0,.234,0,.131,.426)
+    cyl(foot,titanium,0,.412,0,.145,.073)
+    cyl(inner,nickel,0,.237,0,.101,.45)
+    cyl(inner,carbon,0,.437,0,.114,.052)
+    cyl(cap,titanium,0,.246,0,.083,.472)
+    cyl(cap,carbon,0,.482,0,.126,.096)
+    cyl(cap,nickel,0,.539,0,.145,.033)
+    cyl(cap,coral,0,.57,0,.148,.031)
+    jacks.push({foot,inner,cap})
+  }
+  podCycle.lift=(rise,stroke)=>{
+    vehicle.position.y=rise
+    if(S.dock&&!away)deck.position.y=bed+rise
+    for(const {foot,inner,cap} of jacks){
+      foot.visible=stroke>0
+      foot.position.y=-.61*(1-stroke)+rise*.282
+      inner.position.y=rise*.36
+      cap.position.y=rise*.718
+    }
+  }
   let away=false
   window.legacyOff=flag=>{
     away=!!flag
@@ -5147,11 +5469,11 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     note:'The carriage clears the two stops at different heights. Both shoulders ride the same bridge. If one runs too far ahead, the bridge cants.',
     status:()=>S.shellFit?'Four seams close.':S.dock?'The shoes share one floating bridge.':'The hoist bears against two separate anchors.',
     tick(dt){
-      retreat=S.dock?Math.min(1,retreat+dt*.63):0
+      retreat=S.dock?cl(podCycle.age('unship')/3.65,0,1):0
       movement=Math.max(0,movement-dt*3)
       soundState.wind=S.dock&&retreat<1?.7:movement
       shake=Math.max(0,shake-dt)
-      const park=ease(cl(retreat/.46,0,1))
+      const park=ease(cl((retreat-.11)/.5,0,1))
       // The lower crossing beams return into the deck and the high ones
       // retract into the roof before the empty trolley heads back east.
       for(const {a,b} of aprons){
@@ -5175,13 +5497,16 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       car.position.set(rail()-5,5.54,0)
       deck.position.set(x()-5,y(),0)
       deck.rotation.z=.06*shake*sin(shake*42)
-      hook.position.set(rail()-5,y()+3.82*cl(retreat/.46,0,1),0)
-      hook.visible=retreat<.45
+      const reach=1.74*(ease(cl((retreat-.18)/.209,0,1))-ease(cl((retreat-.71)/.23,0,1)))
+      const lift=.85*ease(cl((retreat-.101)/.213,0,1))+2.97*ease(cl((retreat-.32)/.372,0,1))
+      slide.position.z=reach
+      hook.position.set(rail()-5,y()+lift,reach)
+      hook.visible=true
       bar.position.x=S.clevis
-      drum.rotation.x=(S.cable+3.82*cl(retreat/.46,0,1))*2/.3
+      drum.rotation.x=(S.cable+lift)*2/.3
       for(let {s,t,fall} of ropes){
         const bottom=hook.position.y+.73
-        fall.position.set(rail()-5+s*.72,(5.22+bottom)/2,t*.147)
+        fall.position.set(rail()-5+s*.72,(5.22+bottom)/2,reach+t*.147)
         fall.scale.y=5.22-bottom
       }
     }
@@ -5198,7 +5523,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       // The hydraulic ram starts the lift before the keeper clears. A
       // drop in pressure lowers the ballast until the latch takes its load.
       ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
-      counterRise=S.weight?1:cl(S.delivery||0,0,1)
+      counterRise=S.weight?1:cl(((S.delivery||0)-.42)/.58,0,1)
       seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
       keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
@@ -5210,18 +5535,19 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       if(S.seatEarned&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
-      couch.visible=!!S.seatEarned;seatTrack.visible=S.seatEarned&&!S.seatFit
+      couch.visible=!!S.seatEarned
       couch.position.z=1.25-S.cs
       couch.position.y=.33-1.42*(1-ease(seatRise))
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
-      mastPark=moveTo(mastPark,S.canopyFit,dt*.94)
+      if(couch.visible)unfoldSeat(dt)
+      mastPark=S.canopyFit?cl((podCycle.age('gasket')-2.74)/1.12,0,1):0
       const mast=ease(mastPark)
       weightRail.visible=counterRise>0&&mastPark<1
-      weightRail.position.y=5.55*(mast+1-ease(counterRise))
+      weightRail.position.y=5.55*(mast+(1-counterRise)**2)
       roof.visible=true
       trim.position.y=-.39*mast
       trim.visible=mastPark<1
-      mass.position.y=S.mass+1+1.48*(1-ease(counterRise))
+      mass.position.y=S.mass+1+1.48*(1-counterRise)**2
       sheave.rotation.z=-(mass.position.y-1)/.139;idler.rotation.z=-S.roofDrop/.139
       sling.position.y=4.38-.5*S.roofDrop;sling.scale.y=.291+S.roofDrop
       pulleyLine.position.y=(3.29+mass.position.y)/2
@@ -5274,7 +5600,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  for(let y of [1,1.29,3.65,3.97])box(g,brass,s*2.36,y,-.24,.221,.074,.385)
  box(g,iron,0,2.43+1.51*s,-.19,4.84,.085,.21)
  for(let i=0;i<13;i++)screw(g,s*2.356,1.03+i*.243,-.046,.035)
- for(let x=.6;x<2.3;x+=1.1){box(g,iron,s*x,.41,.694,1,.654,.04);box(g,enamel,s*x,.41,.73,.924,.57,.055);cyl(g,gold,s*x,.47,.794,.041,.12,'z')}
+ for(let x=.6;x<2.3;x+=1.1){if(s>0&&x>1)continue;box(g,iron,s*x,.41,.694,1,.654,.04);box(g,enamel,s*x,.41,.73,.924,.57,.055);cyl(g,gold,s*x,.47,.794,.041,.12,'z')}
  }
  for(let i=0;i<3;i++){
  let y=levels[i],h=group(bench,0,y,.105);pivot.push(h)
@@ -5330,6 +5656,37 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  S.raiser=0}})
  let cup=group(bench,1.774,1.308,.088)
  cyl(cup,iron,0,-.054,0,.173,.137);ring(cup,gold,0,.033,0,.177,.038,'y')
+ // A front service hatch carries the lower end of the weigh-pan rod.
+ // Its two leaves translate on tracks as the latch drops. The spring
+ // unwinds behind them, drawing the release cable into the floor.
+ const locker=group(bench,1.7,.41,.718),leaves=[],spring=group(locker,0,0,.082)
+ box(locker,black,0,0,0,1,.68,.04)
+ for(const s of [-1,1]){
+   box(locker,steel,0,s*.309,.132,1.08,.042,.068)
+   const leaf=group(locker)
+   leaves.push({leaf,s})
+   box(leaf,enamel,0,0,.153,.466,.567,.033)
+   box(leaf,brassBall,-s*.228,0,.173,.012,.545,.012)
+   box(leaf,gold,-s*.143,0,.174,.09,.026,.013)
+   for(const t of [-1,1])cyl(leaf,iron,s*.139,t*.263,.17,.026,.043,'z')
+ }
+ const stem=group(bench,1.774,0,0)
+ cyl(stem,steel,0,1.075,.09,.054,.353)
+ box(stem,steel,0,.814,.446,.081,.071,.764)
+ cyl(stem,brass,0,.766,.821,.033,.166)
+ cyl(locker,iron,0,0,.055,.218,.057,'z')
+ ring(locker,steel,0,0,.086,.211,.014)
+ const turns=Array.from({length:71},(_,i)=>{
+   const r=.053+.00185*i,a=i*.318
+   return V(r*cos(a),r*sin(a),.021)
+ })
+ mesh(spring,new T.TubeGeometry(new T.CatmullRomCurve3(turns),100,.010,6,false),brassBall,0,0,0)
+ cyl(spring,gold,0,0,.033,.051,.055,'z')
+ box(spring,iron,0,0,.064,.077,.013,.007)
+ cyl(spring,signal,.122,0,.041,.026,.037,'z')
+ const cable=group(locker,.211,0,.074)
+ cyl(locker,black,.211,-.2,.074,.013,.47)
+ for(let i=0;i<5;i++)cyl(cable,brassBall,0,-.023-i*.036,0,.017,.018)
  plaque(g,'CENTRIFUGAL   •   No. 6',0,3.745,-.177,1.34)
 
  const orb=group(bench);ball(orb,brassBall,0,0,0,R)
@@ -5393,7 +5750,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }else if(i===4){S.bv-=1.16*dt;S.bx+=S.bv*dt;orb.position.set(S.bx,1.35+.083*S.bx,.565)
  if(S.bx<=-2.05){S.stage=5;sfx('latch',5,.67)}}
  else if(i===5)orb.position.set(-2.068,1.226+S.raiser,.522)
- else if(i===6)orb.position.set(1.774,1.45-.183*S.delivery,.09)
+ else if(i===6)orb.position.set(1.774,1.45+stem.position.y,.09)
  }
  batch(g,true)
  station(5,{views:[{name:'Balance beams',at:[-6.73,2.05,2.07],az:0,el:.045,d:4.89,span:5.99,width:5.96},
@@ -5407,18 +5764,27 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  brakeLight.material=clear(1)?mint:black
  cage.position.y=1.07+S.raiser
  if(S.stage===6){
-    S.delivery=Math.min(1,S.delivery+dt*1.62)
+    const last=S.delivery
+    S.delivery=Math.min(1,S.delivery+dt*.76)
+    if(last<.362&&S.delivery>=.362)sfx('pin',5,.46)
     if(S.delivery>=1&&!S.weight){
       S.weight=true;sfx('latch',5,.84);sfx('heavy',5,.57)
     }
  }
- cup.position.y=1.308-.183*S.delivery
- counter.position.y=1.84+.183*S.delivery
- yoke.rotation.z=1.53*S.delivery
- chain.scale.y=.232+.183*S.delivery;chain.position.y=1.377-.0915*S.delivery
+ const smooth=t=>t*t*(3-2*t)
+ const stroke=smooth(cl(S.delivery/.39,0,1))
+ const wind=cl((S.delivery-.42)/.58,0,1)
+ stem.position.y=-.183*stroke
+ cup.position.y=1.308+stem.position.y
+ counter.position.y=1.84-stem.position.y
+ yoke.rotation.z=1.53*stroke
+ chain.scale.y=.232-stem.position.y;chain.position.y=1.377+stem.position.y*.5
+ for(const {leaf,s} of leaves)leaf.position.x=s*(.235+.283*smooth(cl((stroke-.28)/.72,0,1)))
+ spring.rotation.z=-6.88*(1-(1-wind)**2)
+ cable.position.y=-((-.211*spring.rotation.z)%.036)
  orb.visible=true
  for(const o of tickMarks)o.visible=S.seatEarned
- if(S.stage===6)orb.position.set(1.774,1.45-.183*S.delivery,.09)
+ if(S.stage===6)orb.position.set(1.774,1.45+stem.position.y,.09)
  if(!S.weight)for(let t=0;t<dt;t+=.01)move(Math.min(dt-t,.01))
  }})
 }
@@ -5785,6 +6151,15 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       S.pastWater=1;S.throat=0;S.futureDry=true;sfx('chime',0,.78)
     }
   }
+  // Air arriving from the pickup breaks the siphon. The intake
+  // pinches first. The outlet pinches only after the final slug crosses.
+  let purge=S.futureDry?1:0
+  const phase=(at,span)=>{
+    const k=cl((purge-at)/span,0,1)
+    return k*k*(3-2*k)
+  }
+  const deliveredAngle=s=>S[s<0?'fieldL':'fieldR']*(1-phase(s<0?.034:.588,.319))
+  const meniscus=ball(future,chalk,0,0,0,.078)
   let blocked=0,flowA=0,flowB=0,settled=0
   function pulseFailure(){if(blocked<=0)sfx('click',0,.45);blocked=.48}
   const reach=(i,a)=>[i*(1.448-rf*cos(a)),lumenY+.051+rf*sin(a)]
@@ -5877,7 +6252,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   }
   const sheath=tube(shell,.032),sleeve=tube(gel,0)
   function shapeAt(x){
-    const gap=cl((x<0?S.fieldL:S.fieldR)/.398,0,1)
+    const gap=cl(deliveredAngle(x)/.398,0,1)
     const neck=Math.exp(-Math.pow((Math.abs(x)-.905)/.17,4))*(1-gap)
     const fluid=Math.exp(-Math.pow(x/.604,4))*S.throat
     return [lumenY+.5*fluid-.103*neck,.118+.49*fluid-.107*neck,.144+.09*fluid+.052*neck]
@@ -5934,6 +6309,10 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       const flow=cl(dt*a*.33*Math.sign(head)*Math.sqrt(Math.abs(head)),-S.pastWater,1-S.pastWater)
       S.pastWater+=flow;flowA+=flow;flowB+=flow;dry()
     }
+    const before=purge
+    purge=S.futureDry?Math.min(1,purge+dt*.63):0
+    if(before<.353&&purge>=.353)sfx('latch',0,.41)
+    if(before<.907&&purge>=.907)sfx('pour',0,.44)
     const [u,v,w]=offsets()
     reservoirs[1].unit.position.set(u,v,w)
     magnet.color.setHex(S.primed?0xffa34b:0x365164)
@@ -5942,18 +6321,32 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       part.position.copy(a).lerp(b,.5);part.scale.y=a.distanceTo(b)
       part.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
     }
+    const drained=phase(.584,.344)
+    siphonCore.position.copy(a).lerp(b,.5+drained*.5)
+    siphonCore.scale.y*=1-drained
     siphonCore.position.z+=.078
-    siphonCore.visible=S.primed
-    const stamp=S.fieldL+'/'+S.fieldR+'/'+S.throat
+    siphonCore.visible=S.primed&&drained<1
+    const front=-1.456+2.912*phase(.133,.451)
+    meniscus.visible=purge>.133&&drained<1
+    if(!drained){
+      const [y,h,d]=shapeAt(front)
+      meniscus.position.set(front,y,.405+d)
+      meniscus.scale.set(.132,Math.min(h,.066),.047)
+    }else{
+      meniscus.position.copy(a).lerp(b,drained)
+      meniscus.position.z+=.083
+      meniscus.scale.setScalar(.044)
+    }
+    const stamp=S.fieldL+'/'+S.fieldR+'/'+S.throat+'/'+purge
     if(initial||lastShape!==stamp){
       shapeLine(sheath);shapeLine(sleeve)
       lastShape=stamp;initial=false
     }
     fields.forEach(({s,key,jaw},i)=>{
-      const [x,y]=reach(s,S[key])
+      const angle=deliveredAngle(s),[x,y]=reach(s,angle)
       jaw.position.set(x,y+.006,.536)
-      jaw.rotation.z=-s*S[key]*.273
-      neckLights[i].color.setHex(!litUp?0x637c91:S[key]<.24?0xff8474:0x8dfbff)
+      jaw.rotation.z=-s*angle*.273
+      neckLights[i].color.setHex(!litUp?0x637c91:purge?0x69fbda:angle<.24?0xff8474:0x8dfbff)
     })
     yoke.position.set(0,lumenY+.215+S.throat,.52)
     chevron.rotation.x=pi*cl((S.throat-.245)/.24,0,1)
@@ -5964,7 +6357,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       const x=1.515*((i/12+flux*2.25+20)%1)-(s<0?1.515:0)
       const [y,h,d]=shapeAt(x)
       o.position.set(x,y+.19*h*cos(i+time),.405+1.02*d)
-      o.visible=litUp&&h>.037&&S[s<0?'fieldL':'fieldR']>.16
+      o.visible=litUp&&h>.037&&deliveredAngle(s)>.16&&(!purge||x>front)
       o.scale.set(.019+pulse*.14,.014,.015)
     })
     reservoirs.forEach(({s,waterColumn,surface,bubbles})=>{
@@ -6152,12 +6545,64 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   cyl(iris,brass,0,0,0,.203,.118,'z')
   const pilot=cyl(iris,black,0,0,.087,.149,.064,'z')
   ring(iris,gold,0,0,.121,.152,.016)
+  // The well lamp has an oil flame and a hinged silvered reflector.
+  // The wick is under the collector only at the sill. The draining
+  // float opens the port and throws a patch of light on the pilot buckle.
+  const lampShade=group(lantern,0,.756,.192)
+  cyl(lampShade,brass,0,0,0,.023,.412,'x')
+  box(lampShade,oldIron,0,-.189,0,.369,.379,.032)
+  box(lampShade,nickel,0,-.189,-.021,.327,.357,.012)
+  const lens=group(iris,0,0,.146)
+  for(let i=0;i<4;i++)ring(lens,glass,0,0,.009*(3-i),.033+i*.032,.013)
+  const blinds=[]
+  for(let i=-2;i<=2;i++){
+    const w=Math.sqrt(.15**2-(.054*i)**2)
+    const slat=group(lens,0,i*.054,.052)
+    cyl(slat,brass,0,0,0,.008,.355,'x')
+    box(slat,oldIron,0,.002,.008,w*2,.056,.009)
+    box(slat,copper,0,-.024,.014,w*2,.005,.004)
+    blinds.push(slat)
+  }
+  const source=V(1.153,1.726,.092),target=V(-X,1.45,1.80-Z)
+  const throwAxis=target.clone().sub(source),throwLength=throwAxis.length()
+  const projection=group(past,...source.toArray())
+  projection.quaternion.setFromUnitVectors(V(0,1,0),throwAxis.normalize())
+  const lampRays=[]
+  for(const distance of [.205,.285,.328]){
+    const tint=new T.MeshBasicMaterial({color:0xffc583,blending:T.AdditiveBlending,
+      side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false})
+    lampRays.push(mesh(projection,new T.CylinderGeometry(distance,.112,1,24,1,true),tint,0,0,0))
+  }
+  glow(iris,0,0,.252,1.16,0xffd3a1)
+  const flare=iris.children.at(-1)
+  const lampSpot=group(past,...target.toArray())
+  glow(lampSpot,0,0,.04,.972,0xffae52)
+  function signalWell(landed){
+    const opening=landed?cl((S.returnWater-.125)/.736,0,1):0
+    lampShade.rotation.x=-1.816*opening
+    for(const [j,slat] of blinds.entries()){
+      const a=cl(opening*1.85-j*.208,0,1)
+      slat.rotation.x=-1.56*a*a*(3-2*a)
+    }
+    const aperture=cl((opening-.214)/.756,0,1)
+    const firelight=.92+.06*sin(time*11)+.02*sin(time*27)
+    flare.material.opacity=.73*aperture*firelight
+    lampSpot.children[0].material.opacity=.61*aperture*firelight
+    projection.visible=aperture>0
+    for(const [i,ray] of lampRays.entries()){
+      ray.scale.y=throwLength;ray.position.y=throwLength/2
+      ray.material.opacity=(.043-.011*i)*aperture*firelight
+    }
+    pilot.material=opening>.26?lit:black
+    halo.visible=landed;halo.children[0].material.opacity=(.21+.29*opening)*firelight
+    wick.material=landed?lit:cream
+  }
   batch(frameF,true);batch(frameP,true)
   let time=0,crumble=S.iceSplit?1:0
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
-    rewind(){clearFlow();blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
+    rewind(){clearFlow();purge=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
     status:()=>'',note:'A pinch isolates a column of water. Half a tank will prime the siphon and free the receiver. Water always seeks the lowest open vessel. In the old well a white line marks the lamp sill. An open sluice cannot support a crossing. The overflow drains back to the well.',
     tick(dt){
       const glimpse=previewing&&inFlood()
@@ -6215,7 +6660,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         crest.position.y=pond.position.y+pond.scale.y/2
         raft.position.y=lampHeight()
         lantern.position.set(.441+S.lampRaft,landed?high:raft.position.y,.068)
-        halo.visible=landed;wick.material=landed?lit:cream;pilot.material=landed?lit:black
+        signalWell(landed)
         escape.visible=landed&&S.sluice<.19&&S.returnWater<1
         iceWater.opacity=.59*volume
         if(S.returnWater>=1&&!S.pastFixed){S.pastFixed=true;sfx('chime',0,.98)}
@@ -6328,6 +6773,18 @@ const coreIndex=stations.length
  },()=>{if(S[kk]>.88){S[kk]=1;sfx('latch',4)}else if(S[kk]<.1)S[kk]=0},()=>true,()=>[0,1.09+s*(.523+.373*(1-S[kk])),3.5,.06])
  batch(piece);batch(half)
  }
+ // Two lap dogs sink over the copper tongue as each cam passes.
+ // The shoes return to the open angle if the player backs the sleeve out.
+ const dogs=[]
+ for(const side of [-1,1]){
+   const dog=group(center,side*.518,-.084,.237)
+   cyl(dog,steel,0,0,0,.045,.05,'z')
+   box(dog,brass,0,.085,0,.052,.185,.036)
+   box(dog,enamel,0,.161,.003,.086,.041,.048)
+   box(dog,ink,0,.071,.019,.016,.109,.01)
+   cyl(dog,cu,0,0,.034,.031,.021,'z')
+   dogs.push({side,dog})
+ }
  const lock=group(center)
  for(let i=0;i<2;i++){
  let g=group(lock);g.rotation.z=pi*i
@@ -6354,12 +6811,46 @@ const coreIndex=stations.length
  cyl(hand,oxid,0,0,.062,.096,.11,'z')
  cyl(hand,cu,0,0,.126,.052,.035,'z')
  box(hand,brass,0,0,.057,.354,.042,.045)
- const balls=[-1,1].map(s=>{
-   let arm=group(hand)
-   rod(arm,steel,[.04*s,0,.01],[.163*s,0,.056],.02)
-   cyl(arm,cu,.146*s,0,.051,.056,.09,'z')
-   return arm
- })
+ // Two equal-length links scissor from each flyball to an axial
+ // sleeve. The radial stops are set by the player's selected flyweights.
+ const regulator=group(hand),weights=[],slides=[]
+ for(const side of [-1,1]){
+   cyl(hand,steel,.071*side,0,.045,.016,.337)
+   const bridge=group(hand)
+   box(bridge,oxid,0,0,.062,.182,.027,.024)
+   for(const side of [-1,1])cyl(bridge,brass,side*.071,0,.045,.022,.034)
+   slides.push(bridge)
+ }
+ cyl(regulator,steel,0,0,.052,.057,.092,'z')
+ ring(regulator,cu,0,0,.086,.058,.008)
+ for(const side of [-1,1]){
+   const fly=group(hand)
+   cyl(fly,cu,0,0,0,.053,.072,'z')
+   cyl(fly,steel,0,0,.037,.043,.013,'z')
+   cyl(fly,enamel,0,0,.048,.015,.009,'z')
+   const arms=[-1,1].map(d=>{
+     const arm=group(hand)
+     box(arm,d===1?brass:steel,side*.081,0,0,.162,.029,.024)
+     box(arm,ink,side*.081,0,.014,.087,.009,.006)
+     cyl(arm,steel,0,0,.007,.019,.042,'z')
+     return arm
+   })
+   weights.push({side,fly,arms})
+ }
+ function flyout(amount){
+   // The axle and link lengths constrain the lift and the opening.
+   const u=.064+amount*(.045+.018*Math.max(0,S.massRadius)),h=Math.sqrt(.162**2-u*u)
+   for(const {side,fly,arms} of weights){
+     fly.position.set(side*(.071+u),0,.093)
+     for(const [j,arm] of arms.entries()){
+       const s=j?1:-1
+       arm.position.set(side*.071,s*h,.084)
+       arm.rotation.z=-side*s*Math.atan2(h,u)
+     }
+   }
+   slides.forEach((g,i)=>g.position.y=(i?1:-1)*h)
+   regulator.position.z=.06*(.149-h)/.078
+ }
  grab(carriage,'governor','Centrifugal regulator','pull',[1,0,0],()=>S.hubTravel,v=>{
   S.hubTravel=cl(v,0,.96)
  },()=>{if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
@@ -6434,7 +6925,7 @@ const coreIndex=stations.length
  cyl(dock,iron,x,-.733,.063,.069,.096,'z')
  lamps.push(cyl(dock,black,x,-.733,.121,.043,.035,'z'))
  }
- let bay=group(center,.989,-.586,.131)
+ const bay=group(bed,.989,.054,.131)
  box(bay,steel,0,0,-.071,.225,.758,.085)
  cyl(bay,brass,0,0,.03,.026,.704)
  let shoe=group(bay,0,-.27,.062)
@@ -6443,25 +6934,80 @@ const coreIndex=stations.length
  grab(shoe,'ram','Transfer ram','pull',[0,1,0],()=>S.coreStroke,v=>{
  if(!arming()){jam();return}
  S.coreStroke=cl(v,0,.54)
- if(S.coreStroke>.514)commitBuild()
- },()=>{if(!S.coreFit)S.coreStroke=0})
+ },()=>{
+   if(S.coreStroke>.514&&arming()&&!S.coreFit){
+     commitBuild()
+     if(!S.cycle)reveal(coreIndex,'transfer')
+   }else if(!S.coreFit)S.coreStroke=0
+ })
+ // A captive trunnion tips the head onto two running shoes. A second
+ // rack takes it under the pod once the loaded journals lie flat.
+ const skid=group(bed),runners=group(bed),roll=[]
+ for(const s of [-1,1]){
+   const x=s*.814
+   box(runners,ink,x,-.179,-.943,.153,.221,2.63)
+   box(runners,steel,x,-.067,-.943,.115,.021,2.67)
+   box(runners,cu,x,-.053,-.943,.032,.013,2.64)
+   for(let j=0;j<15;j++)box(runners,brass,x+.054*s,-.044,.291-.175*j,.026,.012,.046)
+   box(skid,oxid,x,.089,0,.152,.104,.516)
+   for(const z of [-.171,.171]){
+     const runner=group(skid,x,0,z)
+     cyl(runner,steel,0,0,0,.054,.137,'x')
+     cyl(runner,cu,.079*s,0,0,.047,.029,'x')
+     box(runner,ink,.095*s,0,0,.008,.02,.077)
+     roll.push(runner)
+   }
+   const socket=group(skid,x,.143,0)
+   cyl(socket,ink,0,0,0,.087,.118)
+   cyl(socket,cu,0,.061,0,.096,.028)
+   const journal=group(center,x,0,0)
+   cyl(journal,steel,0,0,0,.093,.188,'x')
+   cyl(journal,brass,.096*s,0,0,.082,.034,'x')
+   box(journal,ink,.115*s,0,0,.009,.038,.134)
+ }
+ const columns=[-1,1].map(s=>cyl(skid,steel,s*.814,.389,0,.048,.552))
+ batch(runners)
+ const ease=(x,lo,hi)=>{const t=cl((x-lo)/(hi-lo),0,1);return t*t*(3-2*t)}
  let placed=S.coreFit?1:0
+
  const podLamp=light(0,.9,2.23,0x81f9ff,0,3.9)
  station(id,{
  views:[{name:'Rotor',at:cx,az:-.016,el:.12,d:3.3,span:2.79,width:3.02},{name:'Spindle',at:[0,1.09,3.4],az:.06,el:.06,d:1.97,span:1.68,width:1.71}],
  note:'The shaft flats have to clear both forks. The green jacket overlaps the white lip. Slide the regulator into the centre to print the three test traces. The red line marks the nominal load. The ram transfers the whole assembly.',
  tick(dt){
- placed=S.coreFit?Math.min(1,placed+dt*.95):0
- let working=assemblyReady()&&S.fabricated?1:0
- let up=S.coreFit?1-placed:working
- center.position.set(0,.04+up*.6,-placed*2.13)
- center.rotation.x=-(1-up)*pi*.5
- center.scale.setScalar(.82+.18*up)
+ const prior=placed
+ placed=S.coreFit?Math.min(1,placed+dt/(S.cycle?1.42:2.26)):0
+ const working=assemblyReady()&&S.fabricated
+ // The raised hull clears the top of the regulator before the rack
+ // can run. Lower the vehicle onto the journals before dropping the rails.
+ const tilt=ease(placed,.115,.427),lower=ease(placed,.287,.472)
+ const travel=ease(placed,.478,.744),sink=ease(placed,.768,1)
+ const support=ease(placed,0,.109)*(1-ease(placed,.927,1))
+ const rise=1.028*ease(placed,.104,.436)*(1-ease(placed,.735,.943))
+ podCycle.loading=S.coreFit&&placed<1
+ podCycle.lift(rise,support)
+ if(prior<.111&&placed>=.111)sfx('mass',4,.43)
+ if(prior<.46&&placed>=.46)sfx('keeper',4,.74)
+ if(prior<.751&&placed>=.751)sfx('seal',4,.82)
+ if(prior<.93&&placed>=.93)sfx('heavy',4,.58)
+ center.position.set(0,.64-.45*lower-.305*sink,-2.13*travel)
+ center.rotation.x=-tilt*pi*.5
+ skid.position.set(0,-.503*sink,center.position.z)
+ runners.position.y=-.503*sink
+ for(const part of columns){
+   const high=.64-.45*lower+.198*sink
+   part.position.y=(high+.128)*.5;part.scale.y=high-.128
+ }
+ for(const runner of roll)runner.rotation.x=-travel*2.13/.054
+ // The recorder stays upright on the frame while its stand descends.
+ plot.rotation.x=tilt*pi*.5
+ plot.position.set(0,.953*(1-ease(placed,0,.24)),.098-.705*ease(placed,0,.24))
+
  bed.visible=S.era==='now'&&!previewing&&!!(working||S.coreFit&&placed<1)
  dock.visible=S.keelEarned;arbor.visible=S.keelEarned
  cheeks[0].visible=S.seatEarned;cheeks[1].visible=S.cast
  halves[0].visible=S.weight;halves[1].visible=S.shellFit
- plot.visible=bed.visible&&clamped();readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible&&!installed();bay.visible=seated()
+ plot.visible=bed.visible&&clamped()&&placed<.24;readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible&&!installed()
  carriage.position.x=S.hubTravel-.96
  if(S.cycle&&S.coreFit&&S.era==='now'&&placed>=1&&!jump)eraShift('future')
  if(loadOK()&&!S.coreFit){
@@ -6470,17 +7016,28 @@ const coreIndex=stations.length
    S.coreSpin+=dt*rate;run=.44
  }
  spin+=(run>0?1-spin:-spin)*Math.min(1,dt*6)
- balls.forEach((g,j)=>g.position.x=(j?1:-1)*spin*.043)
+ flyout(spin)
+ for(const {side,dog} of dogs){
+   dog.visible=seated()
+   dog.rotation.z=side*1.28*(1-ease(S.collar,-.82,-.17))
+ }
+
  lamps.forEach((o,i)=>{o.material=[driven(),S.ringTrue,S.shellFit,S.canopyFit&&S.seatFit&&S.visor<.05,S.coreSpin>=tau][i]?ready:shake>0?strip:ink})
 
- if(S.coreFit&&S.era!=='home'&&!S.boarded&&!S.run)S.visor=Math.min(1.72,S.visor+dt*1.1)
+ if(S.coreFit&&placed>.797&&S.era!=='home'&&!S.boarded&&!S.run)S.visor=Math.min(1.72,S.visor+dt*1.1)
  shoe.position.y=S.coreStroke-.27
+ bay.position.y=.054-.968*ease(placed,.08,.42)
+ bay.visible=seated()&&placed<.42
  podLamp.position.set(working?.81:0,working?2.2:.9,working?4.84:2.23)
  podLamp.intensity=S.era!=='now'?0:working?4.9:placed*4.3
  podLamp.color.setHex(working?0xfff2dc:S.era==='home'?0xffb36a:0x81f9ff)
  if(!loadOK()||!clamped()){S.coreSpin=0}
  shake=Math.max(0,shake-dt);run=Math.max(0,run-dt)
- hand.rotation.z=S.coreSpin;arbor.rotation.z=S.spindle
+ // The drive coasts after the shaft dogs disengage. Closing the
+ // visor interlock can clear S.coreSpin, but cannot reverse the flyballs.
+ if(!S.coreFit)hand.rotation.z=S.coreSpin
+ else if(placed<1&&S.incident)hand.rotation.z+=5.4*Math.sqrt(2.5956/S.incident.inertia)*dt*(1-ease(placed,0,.45))
+ arbor.rotation.z=S.spindle
  arbor.position.x=.032*shake*sin(clock*43)
  lock.rotation.z=S.collar
  cheeks.forEach((o,i)=>o.position.x=(i?1:-1)*.707*(1-S[i?'cheekR':'cheekL']))
@@ -6542,7 +7099,7 @@ function tickTime(dt){
  }
  const tongue=cyl(outside,scarlet,0,0,.05,.085,.075,'z')
  const litBuckle=group(outside,0,0,.109);glow(litBuckle,0,0,0,.65,0x80fffb)
- bind(outside,{station:4,id:'enter',name:'Pilot cradle',kind:'tap',enabled:()=>S.coreFit&&!S.boarded&&!previewing&&possible(),tap:()=>{
+ bind(outside,{station:4,id:'enter',name:'Pilot cradle',kind:'tap',enabled:()=>S.coreFit&&!podCycle.loading&&!S.boarded&&!previewing&&possible(),tap:()=>{
    if(S.era==='now'){S.boarded=true;sfx('click',4)}
    else{S.run=true;sfx('latch',4);eraShift('now')}
  }})
@@ -6572,15 +7129,58 @@ function tickTime(dt){
  bind(slide,{id:'draw',name:'Canopy draw',station:id,kind:'pull',axis:[0,-1,0],get:()=>S.glassDraw,set:v=>{
  S.glassDraw=cl(v,0,belted()?.35:.24)
  },end:()=>{S.glassDraw=S.glassDraw>.324?.35:0;sfx(S.glassDraw?'heavy':'hiss',4)}})
- function dial(x,offset){
- let g=group(cockpit,x,.004,0)
- cyl(g,ceramic,0,0,0,.081,.012,'z')
- ring(g,brass,0,0,.005,.081,.006)
- for(let j=-9;j<=9;j++){
- let a=j*.245;box(g,ink,.065*sin(a),.065*cos(a),.01,.002,j%3?.007:.014,.004).rotation.z=-a}
- let arc=ring(g,flat(0x168877),0,0,.011,.069,.005,'z',.6);arc.rotation.z=offset+pi/2-.3
- let n=group(g);box(n,scarlet,0,.026,.016,.005,.083,.004);cyl(n,metal,0,0,.02,.01,.008,'z');return n}
- const ink=mat(0x172d30),left=dial(-.157,0),right=dial(.117,-1.42)
+ const ink=mat(0x142633),ivory=flat(0xe3efe7),redTip=flat(0xff6b36)
+ function dial(x,offset,scale){
+   const g=group(cockpit,x,.004,.012)
+   const map=tex((c,n)=>{
+     const r=n/2
+     c.translate(r,r);c.scale(r/128,r/128)
+     const grad=c.createRadialGradient(-13,-9,8,0,0,128)
+     grad.addColorStop(0,'#284652');grad.addColorStop(.84,'#112634');grad.addColorStop(1,'#07131d')
+     c.fillStyle=grad;c.fillRect(-128,-128,256,256)
+     c.strokeStyle='#789b9c';c.lineWidth=1.5;c.beginPath();c.arc(0,0,116,0,tau);c.stroke()
+     c.textAlign='center';c.textBaseline='middle'
+     for(let j=0;j<=40;j++){
+       const a=(j-20)*.105,big=j%5===0
+       c.save();c.rotate(a);c.fillStyle=j>36?'#ff7647':'#d3e3d8'
+       c.fillRect(big?-2.2:-1,-105,big?4.4:2,big?16:9)
+       c.restore()
+       if(big){
+         c.font='bold 17px Georgia,serif';c.fillStyle='#edf7ed'
+         c.fillText(String(j/5),75*sin(a),-75*cos(a))
+       }
+     }
+     c.fillStyle='#a1c7c4';c.font='bold 16px Georgia,serif';c.fillText(scale,0,63)
+     for(const s of [-1,1]){c.fillStyle='#728892';c.fillRect(s*26-6,86,12,4)}
+   },256)
+   cyl(g,ink,0,0,-.016,.091,.042,'z')
+   mesh(g,new T.CircleGeometry(.082,64),new T.MeshBasicMaterial({map}),0,0,.006)
+   ring(g,steel,0,0,.003,.086,.006)
+   ring(g,brass,0,0,.008,.081,.0017)
+   const arc=ring(g,lamp,0,0,.011,.071,.004,'z',.6)
+   arc.rotation.z=offset+pi/2-.3
+   const n=group(g)
+   box(n,ivory,0,.024,.016,.004,.088,.005)
+   box(n,redTip,0,.062,.019,.005,.018,.005)
+   cyl(n,brass,0,0,.02,.012,.011,'z')
+   cyl(n,ink,0,0,.028,.007,.005,'z')
+   return n
+ }
+ const left=dial(-.253,0,'HEAD'),right=dial(.227,-1.42,'RING')
+ // Recessed plate and matched rail stops around the glass pull.
+ for(const s of [-1,1]){
+   for(let j=0;j<5;j++){
+     const x=s*(.292+.017*j)
+     box(fascia,ink,x,-.17,-.014,.01,.127,.016)
+     box(fascia,steel,x,-.17,-.005,.002,.12,.002)
+   }
+   for(const h of [.077,-.237]){
+     cyl(fascia,steel,.38*s,h,-.012,.012,.011,'z')
+     box(fascia,ink,.38*s,h,-.005,.017,.003,.004).rotation.z=.57*s
+   }
+   box(fascia,steel,s*.18,-.265,.004,.349,.011,.017)
+   box(fascia,brass,.333,.036+s*.183,-.013,.033,.017,.03)
+ }
  // A normally open exhaust under a spring leaf. Holding it charges the
  // plenum. Releasing vents it, while the rotor coasts under its own inertia.
  const foot=group(cockpit,.121,-.134,.032),diaphragm=group(cockpit,-.157,-.158,.036)
@@ -6590,6 +7190,13 @@ function tickTime(dt){
    box(fascia,steel,s*.069-.157,-.169,.028,.017,.154,.044)
  }
  box(foot,scarlet,0,-.046,.015,.144,.113,.024)
+ for(const x of [-.055,.055])cyl(foot,steel,x,-.091,.029,.006,.004,'z')
+ ring(diaphragm,steel,0,0,.017,.056,.004)
+ ring(diaphragm,brass,0,0,.035,.041,.002)
+ for(let j=0;j<10;j++){
+   const a=j*tau/10
+   cyl(diaphragm,steel,.049*cos(a),.049*sin(a),.035,.003,.005,'z')
+ }
  for(let i=0;i<5;i++)box(foot,ink,0,-.016-.016*i,.029,.117,.005,.009)
  cyl(diaphragm,ink,0,0,0,.057,.033,'z')
  const disc=cyl(diaphragm,brass,0,0,.015,.049,.037,'z')
@@ -6603,8 +7210,64 @@ function tickTime(dt){
  bind(catchPlate,{id:'reseat',name:'Blown seal retainer',station:id,kind:'pull',axis:[0,1,0],enabled:()=>S.burst,
    get:()=>S.clipY,set:v=>S.clipY=cl(v,0,.082),
    end(){if(S.clipY>.072){S.burst=false;sfx('latch',4)}S.clipY=0}})
- let timing=[]
- for(let i=0;i<5;i++)timing.push(cyl(fascia,black,-.045+.022*i,.07,.009,.007,.017,'z'))
+ // The engraved year sits on four ten-sided drums, driven by a common
+ // differential. Losing pressure unwinds the register. Each stop bears
+ // on its own pawl, so wobble at one threshold has no effect on the rest.
+ const register=group(cockpit,-.013,.004,-.059),wheels=[]
+ register.name='Departure / destination register'
+ const barrel=tex((c,n)=>{
+   c.scale(n/512,n/512)
+   c.fillStyle='#09232b';c.fillRect(0,0,512,512)
+   c.font='bold 51px Georgia,serif';c.textBaseline='middle';c.textAlign='center'
+   for(let i=0;i<10;i++){
+     const y=i*51.2
+     c.fillStyle='#486971';c.fillRect(0,y,512,1.2)
+     c.save();c.scale(11,1);c.fillStyle='#dcf8ed'
+     c.fillText(String(i),256/11,y+27.3);c.restore()
+   }
+ },512)
+ const marks=new T.MeshBasicMaterial({map:barrel})
+ const positions=[],uv=[],step=tau/10
+ for(let j=0;j<10;j++){
+   for(const [x,v] of [[-1,0],[-1,1],[1,1],[-1,0],[1,1],[1,0]]){
+     const angle=step*(j+.5-v)
+     positions.push(.026*x,.086*sin(angle),.086*cos(angle))
+     uv.push((x+1)*.5,1-(j+v)*.1)
+   }
+ }
+ const drumSkin=new T.BufferGeometry()
+ drumSkin.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ drumSkin.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ cyl(register,steel,0,0,0,.017,.32,'x')
+ for(const s of [-1,1]){
+   box(register,metal,s*.135,-.081,-.056,.036,.193,.038)
+   box(register,metal,s*.132,0,.012,.035,.159,.152)
+   box(register,steel,0,s*.036,.088,.298,.013,.018)
+   box(register,ink,0,s*.064,.079,.276,.046,.032)
+   box(register,brass,0,s*.029,.096,.271,.003,.004)
+   cyl(register,brass,s*.134,0,.086,.018,.018,'z')
+   cyl(register,ink,s*.134,0,.097,.01,.009,'z')
+ }
+ for(let i=0;i<4;i++){
+   const drum=mesh(register,drumSkin,marks,(i-1.5)*.057,0,0)
+   const pawl=group(register,drum.position.x,.071,.108)
+   box(pawl,steel,0,-.014,0,.021,.033,.009)
+   cyl(pawl,brass,0,0,0,.008,.038,'x')
+   const tooth=box(pawl,ink,0,-.029,.005,.02,.006,.003)
+   drum.name='Year / '+(1000/10**i)
+   wheels.push({drum,pawl,tooth,start:[1,8,9,0][i],turns:[1,3,5,10][i],set:false})
+ }
+ function dateWheels(){
+   for(const [i,w] of wheels.entries()){
+     const q=cl(S.dwell/(1.062+i*.331),0,1)
+     const t=q*w.turns,phase=t%1
+     w.drum.rotation.x=step*(w.start+Math.floor(t)+phase*phase*(3-2*phase))
+     w.pawl.rotation.x=q===1?0:.64+.43*sin(pi*phase)
+     w.tooth.material=q===1?lamp:ink
+     if(!w.set&&q===1)sfx('pin',4,.24+.08*i)
+     w.set=q===1
+   }
+ }
  // The old plate bears the destination bearing, with a lighthouse instead of a code.
  const face=tex((c,n)=>{
  c.fillStyle='#d9ebe2';c.fillRect(0,0,n,n);c.fillStyle='#254e58'
@@ -6618,7 +7281,7 @@ function tickTime(dt){
  let eyeView={name:'Helm',at:[0,1.825,1.64],az:pi,el:0,d:.518,span:.85,width:1.01,locked:true}
  station(id,{views:[eyeView],note:'My palm covered the ribbed exhaust leaf. Pressure rose at once. The ring took longer. Lift too late and the seal blows down its guides.',
  tick(dt){
-  outside.visible=S.coreFit&&!S.boarded&&S.era!=='home';
+  outside.visible=S.coreFit&&!podCycle.loading&&!S.boarded&&S.era!=='home';
   tongue.material=possible()?S.era==='now'?scarlet:lamp:black;litBuckle.visible=possible()&&S.era!=='now'
   if(jump&&S.run&&!S.boarded)S.visor=1.72*cl(1-jump.t/.75,0,1)
   cockpit.visible=S.boarded
@@ -6643,7 +7306,7 @@ function tickTime(dt){
    if(S.dwell>=2.1){S.run=true;eraShift('future')}
   }
   if(S.boarded)S.spin+=S.rpm*dt*6.2
-  timing.forEach((o,i)=>o.material=S.dwell>(i+.5)*.4?lamp:ink)
+  if(S.boarded)dateWheels()
  }})
 }
 
@@ -6695,11 +7358,28 @@ function tickTime(dt){
  box(bed,white,-2.454,-.9,.113,.317,.56,.364)
  box(bed,hot,-2.29,-.9,.165,.106,.313,.173)
  glow(bed,-2.25,-.9,.218,.63,0x53efff)
+ // The receiving combs unfold independently. The relay fibre carries
+ // light only after both combs clear, starting at the two real sockets.
+ const combs=[],branches=[]
+ const junction=[0,1.955,.222]
  for(let [x,y,a] of [[2.39,.65,0],[.025+2.59/Math.sqrt(3),1.69,pi/2]]){
    let cell=group(p,x,y,.109);cell.rotation.z=a
    box(cell,white,0,0,0,.227,.665,.26)
    box(cell,ink,-.082,0,.122,.172,.49,.14)
-   for(let j=-3;j<=3;j++)box(cell,silica,-.094,.055*j,.202,.107,.039,.024)
+   const slats=[]
+   for(let j=-3;j<=3;j++){
+     const louvre=group(cell,-.032,.063*j,.20)
+     box(louvre,silica,-.092,0,0,.184,.047,.029)
+     box(louvre,hot,-.177,0,.013,.021,.046,.018)
+     slats.push(louvre)
+   }
+   combs.push({slats,angle:S.beamPower?1:0})
+   const route=[[x,y,.22],[x+(a?0:.179),y+(a?.214:0),.224],
+     ...(a?[]:[[2.567,1.46,.224],[2.336,1.754,.224]]),junction]
+   const curve=new T.CatmullRomCurve3(route.map(t=>V(...t)))
+   mesh(bed,new T.TubeGeometry(curve,36,.054,8),edge)
+   const strand=mesh(p,new T.TubeGeometry(curve,36,.023,8),a?aqua:blue,0,0,.052)
+   branches.push(strand)
    leds.push(box(cell,amber,-.198,0,.09,.076,.353,.16))
    const bloom=group(cell,-.2,0,.205);glow(bloom,0,0,0,.87,0x29ffe4);sources.push(bloom)
  }
@@ -6755,11 +7435,15 @@ function tickTime(dt){
    lightPath.push({g,core,aura})
  }
  const cable=group(scene)
- const run=[[X,5.08,7.05],[X,6.41,7.05],[-2.68,6.41,7.05],[-2.68,6.41,-4],[-5.35,6.41,-4],[-5.35,4.12,-4]]
- const stripe=flat(0x315072)
+ const run=[[X,4.995,6.518],[X,5.08,7.05],[X,6.41,7.05],[-2.68,6.41,7.05],[-2.68,6.41,-4],[-5.35,6.41,-4],[-5.35,4.12,-4]]
+ const trunk=[]
+ let cableLength=0,closure=S.beamPower?1:0
  for(let j=1;j<run.length;j++){
   let a=run[j-1],b=run[j]
-  rod(cable,white,a,b,.104);rod(cable,stripe,[a[0],a[1],a[2]+.089],[b[0],b[1],b[2]+.089],.047)
+  rod(cable,white,a,b,.104)
+  const begin=V(...a),end=V(...b),span=begin.distanceTo(end)
+  const lit=rod(cable,aqua,a,b,.109)
+  trunk.push({begin,end,span,lit,offset:cableLength});cableLength+=span
   ball(cable,edge,...a,.143)
  }
  const glimmer=light(X,3,5,0x82e6ff,0,5.5)
@@ -6802,7 +7486,7 @@ function tickTime(dt){
    prior=power;return power
  }
  station(id,{views:[{name:'Photonics',at:[X,Y,Z],el:.022,az:0,d:5.1,span:4.95,width:6.02}],
- rewind(){hold=prior=0},
+ rewind(){hold=prior=closure=0;for(const c of combs)c.angle=0},
  note:'Two receivers powered the bridge signal. Both timestamps need light. The white carriers lift off their diamond mounts. Amber tips swivel the glass. A blue plate passes half the light straight through. The black heat sinks swallow light.',
  tick(dt){
    cable.visible=p.visible=inSignal()
@@ -6812,7 +7496,22 @@ function tickTime(dt){
    const result=trace()
    hold=result===3&&!drag?hold+dt:0
    if(hold>.46&&!S.beamPower&&!previewing){S.beamPower=true;sfx('chime',2,.84)}
-   stripe.color.setHex(S.beamPower?0x4dffef:0x315072)
+   combs.forEach((c,i)=>{
+     const target=S.beamPower||result&(1<<i)?1:0
+     c.angle+=cl(target-c.angle,-dt*3.7,dt*2.9)
+     c.slats.forEach((o,j)=>{
+       const u=cl((c.angle-.054*Math.abs(j-3))/.838,0,1)
+       o.rotation.y=1.19*u*u*(3-2*u)
+     })
+   })
+   closure=S.beamPower?Math.min(1,closure+dt*.46):0
+   for(const o of branches)o.geometry.setDrawRange(0,48*Math.floor(36*cl(closure/.22,0,1)))
+   const runLength=cableLength*cl((closure-.22)/.78,0,1)
+   for(const {begin,end,span,lit,offset} of trunk){
+     const len=cl(runLength-offset,0,span)
+     lit.visible=len>0
+     if(lit.visible){lit.position.copy(begin).lerp(end,len/(2*span));lit.scale.y=len}
+   }
  }})
 }
 
@@ -6886,7 +7585,7 @@ function tickTime(dt){
  for(let i=0;i<N;i++)edge.setXYZ(i,i%3===0?1:0,i%3===1?1:0,i%3===2?1:0)
  // The moving highlights are reflections in the actual triangular normals.
  const foil=new T.ShaderMaterial({
-   side:T.DoubleSide,
+   side:T.DoubleSide,uniforms:{quench:{value:0}},
    vertexShader:`
    attribute vec3 bary;
    attribute float strain;
@@ -6899,6 +7598,7 @@ function tickTime(dt){
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
    fragmentShader:`
+   uniform float quench;
    varying vec3 facet, incident, local, tri;
    varying float heat;
    void main(){
@@ -6910,6 +7610,8 @@ function tickTime(dt){
     vec3 hue=.5+.5*cos(r.y*3.8+r.x*2.7+vec3(2.25,.25,-1.05));
     vec3 sky=mix(vec3(.035,.16,.31),vec3(.74,.95,1.),smoothstep(-.76,.79,u));
     vec3 pigment=mix(sky,hue,.31)+fres*vec3(.18,.35,.36)+band*vec3(.42,.49,.48);
+    float chill=smoothstep(.09,.29,quench*1.1-(2.34-local.x)*.16);
+    pigment=mix(pigment,vec3(.026,.094,.148)+pigment*vec3(.26,.54,.64),chill);
     float trace=local.x*72.+local.y*14.;
     pigment*=.976+.024*cos(trace);
     pigment=mix(pigment,vec3(1.,.236,.048)*(.62+.38*abs(u))+band*.47,heat*.87);
@@ -6939,14 +7641,23 @@ function tickTime(dt){
    }
    for(let i=0;i<=6;i++)buckled[i]=!!(bad[i-1]||bad[i])
  }
+ // A tension front travels back from the shuttle dock. Keep the
+ // player's seam intact in the save, including any off-centre repairs.
+ let tension=S.shadeFit?1:0
+ const relax=x=>{
+   const u=cl(tension*1.66-(2.34-x)*.139,0,1)
+   return u*u*(3-2*u)
+ }
  function lip(i,s){
    const [x,y]=S.pleats[i]
-   return [x,y+s*split[i]*.193,i===0||i===6?.097:.12+(buckled[i]?.154:.037)+.052*(i%2)]
+   const r=relax(x)
+   return [x,y*(1-.66*r)+s*split[i]*.193,i===0||i===6?.097:.12+(buckled[i]?.154:.037)+.052*(i%2)-.107*r]
  }
  let cursor=0
  function triangle(a,b,c,h){
    const dx=b[0]-a[0],dy=b[1]-a[1],area=Math.abs(dx*(c[1]-a[1])-dy*(c[0]-a[0]))
-   const peak=.083+.19*cl(1-area/1.63,0,1)+h*.134
+   const fold=relax((a[0]+b[0]+c[0])/3)
+   const peak=(.083+.19*cl(1-area/1.63,0,1)+h*.134)*(1-.935*fold)+.107*sin(pi*fold)
    const apex=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3+peak]
    for(let v of [a,b,apex,b,c,apex,c,a,apex]){
      xyz.setXYZ(cursor,...v);stress.setX(cursor++,h)
@@ -6981,7 +7692,7 @@ function tickTime(dt){
  function eye(i){
    if(i===0||i===6)return V(abscissa(i),0,.49)
    const a=lip(i,lipSign(i))
-   return V(a[0],a[1]+lipSign(i)*.028,.448+(buckled[i]?.134:0))
+   return V(a[0],a[1]+lipSign(i)*.028,.448+(buckled[i]?.134:0)-.237*relax(a[0]))
  }
  for(let i=1;i<=5;i++){
    const tip=group(p),stem=group(tip)
@@ -7054,15 +7765,18 @@ function tickTime(dt){
  check();rebuild()
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
- rewind(){start=lastPoint=null;blink=0;caught=false;check();rebuild()},
+ rewind(){start=lastPoint=null;blink=tension=0;caught=false;check();rebuild()},
  note:'Creases pull on adjacent triangles. Hot copper shows a fold under strain. The amber shuttle carries enough filament to reach the next slot. Pulling a sewn fold opens the seam again.',
  tick(dt){
    p.visible=inSolar()
-   flare.intensity=p.visible&&!S.shadeFit?4.1:0
+   const old=tension
+   tension=S.shadeFit?Math.min(1,tension+dt*.52):0
+   foil.uniforms.quench.value=tension
+   flare.intensity=p.visible?4.1*(1-tension):0
    if(!p.visible)return
    check()
    blink=Math.max(0,blink-dt)
-   let moving=false
+   let moving=old!==tension
    for(let i=1;i<6;i++){
      const target=i<=S.stitch?0:1
      if(split[i]!==target){split[i]+=cl(target-split[i],-4.5*dt,4.5*dt);moving=true}
@@ -7072,6 +7786,7 @@ function tickTime(dt){
    for(const {i,tip,light,hinge,strand} of jaws){
      const a=eye(i),b=V(...lip(i,lipSign(i))),c=V(...lip(i,-lipSign(i)))
      tip.position.copy(a)
+     tip.rotation.x=lipSign(i)*relax(a.x)*.48
      light.material=buckled[i]?ember:i<=S.stitch?mintLight:clear
      join(hinge,b,a);join(strand,a,c)
      strand.visible=i>S.stitch
@@ -7083,11 +7798,13 @@ function tickTime(dt){
    }
    if(!start||caught||S.shadeFit)shuttle.position.copy(parked())
    shuttle.rotation.z=blink*.38*sin(blink*57)
-   shuttle.visible=!S.shadeFit
+   if(S.shadeFit)shuttle.position.z-=.243*relax(2.34)
+   shuttle.visible=true
+   pulse.visible=tension<.44
    pulse.scale.setScalar(1+.15*sin(clock*4.1))
    lead.visible=!!start&&!caught&&!S.shadeFit
    if(lead.visible)join(lead,eye(S.stitch),shuttle.position)
-   back.color.setHex(S.shadeFit?0x131e24:0xffffff)
+   back.color.setRGB(1-.991*tension,1-.987*tension,1-.982*tension)
  }})
 }
 
@@ -7135,7 +7852,12 @@ function tickTime(dt){
  const bulb=(root,m,x,y,z,w,h,d)=>{
    const o=ball(root,m,x,y,z,1);o.scale.set(w,h,d);return o
  }
- const hotTips=[],feedLines=[],wickLeaves=[]
+ const hotTips=[],feedLines=[],wickLeaves=[],fins=[],retractors=[]
+ let cooling=S.cellFit?1:0
+ const coolPhase=(start,span)=>{
+   const k=cl((cooling-start)/span,0,1)
+   return k*k*(3-2*k)
+ }
  for(const s of [-1,1]){
    // Twin collectors wrap the working volume like the two halves of a shell.
    // The open centre makes the gap between the hot vanes visible from behind.
@@ -7154,7 +7876,11 @@ function tickTime(dt){
    for(let i=0;i<17;i++){
      const x=(i-8)*.178,f=.23*cos(2.61*x)
      const q=flip([[x-.34,1.335,-.65],[x-.044,1.643+f,-.57],[x+.111,1.684+f,-.212],[x+.167,1.326,.04]])
-     blade(frame,i%3?porcelain:pearl,q,.068,.153)
+     // Each fin is pinned at its lower heel. The heat front reaches
+     // the upper bank first and returns along the opposite collector.
+     const [u,v,w]=q[0],heel=group(p,u,v,w)
+     blade(heel,i%3?porcelain:pearl,q.map(([x,y,z])=>[x-u,y-v,z-w]),.068,.153)
+     fins.push({heel,sign:s,delay:(s>0?.14:.47)+(16-i)*.016})
    }
    const route=flip([[1.62,.56,.18],[1.907,.72,.058],[1.678,1.12,.031],[1.05,1.267,-.04],[.094,1.29,-.17],[-1.227,1.28,-.04]])
    thread(frame,slate,route,.097)
@@ -7170,7 +7896,7 @@ function tickTime(dt){
    // The tips are hot, sharp ribs in the droplet plane. Their actual length
    // defines the collision capsules used below.
    const x=.598*s,y=-.195*s
-   const vane=group(p,x,y,.402)
+   const vane=group(p,x,y,.402);retractors.push({vane,s})
    if(s<0)vane.rotation.z=pi
    blade(vane,blackGlass,[[0,-.113,0],[0,.355,.024],[.021,.861,-.019],[0,1.609,-.358]],.182,.137)
    for(let j of [-1,1]){
@@ -7297,6 +8023,7 @@ function tickTime(dt){
  }
  station(id,{views:[{name:'Thermal cell',at:[X,Y,Z],az:pi,el:0,d:4.3,span:4.7,width:5.57}],
    rewind(){
+     cooling=0
      mx=ox=x=source[0];my=oy=y=source[1];vx=vy=heat=dwell=broken=0;held=false
      for(const o of tail)o.position.set(x,y,plane)
      place()
@@ -7310,6 +8037,13 @@ function tickTime(dt){
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}
      else if(!previewing)simulate(dt)
      const cool=S.cellFit
+     cooling=cool?Math.min(1,cooling+dt*.41):0
+     const uptake=coolPhase(0,.21),retreat=coolPhase(.23,.57)
+     for(const {heel,sign,delay} of fins)heel.rotation.x=-sign*.871*coolPhase(delay,.27)
+     for(const {vane,s} of retractors){
+       vane.position.y=s*(-.195+.93*retreat)
+       vane.position.z=.402-.731*retreat
+     }
      const gap=Math.hypot(mx-x,my-y)
      // The field bows across the air gap as the carrier accelerates. A fast
      // sweep visibly breaks all six threads, until the poles return in range.
@@ -7334,9 +8068,9 @@ function tickTime(dt){
      for(const o of fragments)o.visible=!!broken
      liquid.visible=!broken
      const v=Math.hypot(vx,vy),f=1+.19*Math.min(2,v)+.034*sin(6*age)
-     liquid.position.set(x,y,plane+.017*sin(age*4))
+     liquid.position.set(x,y,plane+.017*sin(age*4)-.224*uptake)
      liquid.rotation.z=Math.atan2(vy,vx)
-     liquid.scale.set(f,1/Math.sqrt(f),1/Math.sqrt(f))
+     liquid.scale.set(f,1/Math.sqrt(f),1/Math.sqrt(f)).multiplyScalar(1-.72*uptake)
      lava.color.setHex(cool?0x46eadb:0xff8c17)
      lava.emissive.setHex(cool?0x07776b:0xd53c0c)
      light.visible=!cool;light.scale.setScalar(1+.56*heat+.115*sin(age*5))
@@ -7345,8 +8079,8 @@ function tickTime(dt){
        o.visible=!broken&&!cool
        o.position.lerp(prev.position,1-Math.exp(-dt*38));prev=o
      }
-     for(const o of poles)o.position.x+=((held?.024:cool?.111:0)-o.position.x)*(1-Math.exp(-dt*14))
-     for(const o of wickLeaves)o.rotation.y+=((cool?.29:-.063-.071*sin(age*3)+dwell*.42)-o.rotation.y)*(1-Math.exp(-dt*9))
+     for(const o of poles)o.position.x+=((held?.024:cool?.26*uptake:0)-o.position.x)*(1-Math.exp(-dt*14))
+     for(const o of wickLeaves)o.rotation.y+=((cool?-.25*uptake:-.063-.071*sin(age*3)+dwell*.42)-o.rotation.y)*(1-Math.exp(-dt*9))
      for(let [j,run] of feedLines.entries()){
        for(let [i,o] of run.beads.entries()){
          o.visible=cool||j===0||S.shadeFit
@@ -7657,7 +8391,10 @@ function tickTime(dt){
    end(){
      testing=false
      if(stroke>.942&&balanced()&&S.springSeat>=0&&S.coolingPath>=0){
-       S.massRadius=S.slugL;finished=.73;stroke=1;sfx('heavy',4,.92)
+       S.massRadius=S.slugL
+       // Equal work from the spring. Greater inertia buys a slower turn.
+       proofTime=.804*Math.sqrt(currentBuild().inertia/2.5956)
+       finished=proofTime;stroke=1;sfx('heavy',4,.92)
      }
    }
  })
@@ -7676,11 +8413,27 @@ function tickTime(dt){
    o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
  }
  function rewind(){
-   angle=omega=stroke=drop=flash=finished=parked=tucked=0
+   angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
  }
- let prior=-1
+ // The two forked retainers catch the bearing as the leaf unloads.
+ // Witness strips disappear inside each sleeve at full engagement.
+ const keepers=[]
+ for(const s of [-1,1]){
+   const frameStop=group(p,s*.863,2.068,.126),fork=group(p)
+   makePlate(frameStop,dark,0,0,0,.269,.146,.066,.028)
+   for(const d of [-1,1]){
+     cyl(frameStop,nickel,0,d*.041,.088,.024,.253,'x')
+     cyl(fork,brass,s*.108,d*.041,0,.018,.323,'x')
+     box(fork,lightEdge,s*.051,d*.041,.016,.053,.009,.009)
+   }
+   makePlate(fork,sage,0,0,0,.09,.146,.052,.013)
+   cyl(fork,nickel,0,0,.058,.032,.037,'z')
+   box(fork,dark,0,0,.079,.045,.009,.005)
+   keepers.push({s,fork})
+ }
+ let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Two identical bobweights. A loaded side falls. The outer holes carry more inertia. I had to lift the red saddle pin over the cast teeth before the spring would reseat. A longer span yields under load. The return union draws from any of three points along the copper. The red crank is the proof.',
    tick(dt){
@@ -7700,8 +8453,21 @@ function tickTime(dt){
      const knock=k=>error===k&&flash>0
      const kick=flash*sin(55*clock)*.032
      const width=shoe?.x??span(),support=((.4+(width-.594)*.07/.23)/.47)**3
+     const q=finished?1-finished/proofTime:Number(S.fabricated)
+     if(finished){
+       // A cam unloads the press once, then its heel strikes the spring.
+       // Peak acceleration and the rebound change with the actual build.
+       const u=Math.max(0,q-.36)
+       const m=currentBuild()
+       rock=.047*m.shock*sin(24*u*Math.sqrt(2.5956/m.inertia/support))*Math.exp(-7*u)
+       stroke=1-.68*Math.sin(q*pi)**2
+     }else rock=0
+     const engage=cl((q-.55)/.35,0,1)
+     for(const {s,fork} of keepers){
+       fork.position.set(s*(.764-.095*engage*engage*(3-2*engage)),2.068,.215)
+     }
      const stress=(Number(S.slugL>=0)+Number(S.slugR>=0))*.007+stroke*.043
-     const flex=Math.min(.095,support*stress)
+     const flex=cl(support*stress+rock,0,.095)
      drop=flex+(knock('leaf')?kick:0)
      const torque=rad(S.slugL)-rad(S.slugR)
      const target=.319*torque
@@ -7712,9 +8478,11 @@ function tickTime(dt){
        omega+=((target-angle)*133/inertia-omega*12)*t;angle+=omega*t;remain-=t
      }
      if(finished){
-       const q=1-finished/.73
        angle=tau*(q*q*(3-2*q))
-       finished=Math.max(0,finished-dt)
+       const next=Math.max(0,finished-dt)
+       if(q<.36&&1-next/proofTime>=.36)sfx('strike',4,.47)
+       if(q<.9&&1-next/proofTime>=.9)sfx('keeper',4,.71)
+       finished=next
        if(!finished){angle=stroke=omega=0;window.finishAssembly();return}
      }
      bearing.position.y=cy-drop
@@ -7744,9 +8512,17 @@ function tickTime(dt){
      const port=S.coolingPath
      feed.position.copy(loose||terminal(port))
      turns.forEach((o,j)=>o.material=knock('flow')?fault:j===near?cool:brass)
+     // The whole charge advances through one continuous line. A longer
+     // return takes longer to fill. Each bypassed loop runs dry.
+     purge+=(.44+stroke*1.37+Math.min(1,Math.abs(omega))*.17)*dt
      for(const {k,j,run,o} of beads){
-       o.visible=j<=port&&!loose
-       if(o.visible){o.position.copy(run.getPoint((clock*(.52+stroke*1.167)+k/3)%1));o.position.z+=.03}
+       const path=port+1
+       const t=path>0?(purge+k*path/3)%path-j:-1
+       o.visible=!loose&&t>=0&&t<1
+       if(o.visible){
+         o.position.copy(run.getPointAt(t));o.position.z+=.034
+         o.scale.setScalar(.017+.007*stroke)
+       }
      }
      const a=V(.902,.419,.24),b=feed.position.clone(),bendControl=a.clone().lerp(b,.5)
      bendControl.y-=.352;bendControl.z+=.181
@@ -7765,7 +8541,7 @@ function tickTime(dt){
      const h=V(.721-.15*cos(arm()),1.622-.15*sin(arm()),.296)
      rodEnd.position.set(.388,1.545-stroke*.134,.161)
      spanLink(link,rodEnd.position.clone().add(V(0,0,.104)),h)
-     needle.rotation.z=1.97-stroke*3.86+angle*.28+(flash?kick*8:0)
+     needle.rotation.z=1.97-stroke*3.86+sin(angle)*.28-.43*rock/.047+(flash?kick*8:0)
    }
  })
 }
@@ -7850,14 +8626,36 @@ function tickTime(dt){
  // translucent. Slightly displaced copies produce long diverging lines.
  const stone=flat(0x436576),sites=flat(0x75939c),trace=flat(0xffb334)
  const layer=group(glassTwin),contrast=flat(0x8dd1ed)
+ // The archive is a relief cut on the original bearing centres. Returning
+ // the exposure lifts that relief through the glass. Both damaged spans
+ // stay captive at their far ends while the failed footing settles.
+ const west=group(datum,-1.386,0,0),middle=group(datum,.462,0,0)
+ const shoe=group(datum,-.462,0,0)
+ const signalArm=group(west,1.386-.841,.542,0)
+ const lampGlass=flat(0x8dd1ed)
+ const incidentLight=group(datum,.863,.333,.158)
+ glow(incidentLight,0,0,0,1.238,0xff7225)
+ const train=group(datum)
+ for(let j=0;j<3;j++){
+   const g=group(train,-j*.313,.197,.167)
+   shell(g,j?blue:cool,0,0,0,.283,.132,.052,.039)
+   for(let k=-1;k<=1;k++)box(g,j?iceLight:ink,.072*k,.006,.058,.039,.043,.014)
+   if(j)box(g,silver,.156,-.048,.022,.054,.017,.026)
+   for(let k of [-1,1])cyl(g,silver,k*.086,-.079,.032,.022,.048,'z')
+ }
+ batch(train,true)
  function viaduct(root,ghost){
    const archM=ghost?trace:stone,fine=ghost?trace:contrast,span=ghost?trace:sites
-   function piece(m,x,y,z,w,h,d=.021){return box(root,m,x,y,z,w,h,d)}
+   // Preserve the registration of the flat negative. Only the physical
+   // relief breaks into rigid bodies, including the rail above each arch.
+   let part=root
+   function piece(m,x,y,z,w,h,d=.021){return box(part,m,x-(part===root?0:part.position.x),y,z,w,h,d)}
    function edge(a,b,w,m=fine){
      const dx=b[0]-a[0],dy=b[1]-a[1]
      piece(m,(a[0]+b[0])/2,(a[1]+b[1])/2,.084,Math.hypot(dx,dy)+.009,w).rotation.z=Math.atan2(dy,dx)
    }
    for(let j=0;j<3;j++){
+     if(!ghost)part=[west,middle,root][j]
      const x=(j-1)*.924
      for(let k=0;k<13;k++){
        const a=pi*(k+.5)/13
@@ -7865,32 +8663,77 @@ function tickTime(dt){
      }
    }
    for(let j=0;j<4;j++){
+     if(!ghost)part=j===1?shoe:root
      const x=(j-1.5)*.924
      piece(archM,x,-.667,.029,.132,.313,.067)
      piece(span,x,-.537,.053,.187,.072,.089)
      piece(fine,x,-.821,.041,.252,.042,.083)
      piece(span,x,-.863,.028,.286,.049,.066)
    }
-   piece(archM,0,.007,.032,3.144,.153,.115)
-   piece(fine,0,.061,.114,3.183,.018)
-   piece(fine,0,-.031,.114,3.183,.018)
-   for(let k=-14;k<=14;k++)piece(span,k*.105,.128,.041,.013,.14)
-   piece(fine,0,.186,.038,3.086,.018)
+   for(let j=0;j<3;j++){
+     if(!ghost)part=[west,middle,root][j]
+     const l=[-1.572,-.462,.462][j],r=[-.462,.462,1.572][j]
+     piece(archM,(l+r)/2,.007,.032,r-l,.153,.115)
+     // Put the exposed rail under the wheel centres. The rear handrail
+     // is further into the relief, so the two still separate at oblique views.
+     if(!ghost){
+       piece(fine,(l+r)/2,.084,.199,r-l,.024,.027)
+       piece(archM,(l+r)/2,.051,.137,r-l,.052,.129)
+     }
+     for(let y of [.061,-.031,.186])piece(fine,(l+r)/2,y,y===.186?.038:.114,r-l,.018)
+   }
+   for(let k=-14;k<=14;k++){
+     const x=k*.105
+     if(!ghost)part=x<-.462?west:x<.462?middle:root
+     piece(span,x,.128,.041,.013,.14)
+   }
+   part=root
    // Guard cabin and relays.
    piece(archM,.865,.282,.037,.53,.382,.116)
-   for(let j=0;j<3;j++)piece(fine,.745+j*.125,.331,.117,.082,.133)
+   for(let j=0;j<3;j++){
+     piece(ghost?fine:lampGlass,.745+j*.125,.331,.117,.082,.133)
+   }
    edge([.526,.443],[.886,.668],.064);edge([.886,.668],[1.201,.443],.064)
    piece(span,1.052,.623,.046,.113,.23,.089)
    // The semaphore is recognizable even at a large offset.
+   if(!ghost)part=west
    piece(fine,-.837,.418,.098,.049,.673)
    piece(archM,-.837,.688,.044,.104,.162,.058)
-   edge([-.841,.542],[-1.198,.387],.077)
+   if(ghost)edge([-.841,.542],[-1.198,.387],.077)
+   else{
+     box(signalArm,fine,-.1785,-.0775,.084,.399,.077,.021).rotation.z=Math.atan2(.155,.357)
+     cyl(signalArm,stone,0,0,.098,.071,.029,'z')
+   }
    piece(fine,-.833,.796,.046,.126,.062)
    for(let k=0;k<7;k++)piece(span,-.919,.246+k*.063,.101,.123,.018)
    piece(span,-.98,.403,.076,.017,.49)
    batch(root)
  }
  viaduct(datum,false);viaduct(layer,true)
+ batch(west);batch(middle)
+ let exposure=S.evidence?1:0
+ function projectIncident(dt,read){
+   exposure=read?Math.min(1,exposure+dt*.235):0
+   const u=(t,d)=>{const v=cl((exposure-t)/d,0,1);return v*v*(3-2*v)}
+   const {wet,hot,late,shock}=S.incident
+   // The cradle retracts, the slab rises, then the stored loads act.
+   datum.position.z=.018+.226*u(.047,.156)
+   const drop=wet?cl(.135+.198*(shock-1),.135,.245)*u(.218,.204):0
+   shoe.position.y=-drop
+   west.rotation.z=-Math.asin(drop/.924)
+   middle.rotation.z=-west.rotation.z
+   const slip=late?u(.201,.22):0
+   signalArm.rotation.z=slip*(-1.481+.113*sin(56*exposure)*Math.exp(-3*slip))
+   signalArm.children[0].material=slip>.3?coral:contrast
+   incidentLight.visible=hot&&exposure>.19
+   const burn=hot?u(.19,.16)*(.87+.11*sin(93*exposure)+.02*sin(163*exposure)):0
+   incidentLight.children[0].material.opacity=burn
+   lampGlass.color.setRGB(.267+.733*burn,.638-.481*burn,.847-.803*burn)
+   const clear=!hot&&!late&&!wet
+   train.visible=clear&&read&&exposure>.205
+   if(train.visible)train.position.x=-.864+2.241*u(.208,.755)
+ }
+
  const filmMaterial=new T.MeshBasicMaterial({transparent:true,color:0xffb956,opacity:.056,side:T.DoubleSide,depthWrite:false})
  mesh(layer,new T.PlaneGeometry(3.23,1.861),filmMaterial)
  for(let s of [-1,1])for(let i of [-1,1]){
@@ -8053,7 +8896,7 @@ function tickTime(dt){
  station(id,{
    views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
    note:'Two jaws carry the old glass survey. Its gold spans once lay exactly over the blue viaduct. Each returning wave records a different distance to the same event. Two traces can cross twice. Only the lower cradle can read a captured sample.',
-   rewind(){S.negative=null;slip=0;held=false;deploy=.001;previous=''},
+   rewind(){S.negative=null;slip=exposure=0;held=false;deploy=.001;previous=''},
    tick(dt){
      p.visible=S.era==='future'&&!!S.incident
      lightWell.intensity=0
@@ -8061,6 +8904,7 @@ function tickTime(dt){
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
      const n=N(),stage=n.stage,ready=window.salvaged()
      const [x,y,kind]=locus()
+     projectIncident(dt,stage===3)
      lightWell.intensity=ready?3.75:.64
      slip=Math.max(0,slip-dt)
      const before=n.arms[0],after=n.arms[1]
@@ -8093,12 +8937,13 @@ function tickTime(dt){
      else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','RETURN TO BASE')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
      lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
-     mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy))
+     mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample
-     probe.visible=reader.visible=field.visible
-     probe.position.set(u,v,.314)
+     reader.visible=field.visible
+     probe.visible=field.visible||stage===3&&exposure<.16
+     probe.position.set(u,v,.314-.695*cl(exposure/.16,0,1))
      rim.material=slip?coral:stage===2?cool:amber
-     cross.visible=stage===1;flash.visible=shard.visible=stage===2
+     cross.visible=stage===1;flash.visible=shard.visible=stage>=2
      shard.rotation.y=clock*1.53
      if(probe.visible){
        let a=V(0,-1.14,.227)
@@ -10182,7 +11027,7 @@ function inspectField(i,p,c){
    return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
-function stopTransition(){transitPass.stop();sequence=look=null}
+function stopTransition(){clearRelease();transitPass.stop();sequence=look=null}
 function playAngles(steps){
  const from={yaw,pitch,zoom},frames=[]
  for(const [field,time,hold=0] of steps){
@@ -10221,6 +11066,10 @@ function inspect(i,p,c){
 // targets that track the hand. A new touch interrupts immediately.
 function reveal(i,event){
  if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
+ if(releaseShots[event]){
+   releaseView={name:event,start:clock}
+   return
+ }
  if(inspection&&(inspection.station!==i||!inspection.field))return
  if(!inspection)inspection={before:{yaw,pitch,zoom},station:i,field:event}
  if(event==='capture'){
@@ -10235,17 +11084,12 @@ function reveal(i,event){
    playAngles([['catch',.65]])
  }else if(event==='pour'){
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
- }else if(event==='unship'){
-   playAngles([[[0,2.07,1.55,6.86,4.16,1.61,.89],.57,.65],
-     [[0,1.48,2.08,5.99,3.035,1.56,.9],.68]])
- }else if(event==='gasket'){
-   playAngles([[[-.68,1.79,1.6,7.46,3.56,1.84,.91],.76]])
  }else if(event==='pressure'){
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
      [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
  }
 }
-function syncLens(){$('back').hidden=!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
+function syncLens(){$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
 function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
@@ -10270,6 +11114,7 @@ function arrive(){
  $('info').hidden=true
 }
 function back(){
+ if(releaseView){stopTransition();view(0);return}
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
@@ -10307,6 +11152,7 @@ let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
+ if(releaseView){stopTransition();view(0);return}
  if(transitPass.active){
    stopTransition()
    const to=frameVolume(transitFields.tide)
@@ -10495,8 +11341,74 @@ const transitRail=[
  [8.93, -.418,2.802,3.431,    0,4.94,.39, 53,    0],
  [9.62, -.301,2.839,3.493,    0,3.13,.62, 62,    0],
  [10.27, -.032,1.86,3.271,    0, .84,.98, 49,    0]]
-function railValue(t,k){
- const q=transitRail,last=q.length-1
+// In world metres. Each setup records a physical event from a chosen
+// sightline. No part or moving hand is a camera target. Two setups at
+// different locations can meet on a mechanical impact without a fly-through.
+const releaseShots={
+ unship:{end:4.08,out:.58,frames:[[
+   [.28,1.82,1.24,3.25, .67,.766,1.70, 44,-.03],
+   [1.13,2.49,1.57,4.81, .39,1.49,1.82, 53,-.015],
+   [2.41,1.96,2.12,6.13, .05,2.59,1.39, 57,0],
+   [3.52,.15,1.89,6.84, 0,1.69,1.06, 44,0]
+ ]]},
+ interlock:{end:3.32,out:.56,frames:[[
+   [.24,2.01,1.127,3.31, 1.185,1.044,2.58, 35,-.071],
+   [.83,2.568,1.49,3.25, 1.614,1.229,2.376, 30,-.034],
+   [1.51,3.06,1.52,2.631, 1.972,1.363,2.054, 31,.012],
+   [1.74,3.106,1.46,2.58, 1.972,1.363,2.054, 33,.012]
+ ],[
+   [1.75,.081,.526,3.803, 0,.748,2.713, 32,0],
+   [2.03,0,.572,3.89, 0,.724,2.714, 32,0],
+   [2.82,0,.896,5.971, 0,1.15,2.058, 43,0]
+ ]]},
+ gasket:{end:5.76,out:.74,frames:[[
+   [.32,1.59,2.799,3.563, .968,2.531,2.044, 33,.035],
+   [.97,2.79,2.88,2.858, 1.56,2.54,1.454, 36,.03],
+   [1.58,3.365,3.171,.939, 1.55,2.56,.502, 39,0]
+ ],[
+   [1.63,.762,4.187,2.703, .345,3.09,1.013, 41,.041],
+   [2.52,.137,4.371,2.771, 0,3.125,.968, 45,.017],
+   [3.03,-.179,3.937,3.162, 0,3.204,1, 47,0],
+   [3.96,-1.25,2.953,5.293, 0,3.43,.919, 57,-.025],
+   [4.87,-2.744,1.532,6.31, 0,1.862,1.02, 42,0],
+   [5.19,-2.976,1.493,6.381, 0,1.833,1.036, 42,0]
+ ]]},
+ transfer:{end:2.94,out:.59,frames:[[
+   [.22,1.964,1.736,5.139, .06,1.032,3.209, 42,.016],
+   [.824,1.89,1.41,4.56, 0,.788,3.06, 44,0],
+   [1.28,1.49,.885,4.35, 0,.868,2.526, 44,0],
+   [1.83,.427,.694,4.879, 0,.937,1.54, 41,0],
+   [2.362,-.613,1.032,5.629, 0,1.37,1.71, 43,0]
+ ]]}
+}
+let releaseView=null
+function clearRelease(){
+ if(!releaseView)return
+ const name=releaseView.name
+ if(name!=='transfer'){
+   podCycle.finish(name)
+   sfx('podStop',4)
+ }
+ releaseView=null
+}
+function frameRelease(){
+ if(!releaseView)return
+ const {name,start}=releaseView,shot=releaseShots[name],t=clock-start
+ if(t>=shot.end||jump||S.era!=='now'||S.boarded){releaseView=null;return}
+ const path=shot.frames.findLast(line=>line[0][0]<=t)||shot.frames[0]
+ const k=n=>railValue(t,n,path)
+ const side=name==='interlock'?podCycle.side:1
+ const pos=cam.position.clone(),q=cam.quaternion.clone()
+ cam.position.set(side*k(1),k(2),k(3))
+ cam.lookAt(side*k(4),k(5),k(6))
+ cam.rotateZ(side*k(8))
+ const blend=easeLens(cl(t/shot.frames[0][0][0],0,1))*easeLens(cl((shot.end-t)/shot.out,0,1))
+ cam.quaternion.slerp(q,1-blend);cam.position.lerp(pos,1-blend)
+ const fov=360/pi*Math.atan(Math.tan(k(7)*pi/360)*Math.max(1,1.78/cam.aspect))
+ cam.fov+=blend*(fov-cam.fov)
+}
+function railValue(t,k,q=transitRail){
+ const last=q.length-1
  if(t<=q[0][0])return q[0][k]
  if(t>=q[last][0])return q[last][k]
  const j=q.findIndex(e=>e[0]>=t),a=q[j-1],b=q[j]
@@ -10532,7 +11444,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- travelLens()
+ travelLens();frameRelease()
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }

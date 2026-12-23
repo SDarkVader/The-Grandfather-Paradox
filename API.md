@@ -41,7 +41,7 @@ GitHub Pages serves `main` at `/(root)` over HTTPS. Keep `.nojekyll` and relativ
 
 The internal era names predate the current story. `now` means the **1890 workshop**, `future` the **2140 survey station**, `home` **Now in 2026** and `past` the **1847 well**.
 
-## Workshop mechanisms in 0.8.1
+## Workshop mechanisms in 0.9.0
 
 **Waterworks.** The pans accept three weights each. Suspended weights do not load a pan. Head is the signed difference and flow the total. At 10 against 4 the correct readings are 6 and 14. The cap must unload to reset. The accumulator stroke releases the keel after the belt is transferred.
 
@@ -49,7 +49,7 @@ The internal era names predate the current story. `now` means the **1890 worksho
 
 **Framing.** [game.js](game.js) projects the eight corners of a working volume from the current eye. `frameVolume` finds angular limits and a lens scale for that screen. `inspectField` selects the working area at the tap height. `reveal` lists the fields, travel times and optional holds for the fork arrest, mirror turnover, release, pressure lift, casting, docking and canopy seal. `advanceAngles` interpolates the shortest yaw, pitch and log magnification. Working views preserve the player position. Back restores the pre-inspection direction and magnification.
 
-**First-person transfer.** The fork arrest is the one travelling shot. In [orrery.js](orrery.js), `conduct` advances the two scale traces and guided contacts. Shaft travel sets the roller angle. A separate clutch phase turns the journals. `transitPass.t` also drives the temporary camera. In [game.js](game.js), `transitRail` stores time, lens position and aim in rack coordinates, vertical field of view in degrees and roll in radians. `railValue` interpolates the knots with a cubic Hermite curve. `travelLens` blends into the shot, passes the right contact, holds beneath the instrument and blends back into the mirror view at 10.72 seconds. The camera never writes its travelling coordinates to the player or the save.
+**Transit transfer.** The fork arrest begins the climb along the right guide. In [orrery.js](orrery.js), `conduct` advances the two scale traces and guided contacts. Shaft travel sets the roller angle. A separate clutch phase turns the journals. `transitPass.t` also drives the temporary camera. In [game.js](game.js), `transitRail` stores time, lens position and aim in rack coordinates, vertical field of view in degrees and roll in radians. `railValue` interpolates the knots with a cubic Hermite curve. `travelLens` blends into the shot, passes the right contact, holds beneath the instrument and blends back into the mirror view at 10.72 seconds. The camera never writes its travelling coordinates to the player or the save.
 
 A scene tap during the ride consumes that tap, stops its sound and hands control back at the mirror. Walking cancels the ride. Only the physical state persists through reload. The fork must engage before the shot can start. An early fork rebounds, and a deliberate replay on a completed timeline keeps the earned seat. A routine grip pickup has no camera move.
 
@@ -57,7 +57,20 @@ A scene tap during the ride consumes that tap, stops its sound and hands control
 
 **Pod.** [rigging.js](rigging.js) controls delivery, while [pod.js](pod.js) models hull alignment, linked shoes and the hatch. [pod-seat.js](pod-seat.js) supplies the folding seat and [pod-lift.js](pod-lift.js) solves both gripper arms. At full stroke each arm has about 0.202 m of extension left. [pod-hall.js](pod-hall.js) builds the gallery. The launcher derives a new independent pod slot from the workbench snapshot with the hull catches, seat, canopy and core undone. Physical constraints govern assembly. The three core choices below determine the branching history.
 
-**Audio.** The launcher asks the browser for a Web Audio context on the play gesture and shares it with the game frame. The standalone build also retries on trusted gestures. The first air source starts immediately, heavier loops initialize later and the master gain approaches 0.79 with a 156 ms time constant. Unmuting and resuming do not trigger an entry impact. The transfer sound layers staggered scale impulses, roller contact and the two races on the Web Audio clock. Interruption fades the group. The two AudioGen contacts in `audio/` are mono 24 kHz PCM embedded by the packer.
+**Installation camera.** `releaseShots` in [game.js](game.js) stores world-space camera position, aim, field of view and roll. The temporary lens blends back into the current player's view. The grip has already been released. A scene tap is consumed by the shot and cannot operate whatever is behind it. The four moments have separate causes.
+
+| Release | Physical consequence | Camera |
+| --- | --- | --- |
+| `unship` | The unloaded pin clears, the collet closes, the drum carriage extends past the canopy and winds the block home. | Pull away from the lower block to reveal the transferred hull. |
+| `interlock` | The last seated shoulder leads three staggered pairs of hooks. The toggle turns and the pads unload. | Travel along that shoulder, then cut to the central toggle. |
+| `gasket` | The keys cross their slots, the joint compresses, vents open and the overhead grippers release. | Read the joint edge-on and then look down on the two lifting sockets. |
+| `transfer` | Jacks lift the hull. The governor tips onto its journals. Running shoes take it under the hull, which lowers onto the engine. | First installation only. Descend alongside the travelling head. |
+
+Only the shoulder order and earned assembly state persist. Saves from before the introduction of `lastShoulder` use the right-hand view if both shoulders were already fitted. The three shell shots can settle their fixtures on a skip. Skipping the engine shot leaves its mechanical stroke running with boarding locked until the jacks retract. The first stroke takes 2.26 seconds and a refit takes 1.42 seconds. The helm drums share the stable-running time of the two gauges. A rupture releases all four.
+
+**Survey.** The receivers, siphon, seam and thermal cell have local motions in 2140. The relief in [forensics.js](forensics.js) takes its pier, signal and relay state directly from `S.incident`. Independent effects can coexist. The 1847 well opens the lantern port with the returning water. These effects introduce no new completion flags.
+
+**Audio.** The launcher asks the browser for a Web Audio context on the play gesture and shares it with the game frame. The standalone build also retries on trusted gestures. The first air source starts immediately, heavier loops initialize later and the master gain approaches 0.79 with a 156 ms time constant. Unmuting and resuming do not trigger an entry impact. The transfer sound layers staggered scale impulses, roller contact and the two races on the Web Audio clock. Interruption fades the group. Cradle, hook and pressure sounds use their own timed envelopes and a separate cancellation group. The two AudioGen contacts in `audio/` are mono 24 kHz PCM embedded by the packer.
 
 ## Response model
 
@@ -88,7 +101,8 @@ node listen.cjs
 - `listen.cjs` renders 27 seconds of stereo at 44.1 kHz. It checks opening and unmute levels, stereo separation and peak headroom. It writes raw stereo PCM to `/tmp/meridian5.pcm`.
 - `water-test.cjs` covers all 221 capacity-valid pan layouts. `pump-test.cjs` sends trusted Chromium touch events from valid scripted camera poses at 932 × 430, reads both rendered dials and checks overload, recovery and ballast installation.
 - `transit-test.cjs` sends trusted touch events to the standalone build at 882 × 360. It checks the complete stroke through pickup, replay and a touch interruption which must leave both receivers unsolved. Use `MERIDIAN_SHOTS` for key frames, `MERIDIAN_FRAMES` for an 18 fps capture and `MERIDIAN_CUES` for the timed audio events. Render time on software WebGL does not measure phone performance.
-- `pointer-tests.js` checks framing at five standing positions on four displays, interruption, the two shaft rotations independently, the four captured carrier orientations, the shutter interlock, camera stability and both shoulder jams.
+- `pod-test.cjs` drives the unloaded pin, a jam and recovery, all four hull panels, canopy and seat at 882 × 360. It uses trusted Chromium touches at scripted floor positions. Set `MERIDIAN_SHOTS` for stills or `MERIDIAN_FRAMES` for the three installation sequences at 18 fps with release times in `events.json`.
+- `pointer-tests.js` checks framing at five standing positions on four displays, interruption, the two shaft rotations independently, the four captured carrier orientations, the shutter interlock, camera stability both shoulder jams, interruption of all four installation shots, boarding protection and winding of the year register.
 - `matrix.cjs` drives three sequences of nine trips, at 1190 × 780, 667 × 375 and 844 × 390 in landscape. `simulate.cjs` uses real Three.js transforms and hit tests with a stub renderer. Tests place the player at valid floor locations, then issue synthetic pointer events. They cover two workshop orders, the Core checkpoint, rejected moves, sampling, short and full brake strokes and a return with the previous settings intact.
 - To repeat a collision, cascade and safe crossing in one journal, run `node simulate.cjs --quick 111 120 021`.
 - `npm run shots` captures scripted save states, repacks the game and runs [check.cjs](check.cjs) in headless Chromium. It samples the live audio mix before, during and after mute, checks walking and fixed-position focus, drags the brake and return strip and seats a flyweight at 844 × 390. It uses controlled frame steps for reproducible images. These checks do not measure real-device performance.

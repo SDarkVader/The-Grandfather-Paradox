@@ -202,9 +202,10 @@ window.buildPodLift=function(parent){
   return function update(dt){
     const home=Number(S.canopyFit)
     if(lastY!==null&&parked===home&&lastY===S.roofDrop&&loaded===S.weightHung)return
-    parked+=cl(home-parked,-dt*.87,dt*.87)
+    const elapsed=podCycle.age('gasket')
+    parked=home?cl((elapsed-2.76)/1.72,0,1):0
     const open=smooth(parked/.17),raise=smooth((parked-.14)/.54),fold=smooth((parked-.43)/.57)
-    const wx=(R+.16)*fold,wy=4.58-S.roofDrop*(1-raise)+.53*raise
+    const wx=(R+.16)*fold,wy=4.58-S.roofDrop*(1-raise)+.53*raise+.046*(home?1-smooth((elapsed-.18)/1.34):smooth((S.roofDrop-.94)/.14))
     const tx=wx-R,ty=wy-baseY,length=Math.hypot(tx,ty)
     const a=Math.atan2(ty,tx)+Math.acos(cl((L1*L1+length*length-L2*L2)/(2*L1*length),-1,1))
     const ex=R+L1*cos(a),ey=baseY+L1*sin(a),b=Math.atan2(wy-ey,wx-ex)

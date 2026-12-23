@@ -66,7 +66,7 @@
  for(let i=0;i<N;i++)edge.setXYZ(i,i%3===0?1:0,i%3===1?1:0,i%3===2?1:0)
  // The moving highlights are reflections in the actual triangular normals.
  const foil=new T.ShaderMaterial({
-   side:T.DoubleSide,
+   side:T.DoubleSide,uniforms:{quench:{value:0}},
    vertexShader:`
    attribute vec3 bary;
    attribute float strain;
@@ -79,6 +79,7 @@
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
    fragmentShader:`
+   uniform float quench;
    varying vec3 facet, incident, local, tri;
    varying float heat;
    void main(){
@@ -90,6 +91,8 @@
     vec3 hue=.5+.5*cos(r.y*3.8+r.x*2.7+vec3(2.25,.25,-1.05));
     vec3 sky=mix(vec3(.035,.16,.31),vec3(.74,.95,1.),smoothstep(-.76,.79,u));
     vec3 pigment=mix(sky,hue,.31)+fres*vec3(.18,.35,.36)+band*vec3(.42,.49,.48);
+    float chill=smoothstep(.09,.29,quench*1.1-(2.34-local.x)*.16);
+    pigment=mix(pigment,vec3(.026,.094,.148)+pigment*vec3(.26,.54,.64),chill);
     float trace=local.x*72.+local.y*14.;
     pigment*=.976+.024*cos(trace);
     pigment=mix(pigment,vec3(1.,.236,.048)*(.62+.38*abs(u))+band*.47,heat*.87);
@@ -119,14 +122,23 @@
    }
    for(let i=0;i<=6;i++)buckled[i]=!!(bad[i-1]||bad[i])
  }
+ // A tension front travels back from the shuttle dock. Keep the
+ // player's seam intact in the save, including any off-centre repairs.
+ let tension=S.shadeFit?1:0
+ const relax=x=>{
+   const u=cl(tension*1.66-(2.34-x)*.139,0,1)
+   return u*u*(3-2*u)
+ }
  function lip(i,s){
    const [x,y]=S.pleats[i]
-   return [x,y+s*split[i]*.193,i===0||i===6?.097:.12+(buckled[i]?.154:.037)+.052*(i%2)]
+   const r=relax(x)
+   return [x,y*(1-.66*r)+s*split[i]*.193,i===0||i===6?.097:.12+(buckled[i]?.154:.037)+.052*(i%2)-.107*r]
  }
  let cursor=0
  function triangle(a,b,c,h){
    const dx=b[0]-a[0],dy=b[1]-a[1],area=Math.abs(dx*(c[1]-a[1])-dy*(c[0]-a[0]))
-   const peak=.083+.19*cl(1-area/1.63,0,1)+h*.134
+   const fold=relax((a[0]+b[0]+c[0])/3)
+   const peak=(.083+.19*cl(1-area/1.63,0,1)+h*.134)*(1-.935*fold)+.107*sin(pi*fold)
    const apex=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3+peak]
    for(let v of [a,b,apex,b,c,apex,c,a,apex]){
      xyz.setXYZ(cursor,...v);stress.setX(cursor++,h)
@@ -161,7 +173,7 @@
  function eye(i){
    if(i===0||i===6)return V(abscissa(i),0,.49)
    const a=lip(i,lipSign(i))
-   return V(a[0],a[1]+lipSign(i)*.028,.448+(buckled[i]?.134:0))
+   return V(a[0],a[1]+lipSign(i)*.028,.448+(buckled[i]?.134:0)-.237*relax(a[0]))
  }
  for(let i=1;i<=5;i++){
    const tip=group(p),stem=group(tip)
@@ -234,15 +246,18 @@
  check();rebuild()
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
- rewind(){start=lastPoint=null;blink=0;caught=false;check();rebuild()},
+ rewind(){start=lastPoint=null;blink=tension=0;caught=false;check();rebuild()},
  note:'Creases pull on adjacent triangles. Hot copper shows a fold under strain. The amber shuttle carries enough filament to reach the next slot. Pulling a sewn fold opens the seam again.',
  tick(dt){
    p.visible=inSolar()
-   flare.intensity=p.visible&&!S.shadeFit?4.1:0
+   const old=tension
+   tension=S.shadeFit?Math.min(1,tension+dt*.52):0
+   foil.uniforms.quench.value=tension
+   flare.intensity=p.visible?4.1*(1-tension):0
    if(!p.visible)return
    check()
    blink=Math.max(0,blink-dt)
-   let moving=false
+   let moving=old!==tension
    for(let i=1;i<6;i++){
      const target=i<=S.stitch?0:1
      if(split[i]!==target){split[i]+=cl(target-split[i],-4.5*dt,4.5*dt);moving=true}
@@ -252,6 +267,7 @@
    for(const {i,tip,light,hinge,strand} of jaws){
      const a=eye(i),b=V(...lip(i,lipSign(i))),c=V(...lip(i,-lipSign(i)))
      tip.position.copy(a)
+     tip.rotation.x=lipSign(i)*relax(a.x)*.48
      light.material=buckled[i]?ember:i<=S.stitch?mintLight:clear
      join(hinge,b,a);join(strand,a,c)
      strand.visible=i>S.stitch
@@ -263,10 +279,12 @@
    }
    if(!start||caught||S.shadeFit)shuttle.position.copy(parked())
    shuttle.rotation.z=blink*.38*sin(blink*57)
-   shuttle.visible=!S.shadeFit
+   if(S.shadeFit)shuttle.position.z-=.243*relax(2.34)
+   shuttle.visible=true
+   pulse.visible=tension<.44
    pulse.scale.setScalar(1+.15*sin(clock*4.1))
    lead.visible=!!start&&!caught&&!S.shadeFit
    if(lead.visible)join(lead,eye(S.stitch),shuttle.position)
-   back.color.setHex(S.shadeFit?0x131e24:0xffffff)
+   back.color.setRGB(1-.991*tension,1-.987*tension,1-.982*tension)
  }})
 }

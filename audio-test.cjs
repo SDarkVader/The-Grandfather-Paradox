@@ -112,6 +112,39 @@ async function test(){
  assert(!sources[0].stopped,'Cancelling a shot stopped the room')
  console.log('Transfer contact, race tail and interruption verified')
 
+ // The three structural events have different contact patterns. Ensure
+ // they can be cancelled mid-stroke, including scheduled yoke release.
+ const trigger=(name)=>{
+   const first=sources.length
+   a.play(name,name==='cradle'?3:4)
+   const cue=sources.slice(first)
+   assert(cue.length&&cue.every(connected),name+' did not reach the listener')
+   return cue
+ }
+ const earlyStop=voices=>voices.every(src=>src.stopped>ctx.currentTime&&src.stopped<ctx.currentTime+.12)
+ const cradle=trigger('cradle')
+ assert(cradle.some(v=>v.loop&&v.stopped>=ctx.currentTime+3),'No overhead retraction')
+ refresh()
+ const hooks=trigger('interlock')
+ assert(earlyStop(cradle),'Wire continued to run into interlock')
+ const dogs=hooks.filter(v=>v.started<ctx.currentTime+1.4)
+ assert.equal(dogs.length,6)
+ for(let i=0;i<dogs.length;i+=2){
+  const pans=dogs.slice(i,i+2).map(src=>src.outputs[0].outputs[0].pan.value)
+  assert(pans[0]<0&&pans[1]>0,'The paired hooks closed on the same side')
+ }
+ refresh()
+ a.play('podStop',4)
+ assert(earlyStop(hooks),'Skipping left scheduled cam contacts')
+ const seal=trigger('pressureSeal')
+ assert(seal.some(v=>v.started>=ctx.currentTime+2.9),'Missing yoke release')
+ assert.equal(seal.filter(v=>v.started<ctx.currentTime+1.5).length,3)
+ refresh()
+ listeners.blur()
+ assert(earlyStop(seal),'Backgrounded yoke still audible')
+ assert(!sources[0].stopped)
+ console.log('Cradle release, opposed hooks, pressure seal and interruption verified')
+
  for(const name of ['keeper','seal']){
   refresh()
   a.play(name,4)

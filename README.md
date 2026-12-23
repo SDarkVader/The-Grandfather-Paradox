@@ -40,7 +40,13 @@ The title screen's **Download game** link saves the entire current game as an HT
 
 ![The open pressure hull on its supports under two articulated lifting arms](screenshots/hull.jpg)
 
-If one shoulder binds, look underneath the shell. The two shoes share a bridge. Watch which side carries the load as you draw the panels together. The lifting arms follow the canopy down to the seal.
+If one shoulder binds, look underneath the shell. The two shoes share a bridge. Watch which side carries the load as you draw the panels together. The side you seat last takes the first pair of hooks. Look for the toggle folding into the sill as the deck pads unload.
+
+| Sill hooks taking the load | Canopy held for its pressure test |
+| --- | --- |
+| ![A pair of hooks meeting the shoulder pins](screenshots/sill-interlock.jpg) | ![Pressure vents and the overhead lifting jaws](screenshots/canopy-proof.jpg) |
+
+Watch the narrow joint around the roof. The packing compresses before the vent leaves open. Only then can the jaws let go. Tap once to skip a close view and return to your footing. Your next grip is still yours.
 
 | Waterworks | Transit |
 | --- | --- |
@@ -81,6 +87,12 @@ Two lit ports and a raised fork mean the seat has already been released. The pod
 
 Try lifting a weight out of its rest and seating it on the beam. Watch how the mechanism responds when the opposite side carries a different load. The radius of the pair, the free length of the leaf spring and the route of the copper return all change the engine's behaviour. Test the assembly under load. A mechanically sound engine can still have disastrous consequences for the crossing.
 
+| The drive under the lifted hull | The year register at the helm |
+| --- | --- |
+| ![The trunnion sliding into the gap between four jacks](screenshots/core-transfer.jpg) | ![The date drums between the pressure and speed gauges](screenshots/year-register.jpg) |
+
+The first installation exposes the underside of the pod. Follow the travelling head under the keel. At the helm the year drums wind forward while pressure and speed hold together. A blown seal throws them back to 1890.
+
 ### 2140 · Investigate
 
 | A ruptured pier | A scorched relay |
@@ -90,6 +102,17 @@ Try lifting a weight out of its rest and seating it on the beam. Watch how the m
 A build can leave several faults at once. Follow the surviving instruments to recover access to the survey. Register the glass with the outline of the viaduct and find where three echoes meet. Even an intact station has a recording to recover.
 
 ![Glass survey of the original viaduct in the fracture archive](screenshots/archive-2140.jpg)
+
+When the probe seats, watch the arches, signal and relay house. The model carries the same damage as the crossing. On a clear run a train passes over the span.
+
+<details>
+<summary>Compare two recovered records</summary>
+
+| A clear run | Pier damage and relay fire together |
+| --- | --- |
+| ![Three carriages on the near track](screenshots/archive-train.jpg) | ![The deck sags while the relay room burns](screenshots/archive-cascade.jpg) |
+
+</details>
 
 ### Now · 03:16:57
 

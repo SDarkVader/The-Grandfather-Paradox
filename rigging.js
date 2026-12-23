@@ -36,7 +36,7 @@
   darkGlass.opacity=.26
   let retreat=S.dock?1:0, movement=0, rotation=0, shake=0
   const car=group(hoist), deck=group(hoist), hook=group(hoist), ropes=[]
-  const x=()=>S.travel/2, rail=()=>S.dock?5*cl((retreat-.46)/.54,0,1):x()
+  const x=()=>S.travel/2, rail=()=>S.dock?5*ease(cl((retreat-.65)/.35,0,1)):x()
   const y=()=>bed+S.cable, free=()=>(S.keelFit||S.weightHung)&&!S.dock
   // Stow each independent fixture only after the last part leaves it.
   // Reconstruct a parked shop immediately when loading a completed save.
@@ -54,7 +54,14 @@
   function bolt(p,a,b,c){cyl(p,brass,a,b,c,.053,.067,'z');cyl(p,black,a,b,c+.04,.025,.017,'z')}
   // Trolley, four flanged rollers and a grooved winding drum.
   box(car,green,0,0,0,1.86,.29,1.97)
-  const drum=group(car,0,-.3,0)
+  // The winding carriage extends on paired runners. It takes the empty
+  // falls outside the dome before winding them past the crown line.
+  const slide=group(car), drum=group(slide,0,-.3,0)
+  for(const s of [-1,1]){
+    box(car,carbon,s*.795,-.103,.471,.21,.182,1.18)
+    box(slide,nickel,s*.795,-.135,-.468,.133,.119,1.266)
+    cyl(slide,carbon,s*.795,-.293,0,.081,.15,'x')
+  }
   cyl(drum,red,0,0,0,.29,1.65,'x')
   for(let s of [-1,1]){
     for(let t of [-1,1])cyl(car,iron,s*.67,.18,t*.89,.27,.19,'z')
@@ -69,7 +76,7 @@
       cyl(block,nickel,t*.087,0,0,.046,.031,'x')
       ropes.push({s,t,fall:cyl(hoist,carbon,0,0,0,.026,1)})
     }
-    box(car,titanium,s*.72,-.201,-.147,.114,.28,.095)
+    box(slide,titanium,s*.72,-.201,-.147,.114,.28,.095)
     rod(hook,iron,[s*.72,.51,0],[s*.72,.51,.76],.058)
     cyl(hook,steel,s*.72,.51,.78,.113,.12,'z')
     box(hook,red,s*.64,.51,.84,.18,.18,.13)
@@ -177,8 +184,11 @@
       if(S.dock)return
       if(x()>.055||S.cable>.032){jam();say('The pin binds under load.');return}
       S.clevis=cl(v,0,.74)
-      if(S.clevis>=.71){S.travel=S.cable=0;S.dock=true;sfx('heavy',3)}
-    },end:()=>{if(!S.dock)S.clevis=0;else reveal(3,'unship')}})
+    },end:()=>{
+      if(S.clevis<.71){S.clevis=0;return}
+      S.travel=S.cable=0;S.dock=true
+      podCycle.start('unship');sfx('cradle',3);reveal(3,'unship')
+    }})
   const keel=group(pod), couch=group(pod,0,.33,0), gantry=group(pod,0,.33,0)
   // No vehicle geometry is exposed in the empty bed until a station releases it.
   for(let [h,r,d,m] of [[.08,2.16,.16,black],[.17,2,.06,titanium],[.23,1.97,.08,carbon],[.29,1.48,.08,carbon]])
@@ -259,6 +269,45 @@
   const seatTrack=group(pod)
   // The rear seat lip rises clear of its rails when the hinge is pulled.
   for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
+  // Fixed-length knee braces unfold from the sled. Their moving ends
+  // share the same journals as the backrest, even on a partial stroke.
+  const braces=[],linkLength=.508
+  for(const s of [-1,1]){
+    const x=s*.573
+    const knee=group(couch,x,0,0),ankle=group(couch,x,.527,.257)
+    const shoulder=group(chair,x,.405,-.169)
+    for(const pin of [ankle,shoulder]){
+      cyl(pin,carbon,-.101*s,0,0,.043,.217,'x')
+      cyl(pin,nickel,.012*s,0,0,.041,.051,'x')
+    }
+    cyl(knee,carbon,0,0,0,.064,.098,'x')
+    cyl(knee,nickel,s*.055,0,0,.051,.019,'x')
+    cyl(knee,coral,s*.069,0,0,.024,.013,'x')
+    const links=[1,-1].map(t=>{
+      const arm=group(knee,s*t*.023,0,0)
+      box(arm,t>0?carbon:titanium,0,linkLength/2,0,.035,linkLength,.063)
+      box(arm,nickel,0,linkLength/2,.032,.019,linkLength-.079,.008)
+      return arm
+    })
+    braces.push({knee,ankle,links})
+  }
+  let trackDrop=Number(S.seatFit)
+  function unfoldSeat(dt){
+    const t=chair.rotation.x
+    const dy=.682+.405*cos(t)+.169*sin(t)-.527
+    const dz=-.411+.405*sin(t)-.169*cos(t)-.257
+    const ratio=Math.sqrt(Math.max(0,linkLength**2/(dy*dy+dz*dz)-.25))
+    const y=dy*.5+dz*ratio,z=dz*.5-dy*ratio
+    for(const {knee,ankle,links} of braces){
+      knee.position.y=ankle.position.y+y
+      knee.position.z=ankle.position.z+z
+      links[0].rotation.x=Math.atan2(-z,-y)
+      links[1].rotation.x=Math.atan2(dz-z,dy-y)
+    }
+    trackDrop=moveTo(trackDrop,S.seatFit,dt*1.56)
+    seatTrack.position.y=-.93*ease(trackDrop)
+    seatTrack.visible=S.seatEarned&&trackDrop<1
+  }
   const seatGrip=window.carriageHandle
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
@@ -300,7 +349,7 @@
     set:v=>{
       const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4);reveal(4,'gasket')}else S.roofDrop=0}})
+    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
   const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
@@ -423,6 +472,32 @@
     }
   }
   batch(feet,true)
+  // The governor stands proud of the trunnion when it's tipped flat.
+  // Four telescoping rams lift the keel and its bearing as one body,
+  // leaving an open centre lane for the two running shoes.
+  const jacks=[]
+  for(const s of [-1,1])for(const t of [-1,1]){
+    const foot=group(fixedRig,s*1.442,0,t*.51),inner=group(foot),cap=group(foot)
+    cyl(foot,carbon,0,.234,0,.131,.426)
+    cyl(foot,titanium,0,.412,0,.145,.073)
+    cyl(inner,nickel,0,.237,0,.101,.45)
+    cyl(inner,carbon,0,.437,0,.114,.052)
+    cyl(cap,titanium,0,.246,0,.083,.472)
+    cyl(cap,carbon,0,.482,0,.126,.096)
+    cyl(cap,nickel,0,.539,0,.145,.033)
+    cyl(cap,coral,0,.57,0,.148,.031)
+    jacks.push({foot,inner,cap})
+  }
+  podCycle.lift=(rise,stroke)=>{
+    vehicle.position.y=rise
+    if(S.dock&&!away)deck.position.y=bed+rise
+    for(const {foot,inner,cap} of jacks){
+      foot.visible=stroke>0
+      foot.position.y=-.61*(1-stroke)+rise*.282
+      inner.position.y=rise*.36
+      cap.position.y=rise*.718
+    }
+  }
   let away=false
   window.legacyOff=flag=>{
     away=!!flag
@@ -443,11 +518,11 @@
     note:'The carriage clears the two stops at different heights. Both shoulders ride the same bridge. If one runs too far ahead, the bridge cants.',
     status:()=>S.shellFit?'Four seams close.':S.dock?'The shoes share one floating bridge.':'The hoist bears against two separate anchors.',
     tick(dt){
-      retreat=S.dock?Math.min(1,retreat+dt*.63):0
+      retreat=S.dock?cl(podCycle.age('unship')/3.65,0,1):0
       movement=Math.max(0,movement-dt*3)
       soundState.wind=S.dock&&retreat<1?.7:movement
       shake=Math.max(0,shake-dt)
-      const park=ease(cl(retreat/.46,0,1))
+      const park=ease(cl((retreat-.11)/.5,0,1))
       // The lower crossing beams return into the deck and the high ones
       // retract into the roof before the empty trolley heads back east.
       for(const {a,b} of aprons){
@@ -471,13 +546,16 @@
       car.position.set(rail()-5,5.54,0)
       deck.position.set(x()-5,y(),0)
       deck.rotation.z=.06*shake*sin(shake*42)
-      hook.position.set(rail()-5,y()+3.82*cl(retreat/.46,0,1),0)
-      hook.visible=retreat<.45
+      const reach=1.74*(ease(cl((retreat-.18)/.209,0,1))-ease(cl((retreat-.71)/.23,0,1)))
+      const lift=.85*ease(cl((retreat-.101)/.213,0,1))+2.97*ease(cl((retreat-.32)/.372,0,1))
+      slide.position.z=reach
+      hook.position.set(rail()-5,y()+lift,reach)
+      hook.visible=true
       bar.position.x=S.clevis
-      drum.rotation.x=(S.cable+3.82*cl(retreat/.46,0,1))*2/.3
+      drum.rotation.x=(S.cable+lift)*2/.3
       for(let {s,t,fall} of ropes){
         const bottom=hook.position.y+.73
-        fall.position.set(rail()-5+s*.72,(5.22+bottom)/2,t*.147)
+        fall.position.set(rail()-5+s*.72,(5.22+bottom)/2,reach+t*.147)
         fall.scale.y=5.22-bottom
       }
     }
@@ -494,7 +572,7 @@
       // The hydraulic ram starts the lift before the keeper clears. A
       // drop in pressure lowers the ballast until the latch takes its load.
       ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
-      counterRise=S.weight?1:cl(S.delivery||0,0,1)
+      counterRise=S.weight?1:cl(((S.delivery||0)-.42)/.58,0,1)
       seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
       keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
@@ -506,18 +584,19 @@
       if(S.seatEarned&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
-      couch.visible=!!S.seatEarned;seatTrack.visible=S.seatEarned&&!S.seatFit
+      couch.visible=!!S.seatEarned
       couch.position.z=1.25-S.cs
       couch.position.y=.33-1.42*(1-ease(seatRise))
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
-      mastPark=moveTo(mastPark,S.canopyFit,dt*.94)
+      if(couch.visible)unfoldSeat(dt)
+      mastPark=S.canopyFit?cl((podCycle.age('gasket')-2.74)/1.12,0,1):0
       const mast=ease(mastPark)
       weightRail.visible=counterRise>0&&mastPark<1
-      weightRail.position.y=5.55*(mast+1-ease(counterRise))
+      weightRail.position.y=5.55*(mast+(1-counterRise)**2)
       roof.visible=true
       trim.position.y=-.39*mast
       trim.visible=mastPark<1
-      mass.position.y=S.mass+1+1.48*(1-ease(counterRise))
+      mass.position.y=S.mass+1+1.48*(1-counterRise)**2
       sheave.rotation.z=-(mass.position.y-1)/.139;idler.rotation.z=-S.roofDrop/.139
       sling.position.y=4.38-.5*S.roofDrop;sling.scale.y=.291+S.roofDrop
       pulleyLine.position.y=(3.29+mass.position.y)/2

@@ -358,6 +358,15 @@
       S.pastWater=1;S.throat=0;S.futureDry=true;sfx('chime',0,.78)
     }
   }
+  // Air arriving from the pickup breaks the siphon. The intake
+  // pinches first. The outlet pinches only after the final slug crosses.
+  let purge=S.futureDry?1:0
+  const phase=(at,span)=>{
+    const k=cl((purge-at)/span,0,1)
+    return k*k*(3-2*k)
+  }
+  const deliveredAngle=s=>S[s<0?'fieldL':'fieldR']*(1-phase(s<0?.034:.588,.319))
+  const meniscus=ball(future,chalk,0,0,0,.078)
   let blocked=0,flowA=0,flowB=0,settled=0
   function pulseFailure(){if(blocked<=0)sfx('click',0,.45);blocked=.48}
   const reach=(i,a)=>[i*(1.448-rf*cos(a)),lumenY+.051+rf*sin(a)]
@@ -450,7 +459,7 @@
   }
   const sheath=tube(shell,.032),sleeve=tube(gel,0)
   function shapeAt(x){
-    const gap=cl((x<0?S.fieldL:S.fieldR)/.398,0,1)
+    const gap=cl(deliveredAngle(x)/.398,0,1)
     const neck=Math.exp(-Math.pow((Math.abs(x)-.905)/.17,4))*(1-gap)
     const fluid=Math.exp(-Math.pow(x/.604,4))*S.throat
     return [lumenY+.5*fluid-.103*neck,.118+.49*fluid-.107*neck,.144+.09*fluid+.052*neck]
@@ -507,6 +516,10 @@
       const flow=cl(dt*a*.33*Math.sign(head)*Math.sqrt(Math.abs(head)),-S.pastWater,1-S.pastWater)
       S.pastWater+=flow;flowA+=flow;flowB+=flow;dry()
     }
+    const before=purge
+    purge=S.futureDry?Math.min(1,purge+dt*.63):0
+    if(before<.353&&purge>=.353)sfx('latch',0,.41)
+    if(before<.907&&purge>=.907)sfx('pour',0,.44)
     const [u,v,w]=offsets()
     reservoirs[1].unit.position.set(u,v,w)
     magnet.color.setHex(S.primed?0xffa34b:0x365164)
@@ -515,18 +528,32 @@
       part.position.copy(a).lerp(b,.5);part.scale.y=a.distanceTo(b)
       part.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
     }
+    const drained=phase(.584,.344)
+    siphonCore.position.copy(a).lerp(b,.5+drained*.5)
+    siphonCore.scale.y*=1-drained
     siphonCore.position.z+=.078
-    siphonCore.visible=S.primed
-    const stamp=S.fieldL+'/'+S.fieldR+'/'+S.throat
+    siphonCore.visible=S.primed&&drained<1
+    const front=-1.456+2.912*phase(.133,.451)
+    meniscus.visible=purge>.133&&drained<1
+    if(!drained){
+      const [y,h,d]=shapeAt(front)
+      meniscus.position.set(front,y,.405+d)
+      meniscus.scale.set(.132,Math.min(h,.066),.047)
+    }else{
+      meniscus.position.copy(a).lerp(b,drained)
+      meniscus.position.z+=.083
+      meniscus.scale.setScalar(.044)
+    }
+    const stamp=S.fieldL+'/'+S.fieldR+'/'+S.throat+'/'+purge
     if(initial||lastShape!==stamp){
       shapeLine(sheath);shapeLine(sleeve)
       lastShape=stamp;initial=false
     }
     fields.forEach(({s,key,jaw},i)=>{
-      const [x,y]=reach(s,S[key])
+      const angle=deliveredAngle(s),[x,y]=reach(s,angle)
       jaw.position.set(x,y+.006,.536)
-      jaw.rotation.z=-s*S[key]*.273
-      neckLights[i].color.setHex(!litUp?0x637c91:S[key]<.24?0xff8474:0x8dfbff)
+      jaw.rotation.z=-s*angle*.273
+      neckLights[i].color.setHex(!litUp?0x637c91:purge?0x69fbda:angle<.24?0xff8474:0x8dfbff)
     })
     yoke.position.set(0,lumenY+.215+S.throat,.52)
     chevron.rotation.x=pi*cl((S.throat-.245)/.24,0,1)
@@ -537,7 +564,7 @@
       const x=1.515*((i/12+flux*2.25+20)%1)-(s<0?1.515:0)
       const [y,h,d]=shapeAt(x)
       o.position.set(x,y+.19*h*cos(i+time),.405+1.02*d)
-      o.visible=litUp&&h>.037&&S[s<0?'fieldL':'fieldR']>.16
+      o.visible=litUp&&h>.037&&deliveredAngle(s)>.16&&(!purge||x>front)
       o.scale.set(.019+pulse*.14,.014,.015)
     })
     reservoirs.forEach(({s,waterColumn,surface,bubbles})=>{
@@ -725,12 +752,64 @@
   cyl(iris,brass,0,0,0,.203,.118,'z')
   const pilot=cyl(iris,black,0,0,.087,.149,.064,'z')
   ring(iris,gold,0,0,.121,.152,.016)
+  // The well lamp has an oil flame and a hinged silvered reflector.
+  // The wick is under the collector only at the sill. The draining
+  // float opens the port and throws a patch of light on the pilot buckle.
+  const lampShade=group(lantern,0,.756,.192)
+  cyl(lampShade,brass,0,0,0,.023,.412,'x')
+  box(lampShade,oldIron,0,-.189,0,.369,.379,.032)
+  box(lampShade,nickel,0,-.189,-.021,.327,.357,.012)
+  const lens=group(iris,0,0,.146)
+  for(let i=0;i<4;i++)ring(lens,glass,0,0,.009*(3-i),.033+i*.032,.013)
+  const blinds=[]
+  for(let i=-2;i<=2;i++){
+    const w=Math.sqrt(.15**2-(.054*i)**2)
+    const slat=group(lens,0,i*.054,.052)
+    cyl(slat,brass,0,0,0,.008,.355,'x')
+    box(slat,oldIron,0,.002,.008,w*2,.056,.009)
+    box(slat,copper,0,-.024,.014,w*2,.005,.004)
+    blinds.push(slat)
+  }
+  const source=V(1.153,1.726,.092),target=V(-X,1.45,1.80-Z)
+  const throwAxis=target.clone().sub(source),throwLength=throwAxis.length()
+  const projection=group(past,...source.toArray())
+  projection.quaternion.setFromUnitVectors(V(0,1,0),throwAxis.normalize())
+  const lampRays=[]
+  for(const distance of [.205,.285,.328]){
+    const tint=new T.MeshBasicMaterial({color:0xffc583,blending:T.AdditiveBlending,
+      side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false})
+    lampRays.push(mesh(projection,new T.CylinderGeometry(distance,.112,1,24,1,true),tint,0,0,0))
+  }
+  glow(iris,0,0,.252,1.16,0xffd3a1)
+  const flare=iris.children.at(-1)
+  const lampSpot=group(past,...target.toArray())
+  glow(lampSpot,0,0,.04,.972,0xffae52)
+  function signalWell(landed){
+    const opening=landed?cl((S.returnWater-.125)/.736,0,1):0
+    lampShade.rotation.x=-1.816*opening
+    for(const [j,slat] of blinds.entries()){
+      const a=cl(opening*1.85-j*.208,0,1)
+      slat.rotation.x=-1.56*a*a*(3-2*a)
+    }
+    const aperture=cl((opening-.214)/.756,0,1)
+    const firelight=.92+.06*sin(time*11)+.02*sin(time*27)
+    flare.material.opacity=.73*aperture*firelight
+    lampSpot.children[0].material.opacity=.61*aperture*firelight
+    projection.visible=aperture>0
+    for(const [i,ray] of lampRays.entries()){
+      ray.scale.y=throwLength;ray.position.y=throwLength/2
+      ray.material.opacity=(.043-.011*i)*aperture*firelight
+    }
+    pilot.material=opening>.26?lit:black
+    halo.visible=landed;halo.children[0].material.opacity=(.21+.29*opening)*firelight
+    wick.material=landed?lit:cream
+  }
   batch(frameF,true);batch(frameP,true)
   let time=0,crumble=S.iceSplit?1:0
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
-    rewind(){clearFlow();blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
+    rewind(){clearFlow();purge=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
     status:()=>'',note:'A pinch isolates a column of water. Half a tank will prime the siphon and free the receiver. Water always seeks the lowest open vessel. In the old well a white line marks the lamp sill. An open sluice cannot support a crossing. The overflow drains back to the well.',
     tick(dt){
       const glimpse=previewing&&inFlood()
@@ -788,7 +867,7 @@
         crest.position.y=pond.position.y+pond.scale.y/2
         raft.position.y=lampHeight()
         lantern.position.set(.441+S.lampRaft,landed?high:raft.position.y,.068)
-        halo.visible=landed;wick.material=landed?lit:cream;pilot.material=landed?lit:black
+        signalWell(landed)
         escape.visible=landed&&S.sluice<.19&&S.returnWater<1
         iceWater.opacity=.59*volume
         if(S.returnWater>=1&&!S.pastFixed){S.pastFixed=true;sfx('chime',0,.98)}

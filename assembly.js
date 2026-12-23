@@ -295,7 +295,10 @@
    end(){
      testing=false
      if(stroke>.942&&balanced()&&S.springSeat>=0&&S.coolingPath>=0){
-       S.massRadius=S.slugL;finished=.73;stroke=1;sfx('heavy',4,.92)
+       S.massRadius=S.slugL
+       // Equal work from the spring. Greater inertia buys a slower turn.
+       proofTime=.804*Math.sqrt(currentBuild().inertia/2.5956)
+       finished=proofTime;stroke=1;sfx('heavy',4,.92)
      }
    }
  })
@@ -314,11 +317,27 @@
    o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
  }
  function rewind(){
-   angle=omega=stroke=drop=flash=finished=parked=tucked=0
+   angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
  }
- let prior=-1
+ // The two forked retainers catch the bearing as the leaf unloads.
+ // Witness strips disappear inside each sleeve at full engagement.
+ const keepers=[]
+ for(const s of [-1,1]){
+   const frameStop=group(p,s*.863,2.068,.126),fork=group(p)
+   makePlate(frameStop,dark,0,0,0,.269,.146,.066,.028)
+   for(const d of [-1,1]){
+     cyl(frameStop,nickel,0,d*.041,.088,.024,.253,'x')
+     cyl(fork,brass,s*.108,d*.041,0,.018,.323,'x')
+     box(fork,lightEdge,s*.051,d*.041,.016,.053,.009,.009)
+   }
+   makePlate(fork,sage,0,0,0,.09,.146,.052,.013)
+   cyl(fork,nickel,0,0,.058,.032,.037,'z')
+   box(fork,dark,0,0,.079,.045,.009,.005)
+   keepers.push({s,fork})
+ }
+ let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Two identical bobweights. A loaded side falls. The outer holes carry more inertia. I had to lift the red saddle pin over the cast teeth before the spring would reseat. A longer span yields under load. The return union draws from any of three points along the copper. The red crank is the proof.',
    tick(dt){
@@ -338,8 +357,21 @@
      const knock=k=>error===k&&flash>0
      const kick=flash*sin(55*clock)*.032
      const width=shoe?.x??span(),support=((.4+(width-.594)*.07/.23)/.47)**3
+     const q=finished?1-finished/proofTime:Number(S.fabricated)
+     if(finished){
+       // A cam unloads the press once, then its heel strikes the spring.
+       // Peak acceleration and the rebound change with the actual build.
+       const u=Math.max(0,q-.36)
+       const m=currentBuild()
+       rock=.047*m.shock*sin(24*u*Math.sqrt(2.5956/m.inertia/support))*Math.exp(-7*u)
+       stroke=1-.68*Math.sin(q*pi)**2
+     }else rock=0
+     const engage=cl((q-.55)/.35,0,1)
+     for(const {s,fork} of keepers){
+       fork.position.set(s*(.764-.095*engage*engage*(3-2*engage)),2.068,.215)
+     }
      const stress=(Number(S.slugL>=0)+Number(S.slugR>=0))*.007+stroke*.043
-     const flex=Math.min(.095,support*stress)
+     const flex=cl(support*stress+rock,0,.095)
      drop=flex+(knock('leaf')?kick:0)
      const torque=rad(S.slugL)-rad(S.slugR)
      const target=.319*torque
@@ -350,9 +382,11 @@
        omega+=((target-angle)*133/inertia-omega*12)*t;angle+=omega*t;remain-=t
      }
      if(finished){
-       const q=1-finished/.73
        angle=tau*(q*q*(3-2*q))
-       finished=Math.max(0,finished-dt)
+       const next=Math.max(0,finished-dt)
+       if(q<.36&&1-next/proofTime>=.36)sfx('strike',4,.47)
+       if(q<.9&&1-next/proofTime>=.9)sfx('keeper',4,.71)
+       finished=next
        if(!finished){angle=stroke=omega=0;window.finishAssembly();return}
      }
      bearing.position.y=cy-drop
@@ -382,9 +416,17 @@
      const port=S.coolingPath
      feed.position.copy(loose||terminal(port))
      turns.forEach((o,j)=>o.material=knock('flow')?fault:j===near?cool:brass)
+     // The whole charge advances through one continuous line. A longer
+     // return takes longer to fill. Each bypassed loop runs dry.
+     purge+=(.44+stroke*1.37+Math.min(1,Math.abs(omega))*.17)*dt
      for(const {k,j,run,o} of beads){
-       o.visible=j<=port&&!loose
-       if(o.visible){o.position.copy(run.getPoint((clock*(.52+stroke*1.167)+k/3)%1));o.position.z+=.03}
+       const path=port+1
+       const t=path>0?(purge+k*path/3)%path-j:-1
+       o.visible=!loose&&t>=0&&t<1
+       if(o.visible){
+         o.position.copy(run.getPointAt(t));o.position.z+=.034
+         o.scale.setScalar(.017+.007*stroke)
+       }
      }
      const a=V(.902,.419,.24),b=feed.position.clone(),bendControl=a.clone().lerp(b,.5)
      bendControl.y-=.352;bendControl.z+=.181
@@ -403,7 +445,7 @@
      const h=V(.721-.15*cos(arm()),1.622-.15*sin(arm()),.296)
      rodEnd.position.set(.388,1.545-stroke*.134,.161)
      spanLink(link,rodEnd.position.clone().add(V(0,0,.104)),h)
-     needle.rotation.z=1.97-stroke*3.86+angle*.28+(flash?kick*8:0)
+     needle.rotation.z=1.97-stroke*3.86+sin(angle)*.28-.43*rock/.047+(flash?kick*8:0)
    }
  })
 }

@@ -44,11 +44,28 @@
  box(bed,white,-2.454,-.9,.113,.317,.56,.364)
  box(bed,hot,-2.29,-.9,.165,.106,.313,.173)
  glow(bed,-2.25,-.9,.218,.63,0x53efff)
+ // The receiving combs unfold independently. The relay fibre carries
+ // light only after both combs clear, starting at the two real sockets.
+ const combs=[],branches=[]
+ const junction=[0,1.955,.222]
  for(let [x,y,a] of [[2.39,.65,0],[.025+2.59/Math.sqrt(3),1.69,pi/2]]){
    let cell=group(p,x,y,.109);cell.rotation.z=a
    box(cell,white,0,0,0,.227,.665,.26)
    box(cell,ink,-.082,0,.122,.172,.49,.14)
-   for(let j=-3;j<=3;j++)box(cell,silica,-.094,.055*j,.202,.107,.039,.024)
+   const slats=[]
+   for(let j=-3;j<=3;j++){
+     const louvre=group(cell,-.032,.063*j,.20)
+     box(louvre,silica,-.092,0,0,.184,.047,.029)
+     box(louvre,hot,-.177,0,.013,.021,.046,.018)
+     slats.push(louvre)
+   }
+   combs.push({slats,angle:S.beamPower?1:0})
+   const route=[[x,y,.22],[x+(a?0:.179),y+(a?.214:0),.224],
+     ...(a?[]:[[2.567,1.46,.224],[2.336,1.754,.224]]),junction]
+   const curve=new T.CatmullRomCurve3(route.map(t=>V(...t)))
+   mesh(bed,new T.TubeGeometry(curve,36,.054,8),edge)
+   const strand=mesh(p,new T.TubeGeometry(curve,36,.023,8),a?aqua:blue,0,0,.052)
+   branches.push(strand)
    leds.push(box(cell,amber,-.198,0,.09,.076,.353,.16))
    const bloom=group(cell,-.2,0,.205);glow(bloom,0,0,0,.87,0x29ffe4);sources.push(bloom)
  }
@@ -104,11 +121,15 @@
    lightPath.push({g,core,aura})
  }
  const cable=group(scene)
- const run=[[X,5.08,7.05],[X,6.41,7.05],[-2.68,6.41,7.05],[-2.68,6.41,-4],[-5.35,6.41,-4],[-5.35,4.12,-4]]
- const stripe=flat(0x315072)
+ const run=[[X,4.995,6.518],[X,5.08,7.05],[X,6.41,7.05],[-2.68,6.41,7.05],[-2.68,6.41,-4],[-5.35,6.41,-4],[-5.35,4.12,-4]]
+ const trunk=[]
+ let cableLength=0,closure=S.beamPower?1:0
  for(let j=1;j<run.length;j++){
   let a=run[j-1],b=run[j]
-  rod(cable,white,a,b,.104);rod(cable,stripe,[a[0],a[1],a[2]+.089],[b[0],b[1],b[2]+.089],.047)
+  rod(cable,white,a,b,.104)
+  const begin=V(...a),end=V(...b),span=begin.distanceTo(end)
+  const lit=rod(cable,aqua,a,b,.109)
+  trunk.push({begin,end,span,lit,offset:cableLength});cableLength+=span
   ball(cable,edge,...a,.143)
  }
  const glimmer=light(X,3,5,0x82e6ff,0,5.5)
@@ -151,7 +172,7 @@
    prior=power;return power
  }
  station(id,{views:[{name:'Photonics',at:[X,Y,Z],el:.022,az:0,d:5.1,span:4.95,width:6.02}],
- rewind(){hold=prior=0},
+ rewind(){hold=prior=closure=0;for(const c of combs)c.angle=0},
  note:'Two receivers powered the bridge signal. Both timestamps need light. The white carriers lift off their diamond mounts. Amber tips swivel the glass. A blue plate passes half the light straight through. The black heat sinks swallow light.',
  tick(dt){
    cable.visible=p.visible=inSignal()
@@ -161,6 +182,21 @@
    const result=trace()
    hold=result===3&&!drag?hold+dt:0
    if(hold>.46&&!S.beamPower&&!previewing){S.beamPower=true;sfx('chime',2,.84)}
-   stripe.color.setHex(S.beamPower?0x4dffef:0x315072)
+   combs.forEach((c,i)=>{
+     const target=S.beamPower||result&(1<<i)?1:0
+     c.angle+=cl(target-c.angle,-dt*3.7,dt*2.9)
+     c.slats.forEach((o,j)=>{
+       const u=cl((c.angle-.054*Math.abs(j-3))/.838,0,1)
+       o.rotation.y=1.19*u*u*(3-2*u)
+     })
+   })
+   closure=S.beamPower?Math.min(1,closure+dt*.46):0
+   for(const o of branches)o.geometry.setDrawRange(0,48*Math.floor(36*cl(closure/.22,0,1)))
+   const runLength=cableLength*cl((closure-.22)/.78,0,1)
+   for(const {begin,end,span,lit,offset} of trunk){
+     const len=cl(runLength-offset,0,span)
+     lit.visible=len>0
+     if(lit.visible){lit.position.copy(begin).lerp(end,len/(2*span));lit.scale.y=len}
+   }
  }})
 }

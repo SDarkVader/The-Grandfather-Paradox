@@ -40,7 +40,12 @@
  const bulb=(root,m,x,y,z,w,h,d)=>{
    const o=ball(root,m,x,y,z,1);o.scale.set(w,h,d);return o
  }
- const hotTips=[],feedLines=[],wickLeaves=[]
+ const hotTips=[],feedLines=[],wickLeaves=[],fins=[],retractors=[]
+ let cooling=S.cellFit?1:0
+ const coolPhase=(start,span)=>{
+   const k=cl((cooling-start)/span,0,1)
+   return k*k*(3-2*k)
+ }
  for(const s of [-1,1]){
    // Twin collectors wrap the working volume like the two halves of a shell.
    // The open centre makes the gap between the hot vanes visible from behind.
@@ -59,7 +64,11 @@
    for(let i=0;i<17;i++){
      const x=(i-8)*.178,f=.23*cos(2.61*x)
      const q=flip([[x-.34,1.335,-.65],[x-.044,1.643+f,-.57],[x+.111,1.684+f,-.212],[x+.167,1.326,.04]])
-     blade(frame,i%3?porcelain:pearl,q,.068,.153)
+     // Each fin is pinned at its lower heel. The heat front reaches
+     // the upper bank first and returns along the opposite collector.
+     const [u,v,w]=q[0],heel=group(p,u,v,w)
+     blade(heel,i%3?porcelain:pearl,q.map(([x,y,z])=>[x-u,y-v,z-w]),.068,.153)
+     fins.push({heel,sign:s,delay:(s>0?.14:.47)+(16-i)*.016})
    }
    const route=flip([[1.62,.56,.18],[1.907,.72,.058],[1.678,1.12,.031],[1.05,1.267,-.04],[.094,1.29,-.17],[-1.227,1.28,-.04]])
    thread(frame,slate,route,.097)
@@ -75,7 +84,7 @@
    // The tips are hot, sharp ribs in the droplet plane. Their actual length
    // defines the collision capsules used below.
    const x=.598*s,y=-.195*s
-   const vane=group(p,x,y,.402)
+   const vane=group(p,x,y,.402);retractors.push({vane,s})
    if(s<0)vane.rotation.z=pi
    blade(vane,blackGlass,[[0,-.113,0],[0,.355,.024],[.021,.861,-.019],[0,1.609,-.358]],.182,.137)
    for(let j of [-1,1]){
@@ -202,6 +211,7 @@
  }
  station(id,{views:[{name:'Thermal cell',at:[X,Y,Z],az:pi,el:0,d:4.3,span:4.7,width:5.57}],
    rewind(){
+     cooling=0
      mx=ox=x=source[0];my=oy=y=source[1];vx=vy=heat=dwell=broken=0;held=false
      for(const o of tail)o.position.set(x,y,plane)
      place()
@@ -215,6 +225,13 @@
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}
      else if(!previewing)simulate(dt)
      const cool=S.cellFit
+     cooling=cool?Math.min(1,cooling+dt*.41):0
+     const uptake=coolPhase(0,.21),retreat=coolPhase(.23,.57)
+     for(const {heel,sign,delay} of fins)heel.rotation.x=-sign*.871*coolPhase(delay,.27)
+     for(const {vane,s} of retractors){
+       vane.position.y=s*(-.195+.93*retreat)
+       vane.position.z=.402-.731*retreat
+     }
      const gap=Math.hypot(mx-x,my-y)
      // The field bows across the air gap as the carrier accelerates. A fast
      // sweep visibly breaks all six threads, until the poles return in range.
@@ -239,9 +256,9 @@
      for(const o of fragments)o.visible=!!broken
      liquid.visible=!broken
      const v=Math.hypot(vx,vy),f=1+.19*Math.min(2,v)+.034*sin(6*age)
-     liquid.position.set(x,y,plane+.017*sin(age*4))
+     liquid.position.set(x,y,plane+.017*sin(age*4)-.224*uptake)
      liquid.rotation.z=Math.atan2(vy,vx)
-     liquid.scale.set(f,1/Math.sqrt(f),1/Math.sqrt(f))
+     liquid.scale.set(f,1/Math.sqrt(f),1/Math.sqrt(f)).multiplyScalar(1-.72*uptake)
      lava.color.setHex(cool?0x46eadb:0xff8c17)
      lava.emissive.setHex(cool?0x07776b:0xd53c0c)
      light.visible=!cool;light.scale.setScalar(1+.56*heat+.115*sin(age*5))
@@ -250,8 +267,8 @@
        o.visible=!broken&&!cool
        o.position.lerp(prev.position,1-Math.exp(-dt*38));prev=o
      }
-     for(const o of poles)o.position.x+=((held?.024:cool?.111:0)-o.position.x)*(1-Math.exp(-dt*14))
-     for(const o of wickLeaves)o.rotation.y+=((cool?.29:-.063-.071*sin(age*3)+dwell*.42)-o.rotation.y)*(1-Math.exp(-dt*9))
+     for(const o of poles)o.position.x+=((held?.024:cool?.26*uptake:0)-o.position.x)*(1-Math.exp(-dt*14))
+     for(const o of wickLeaves)o.rotation.y+=((cool?-.25*uptake:-.063-.071*sin(age*3)+dwell*.42)-o.rotation.y)*(1-Math.exp(-dt*9))
      for(let [j,run] of feedLines.entries()){
        for(let [i,o] of run.beads.entries()){
          o.visible=cool||j===0||S.shadeFit

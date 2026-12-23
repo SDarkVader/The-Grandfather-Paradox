@@ -95,6 +95,17 @@ function testMove(id,value,viewIndex=0){
 }
 function verify(value,msg){if(!value)throw Error(msg)}
 let m=testMove
+function checkRelease(name,seconds){
+ const origin=[...eye.toArray(),yaw,pitch,zoom]
+ verify(releaseView?.name===name,'Missing release '+name)
+ advance(seconds)
+ verify(cam.position.distanceTo(eye)>.13,'Missing camera movement '+name)
+ const e={clientX:innerWidth*.5,clientY:innerHeight*.5,pointerId:27,button:0}
+ canvas.onpointerdown(e);canvas.onpointerup(e);advance()
+ verify(!releaseView&&!drag&&cam.position.distanceTo(eye)<1e-5,'Release did not yield '+name)
+ verify(origin.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Release changed player pose '+name)
+ if(name!=='transfer')verify(podCycle.age(name)>=100,'Skipped arm still loaded '+name)
+}
 function testInspection(){
  const size=[innerWidth,innerHeight],start=[...eye.toArray(),yaw,pitch,zoom]
  const ctl=id=>controls.find(c=>c.id===id)
@@ -206,7 +217,8 @@ if(alt)m('keel',3.35,1);else {m('counter',1.6);verify(S.weightHung,'weight block
 verify(!validControl(controls.find(c=>c.id==='hoistLine')),'Arm still stowed')
 advance(.72)
 m('traverse',0);verify(S.travel>9,"obstruction")
-for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1);advance(2);verify(S.dock,"delivery")
+for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1)
+checkRelease('unship',1.12);verify(S.dock,"delivery")
 m('fin3',1.7,3);verify(!S.stuck[2]&&S.height[2]>0,'gap missing')
 m('fin3',0,3)
 m('fin1',.99,3)
@@ -218,8 +230,10 @@ m('fin'+(lead+1),.28*stroke[lead],3);verify(!S.boundShoe,'Backing out the loaded
 m('fin'+(other+1),.51*stroke[other],3)
 m('fin4',.24,3);verify(!S.stuck[3],'Sealed before both shoulders were home')
 m('fin'+(lead+1),stroke[lead],3);m('fin'+(other+1),stroke[other],3);m('fin4',.24,3)
-verify(S.shellFit,'shell')
+verify(S.shellFit&&S.lastShoulder===other&&podCycle.side===(other===1?-1:1),'Last shoulder')
+checkRelease('interlock',.75)
 if(alt)m('counter',1.6);m('canopy',1.08);verify(S.canopyFit,'canopy')
+checkRelease('gasket',1.96)
 m('hatch',0,4);verify(S.visor>.3,'empty seat failure')
 m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit,'seat')
 m('hatch',0,4);verify(S.visor===0,'hatch')
@@ -233,9 +247,11 @@ snap('bench')
 function pilot(){
  m('enter');m('draw',.36);verify(!S.glassDraw,'Belt must hold first')
  m('beltL',.19);m('beltR',.19);m('draw',.36)
- m('clutch',4.15);verify(S.burst,'Overload');m('reseat',.092);advance(1.9)
+ const year=()=>Array.from({length:4},(_,i)=>Math.round(scene.getObjectByName('Year / '+10**(3-i)).rotation.x*10/tau)%10).join('')
+ m('clutch',4.15);verify(S.burst&&year()==='1890','Overload must release all four drums');m('reseat',.092);advance(1.9)
  m('clutch',2.86);advance(.47)
  for(let i=0;i<6&&!jump&&S.era==='now';i++){m('clutch',.22);advance(.32)}
+ verify(year()==='2140','Date register failed to index')
  advance(3);console.log('Era',S.era)
 }
 
@@ -251,7 +267,18 @@ m('sealB',.38);m('sealA',.38);verify(S.sealA!==1,'Wrong lip order')
 m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
  }
  verify(S.fabricated&&!S.coreFit,'Casing seat')
- m('governor',.97);advance(1.93);snap('proof');m('ram',.55);advance(3.34)
+ m('governor',.97);advance(1.93);snap('proof');m('ram',.55)
+ if(!S.cycle){
+   verify(podCycle.loading&&!validControl(controls.find(c=>c.id==='enter')),'Boarding during the trunnion stroke')
+   if(alt)checkRelease('transfer',.916)
+   else advance(1.29)
+   verify(podCycle.loading&&pod.position.y===0&&S.coreFit,'Engine lost its physical bed')
+   advance(2.61)
+   verify(!releaseView&&!podCycle.loading&&validControl(controls.find(c=>c.id==='enter')),'Seat still locked')
+ }else{
+   verify(!releaseView,'Replayed the first installation on a refit')
+   advance(3.34)
+ }
  verify(S.coreFit,'Core fit')
  if(!S.cycle)pilot()
  verify(S.era==='future','2140')

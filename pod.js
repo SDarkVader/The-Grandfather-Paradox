@@ -1,6 +1,15 @@
 "use strict"
 // The shell is laid out from a common set of waterlines. Each pressure joint
 // has an outside skin, a cut edge and its own inner gasket. World +Z is the nose.
+// Only a released joint starts a stroke. A loaded save reconstructs
+// the final hardware from the earned state without replaying a close-up.
+const podCycle={
+ starts:{},loading:false,
+ get side(){return S.lastShoulder===1?-1:1},
+ start(kind){this.starts[kind]=clock},
+ age(kind){return kind in this.starts?clock-this.starts[kind]:100},
+ finish(kind){delete this.starts[kind]}
+}
 window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  const both=m=>(m.side=T.DoubleSide,m)
  const alloy=(color,spec,shine,reflection)=>{
@@ -377,6 +386,143 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  weld(crown)
  const yoke=handle(roof,0,.149,1.311,false,.604)
+ // Six knuckle latches sit across the split between the slipped-in
+ // shoulders and the rising sill. Each fork folds over a fixed cross-pin.
+ const dogs=[],sealLocks=[],vents=[],sockets=[]
+ for(const side of [-1,1]){
+   const part=parts[side<0?1:2]
+   for(const [i,arc] of [.57,.759,.961].entries()){
+     const a=side*arc,h=sill(a)
+     const hinge=group(base,...surface(a,h-.084,.064))
+     hinge.rotation.y=Math.atan2(sin(a)/2.347,cos(a)/1.795)
+     const lug=group(part,...surface(a,h+.091,.063))
+     lug.rotation.y=hinge.rotation.y
+     box(lug,ink,0,0,-.038,.175,.133,.087)
+     for(const s of [-1,1]){
+       box(lug,chrome,.069*s,0,.012,.027,.096,.071)
+       cyl(lug,brassEdge,.082*s,0,.056,.034,.017,'x')
+     }
+     cyl(lug,chrome,0,0,.055,.024,.177,'x')
+     box(hinge,ink,0,-.013,-.033,.182,.116,.107)
+     cyl(hinge,chrome,0,0,.029,.037,.193,'x')
+     weld(lug);weld(hinge)
+     const fork=group(hinge,0,0,.03)
+     for(const s of [-1,1]){
+       box(fork,steelBlue,.041*s,.091,.032,.027,.201,.047)
+       box(fork,chrome,.041*s,.204,.014,.028,.025,.079)
+       cyl(fork,brassEdge,.041*s,0,0,.045,.037,'x')
+     }
+     box(fork,pearl,0,.072,.056,.125,.119,.026)
+     box(fork,ink,0,.069,.071,.075,.024,.011)
+     weld(fork)
+     const tell=box(fork,warm,0,.069,.078,.056,.012,.005)
+     dogs.push({fork,tell,side,i})
+   }
+   // Sliding keys inside the crown chase. At the end of each stroke
+   // the crossbar rotates into an undercut below the glass line.
+   for(const [i,a] of [.54,1.12,2.28].entries()){
+     const angle=a*side
+     const slot=group(roof,...crownAt(angle,0,.049))
+     slot.rotation.y=Math.atan2(sin(angle)/2.347,cos(angle)/1.795)
+     box(slot,ink,0,.024,0,.264,.158,.065)
+     for(const s of [-1,1]){
+       box(slot,chrome,s*.079,.035,.047,.025,.144,.035)
+       cyl(slot,brassEdge,s*.079,.098,.053,.02,.03,'z')
+     }
+     weld(slot)
+     const key=group(slot)
+     box(key,steelBlue,0,.055,.037,.111,.199,.048)
+     box(key,pearl,0,.089,.066,.091,.09,.018)
+     const head=group(key,0,-.034,.071)
+     box(head,ink,0,0,0,.041,.14,.037)
+     cyl(head,chrome,0,0,.018,.033,.024,'z')
+     box(head,teal,0,0,.035,.012,.045,.006)
+     const stud=box(slot,warm,0,.109,.089,.068,.012,.01)
+     sealLocks.push({side,i,key,head,stud})
+   }
+   // Two sets of axial vent reeds surround the real lifting sockets.
+   const relief=group(roof,.77*side,.44,.191)
+   relief.rotation.x=.18
+   box(relief,ink,0,0,0,.393,.027,.205)
+   for(let i=-3;i<=3;i++){
+     const vane=group(relief,.048*i,.014,0)
+     box(vane,frost,.019,0,0,.042,.011,.172)
+     box(vane,brassEdge,.036,0,0,.006,.016,.157)
+     vents.push({side,vane,i})
+   }
+   const socket=group(roof,.77*side,.581,0)
+   cyl(socket,teal,0,0,0,.093,.035)
+   cyl(socket,chrome,0,.022,0,.069,.012)
+   ring(socket,cyan,0,.03,0,.043,.005,'y')
+   sockets.push(socket)
+ }
+ const testRing=group(roof,0,.569,-.144)
+ const meterSectors=[]
+ for(let j=0;j<12;j++){
+   const p=group(testRing);p.rotation.y=j*pi/6
+   box(p,ink,0,0,.151,.073,.011,.051)
+   meterSectors.push(box(p,teal,0,.007,.151,.061,.007,.034))
+ }
+ const packing=group(roof)
+ loop(packing,teal,.026,a=>crownAt(a,0,.018))
+ loop(packing,chrome,.011,a=>crownAt(a,0,.04))
+ // Recessed toggle head driven by the sill handle.
+ const catchHead=group(base,0,.736,1.753)
+ cyl(catchHead,ink,0,0,0,.133,.041,'z')
+ ring(catchHead,chrome,0,0,.024,.114,.011)
+ const tongue=group(catchHead,0,0,.046)
+ for(const s of [-1,1]){
+   box(tongue,brassEdge,.082*s,0,0,.085,.049,.021)
+   cyl(tongue,chrome,.105*s,0,.012,.022,.02,'z')
+ }
+ cyl(tongue,steelBlue,0,0,.013,.077,.035,'z')
+ box(tongue,cyan,0,0,.034,.087,.014,.008)
+ // A relieved, split collet clamps the underside of the ring as the
+ // sling comes off. It remains visible if the ballast was fitted first.
+ const sectors=[]
+ for(let i=0;i<8;i++){
+   const p=group(pod);p.rotation.y=(i+.5)*pi/4
+   const slide=group(p)
+   box(slide,ink,0,.376,0,.227,.119,.36)
+   box(slide,frost,0,.469,-.074,.192,.11,.14)
+   box(slide,brassEdge,0,.544,-.116,.172,.041,.225)
+   box(slide,chrome,0,.57,-.184,.177,.025,.092)
+   for(const s of [-1,1])cyl(slide,steelBlue,.063*s,.573,-.086,.017,.022)
+   weld(slide)
+   sectors.push(slide)
+ }
+ function fittings(){
+   const lock=podCycle.age('interlock'),test=podCycle.age('gasket'),land=podCycle.age('unship')
+   for(const [i,block] of sectors.entries()){
+     block.visible=S.dock
+     block.position.z=1.494-.284*smooth((land-.04-.039*(i%4))/.47)
+   }
+   for(const {fork,tell,side,i} of dogs){
+     const start=[.42,.88,1.37][i]+(side===podCycle.side?0:.096)
+     const t=lock-start,u=S.shellFit?smooth((t+.39)/.39):0
+     fork.rotation.x=1.91*(1-u)+.018*u
+     fork.position.z=.03+.024*(1-smooth(t/.128))
+     tell.material=u===1?cyan:orange
+   }
+   tongue.rotation.z=S.shellFit?pi*.5*smooth((lock-1.46)/.54):0
+   for(const {side,i,key,head,stud} of sealLocks){
+     const at=[.43,.91,1.48][i]
+     const t=test-at
+     key.position.y=S.canopyFit?.026-.157*smooth((t+.4)/.33):.026
+     const a=S.canopyFit?smooth((t+.17)/.17):0
+     head.rotation.z=side*a*pi/2
+     stud.material=a===1?cyan:warm
+   }
+   const compressed=S.canopyFit?smooth((test-.22)/1.31):0
+   packing.position.y=-.046+.041*compressed
+   const proof=S.canopyFit?smooth((test-1.49)/1.26):0
+   for(let j=0;j<12;j++)meterSectors[j].material=j<Math.round(12*proof)?cyan:teal
+   for(const {vane,side,i} of vents){
+     const t=test-1.58-.039*(side*i+3)
+     vane.rotation.z=S.canopyFit?side*1.24*smooth(t/.31)*(1-smooth((t-.59)/.39)):0
+   }
+   for(const p of sockets)p.position.y=.58-.107*(S.canopyFit?smooth((test-3.06)/.34):0)
+ }
  // Four independent load paths. A floating bridge couples the left and
  // right shoes. Leading by more than its travel forces the bridge against stop.
  // Existing saves stored back travel up to 1.896 m. A raised rear
@@ -426,13 +572,20 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const p=progress(j)
   if(S.boundShoe&&S.boundShoe===j)return
   if(p>.955){
-   S.height[j]=travel[j];S.stuck[j]=true;sfx(j===3?'seal':'keeper',4,.97)
+   S.height[j]=travel[j];S.stuck[j]=true
+   if(j===1||j===2)S.lastShoulder=j
+   if(j!==3)sfx('keeper',4,.97)
   }else{
    if(j===0||j===3)S.height[j]=0
    else if(!S.boundShoe&&p>.475&&p<.56)S.height[j]=travel[j]*.5
    sfx('click',3,.55)
   }
+  const prior=S.shellFit
   S.shellFit=S.stuck.every(Boolean)
+  if(!prior&&S.shellFit){
+    podCycle.start('interlock');sfx('interlock',4)
+    reveal(3,'interlock')
+  }
  }
  for(let j=0;j<4;j++){
   const grip=grips[j]
@@ -535,7 +688,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     const [side,row,r,z]=positions[i], j=side<0?1:2
     const u=progress(j), travelEdge=1.39+(1-u)*travel[j]+.69
     const f=smooth(1-Math.abs(r-travelEdge)/1.09)
-    const y=(.42+.253*f-.084*row)*(1-smooth(parks))*transitHeight
+    const unloaded=S.shellFit?smooth((podCycle.age('interlock')-1.36-.28*(r-1.33))/.55):0
+    const y=(.42+.253*f-.084*row)*(1-unloaded)*transitHeight
     const place=(g,dy)=>g.setMatrixAt(i,matrix.makeTranslation(side*r,y+dy,z))
     place(pucks,-.357);place(shoesLit,.011);place(contact,.034)
     const hot=S.boundShoe===j||stalled===j&&impact>0||stalled===3&&impact>0&&!S.stuck[j]
@@ -558,9 +712,11 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  weld(curtain)
  const liftUpdate=window.buildPodLift(group(pod))
  return {yoke,shells:[back,left,right,base],update:(dt,retreat,mast)=>{
-   const trans=smooth(cl(retreat*1.44,0,1))
+   const trans=smooth((retreat-.33)/.48)
    impact=Math.max(0,impact-dt)
-   parks=cl(parks+(S.shellFit?1:-1)*dt*1.73,0,1)
+   const lock=podCycle.age('interlock')
+   parks=S.shellFit?smooth((lock-1.53)/.86):0
+   fittings()
    support(trans)
    docks.visible=trans<1;docks.position.y=-1.62*trans
    guides.visible=S.dock&&parks<1;guides.position.y=-smooth(parks)
@@ -584,10 +740,15 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    }
    rocker.rotation.z=cl((progress(2)-progress(1))*.42,-.213,.213)
    for(let j=0;j<4;j++)grips[j].visible=!S.stuck[j]&&S.dock
+   if(S.shellFit){
+     grips[3].visible=lock<2.11
+     grips[3].position.z=1.818-.204*smooth((lock-1.49)/.62)
+   }
    base.position.y=-(1-progress(3))*.24-1.26*(1-trans)
    base.visible=trans>0
    signal.color.setHex(S.coreFit?0xc5fffd:S.canopyFit?0x7adfdb:S.shellFit?0xffbf79:0x367d86)
-   roof.position.y=top-.33+1.08-S.roofDrop
+   const takeUp=S.canopyFit?.046*(1-smooth((podCycle.age('gasket')-.18)/1.34)):0
+   roof.position.y=top-.33+1.08-S.roofDrop+(S.canopyFit?takeUp:.046*smooth((S.roofDrop-.94)/.14))
    yoke.visible=!!S.weight&&mast<.57;yoke.position.z=1.311-.214*mast
    door.visible=true
    door.position.y=roof.position.y-top
