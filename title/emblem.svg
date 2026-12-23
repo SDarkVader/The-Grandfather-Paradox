@@ -1,9 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
- <rect width="512" height="512" fill="#091524"/>
- <g fill="none" stroke="#dfad64" stroke-width="5">
- <circle cx="256" cy="256" r="194"/><circle cx="256" cy="256" r="179" stroke-width="10" stroke-dasharray="4 14.74"/>
- <path d="M256 24V488M24 256H488M123 123L389 389M389 123L123 389" opacity=".54"/>
- <path d="M148 125H364L148 387H364Z" stroke-width="13" stroke-linejoin="round" stroke="#f7d99f"/>
- </g>
- <path fill="#edb867" d="M213 177H299L256 231ZM256 285L308 346H204Z"/>
+ <defs>
+  <radialGradient id="iron" cy=".34">
+   <stop stop-color="#204653"/><stop offset="1" stop-color="#031015"/>
+  </radialGradient>
+  <linearGradient id="rim" x2="0" y2="1">
+   <stop stop-color="#ffbf68"/><stop offset=".52" stop-color="#f47216"/><stop offset="1" stop-color="#9d490f"/>
+  </linearGradient>
+ </defs>
+ <path fill="url(#iron)" d="M0 0h512v512H0Z"/>
+ <circle cx="256" cy="247" r="216" fill="none" stroke="#7fa1a4" stroke-width="4"/>
+ <circle cx="256" cy="247" r="193" fill="none" stroke="url(#rim)" stroke-width="19"/>
+ <circle cx="256" cy="247" r="167" fill="none" stroke="#83dedb" stroke-width="19" stroke-dasharray="4 13.49"/>
+ <circle cx="256" cy="247" r="143" fill="none" stroke="#55757c" stroke-width="3"/>
+ <path d="M319 164L256 247L178 155" fill="none" stroke="#e8f6ec" stroke-width="17"/>
+ <path d="M264 272L210 106" stroke="#ff8d31" stroke-width="8"/>
+ <circle cx="256" cy="247" r="16" fill="#ff8d31" stroke="#061f28" stroke-width="5"/>
+ <path fill="#071921" d="M0 278H512V377H0Z"/>
+ <path d="M0 292h192l52 37v13H0Z" fill="#94dce0"/>
+ <path d="M512 292H320l-52 37v13H512Z" fill="#f89a37"/>
+ <path d="M12 310H196M500 310H316" stroke="#06272e" stroke-width="16" stroke-dasharray="22 9"/>
+ <path fill="#ffd492" d="M0 348H512V396H484a38 38 0 0 0-76 0h-14a38 38 0 0 0-76 0h-24a38 38 0 0 0-76 0h-24a38 38 0 0 0-76 0h-14a38 38 0 0 0-76 0H0Z"/>
 </svg>

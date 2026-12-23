@@ -8,5 +8,5 @@ THREE.WebGLRenderer=class{shadowMap={};domElement=element();setPixelRatio(){}set
 for(let name of ['hall','engine','chronology','water','orrery','foundry','rigging','race','tide','core','passage','optics','membrane','cell','assembly','forensics','present','layout','architecture','finish','notes','game']){vm.runInThisContext(fs.readFileSync(dir+name+'.js','utf8'),{filename:name,timeout:5500})}
 
 if(process.argv.includes('--landscape'))vm.runInThisContext('innerWidth=844;innerHeight=390;resize()')
-if(process.argv.includes('--portrait'))vm.runInThisContext('innerWidth=390;innerHeight=844;resize()')
+if(process.argv.includes('--compact'))vm.runInThisContext('innerWidth=667;innerHeight=375;resize()')
 for(const name of ['assembly-test','forensic-test','present-test','cell-test','pointer-tests'])vm.runInThisContext(fs.readFileSync(dir+name+'.js','utf8'),{filename:name+'.js'})

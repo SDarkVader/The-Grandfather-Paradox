@@ -26,6 +26,7 @@ quick = page.replace('<body>', '<body><script>window.workbench=' + state + '</sc
 # No external script URL can go stale during an interrupted deployment.
 from base64 import b64encode
 from title.wordmark import plate
+from title.desk import desk, key
 from hashlib import sha256
 title = root / 'title'
 
@@ -39,10 +40,10 @@ parent = '<script>window.storyHost=parent.Meridian;window.workbench=window.story
 game = page.replace('<body>', '<body>'+parent, 1)
 version = json.loads((root / 'package.json').read_text())['version']
 parts = {
-    'ICON': blob('touch.png'), 'PAINT': blob('crossing.webp'), 'FONT': blob('space-grotesk.woff2'), 'UIFONT': blob('dm-sans.woff2'), 'PLATE': plate(),
+    'ICON': blob('touch.png'), 'PAINT': json.dumps({k:'data:image/webp;base64,' + blob(k+'.webp') for k in ['pod','glass','well','works','crossing']}), 'FONT': blob('space-grotesk.woff2'), 'UIFONT': blob('dm-sans.woff2'), 'PLATE': plate(), 'DESK':desk(), 'KEY':key(), 'START':key(True),
     'BENCH': state, 'GAME': json.dumps(game,ensure_ascii=False).replace('<',r'\u003c'),
     'CSS': read('menu.css'), 'VERSION':version, 'LICENSE':(read('OFL.txt')+read('DM-OFL.txt')).replace('--','- -'),
-    'CODE':'\n'.join(read(s+'.js') for s in ['ledger','light','menu','offline'])
+    'CODE':(root/'landscape.js').read_text(encoding='utf-8')+'\n'+'\n'.join(read(s+'.js') for s in ['ledger','light','drawing','menu','offline'])
 }
 doc = read('menu.html')
 for k,v in parts.items():

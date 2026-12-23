@@ -4,7 +4,15 @@
 
 ## Running and packing
 
-The launcher source is in `title/`. Edit the title composition in `menu.html`, controls in `menu.js`, local storage in `ledger.js`, animation in `light.js` and cut lettering in `wordmark.py`. The Three.js runtime loads the classic scripts listed in [game.html](game.html). `python3 pack.py` inlines the game, fonts, compressed scenery and licenses into `index.html`, emits `sw.js` and refreshes the two direct-play files under `dist/`. Serve the repository root. There is no CDN or API dependency at play time.
+The launcher source is in `title/`. Edit the title composition in `menu.html`, controls in `menu.js`, local storage in `ledger.js`, the scene lighting in `light.js`, the instrument deck in `desk.py`, the bearing drawing in `drawing.js` and cut lettering in `wordmark.py`. The Three.js runtime loads the classic scripts listed in [game.html](game.html). `python3 pack.py` inlines the game, fonts, compressed scenery and licenses into `index.html`, emits `sw.js` and refreshes the two direct-play files under `dist/`. Serve the repository root. There is no CDN or API dependency at play time.
+
+### Landscape rendering
+
+The manifest requests landscape. [landscape.js](landscape.js) covers the browser and standalone editions where the OS controls orientation. Turning upright stops the active simulation and releases held parts through the normal save path. Turning back restores the game. A manually paused run stays paused.
+
+The title uses the open pod, workshop, glass hall and flooded works from the VTX blueprint plus the crossing. `backdrop()` derives the plate from the active timeline. Unrepaired heat, water and signal faults affect the glass hall separately. The trains under the lettering pass after a witnessed successful crossing.
+
+On high-density WebGL 2 displays, [hall.js](hall.js) draws at up to 3.5 device pixels per CSS pixel and 4.35 million pixels total. The shadow map is 2048². [game.js](game.js) steps down resolution under sustained load and back up with headroom. Hit tests remain in CSS coordinates.
 
 ### Saving and continuing
 
@@ -58,11 +66,11 @@ npm run shots
 ```
 
 - `audio-test.cjs` exercises the Web Audio graph with an instrumented audio context. [audio.js](audio.js) synthesizes room ambience, motion and impacts. The speaker control changes the mix after a user gesture. Story dialogue appears as captions.
-- `matrix.cjs` drives three sequences of nine trips, split between desktop, portrait and landscape. `simulate.cjs` uses real Three.js transforms and hit tests with a stub renderer. Tests place the player at valid floor locations, then issue synthetic pointer events. They cover two workshop orders, the Core checkpoint, rejected moves, sampling, short and full brake strokes and a return with the previous settings intact.
+- `matrix.cjs` drives three sequences of nine trips, at 1190 × 780, 667 × 375 and 844 × 390 in landscape. `simulate.cjs` uses real Three.js transforms and hit tests with a stub renderer. Tests place the player at valid floor locations, then issue synthetic pointer events. They cover two workshop orders, the Core checkpoint, rejected moves, sampling, short and full brake strokes and a return with the previous settings intact.
 - To repeat a collision, cascade and safe crossing in one journal, run `node simulate.cjs --quick 111 120 021`.
-- `npm run shots` captures scripted save states, repacks the game and runs [check.cjs](check.cjs) in headless Chromium. It samples the live audio mix before, during and after mute, checks walking and fixed-position focus, drags the brake and return strip and seats a flyweight at portrait size. It uses controlled frame steps for reproducible images. These checks do not measure real-device performance.
-- The README images are the captures `/tmp/mwv-{bed,breach,solar,glass,crossing}.jpg` copied to `screenshots/` as `core-1890.jpg`, `breach-2140.jpg`, `shield-2140.jpg`, `archive-2140.jpg` and `crossing-2026.jpg`, respectively.
-
-
+- `npm run shots` captures scripted save states, repacks the game and runs [check.cjs](check.cjs) in headless Chromium. It samples the live audio mix before, during and after mute, checks walking and fixed-position focus, drags the brake and return strip and seats a flyweight at 844 × 390. It uses controlled frame steps for reproducible images. These checks do not measure real-device performance.
+- The era captures `/tmp/mwv-{breach,solar,glass,crossing}.jpg` are copied to `screenshots/` as `breach-2140.jpg`, `shield-2140.jpg`, `archive-2140.jpg` and `crossing-2026.jpg`, respectively.
 - `save-test.cjs` round-trips checkpoints from three real simulated crossings, covering legacy migration, concurrent writes, repeat journeys and the safe crossing.
 - `npm run test:browser` uses a disposable local HTTP server on the Pages subpath and a touch-enabled Chromium context. It switches between two releases, then tests offline restart, branching, profile isolation, restoration and launching the downloaded bytes without network access. The title animates normally. After the first WebGL frame, the test drives game time explicitly. `npm run test:live` uses the deployed site and skips the simulated release switch.
+- `npm run test:density` renders a 932 × 430 landscape viewport at 3× and checks that reducing and restoring resolution preserves the projected grip. Set `MERIDIAN_SHOTS` to an existing directory for the full-size bearing bed capture used in the README. The same option on `test:browser` captures the title, workbench and story map.
+- To try a specific in-place migration, put the preceding release’s `index.html` and `sw.js` in a separate directory and set `MERIDIAN_PREVIOUS` to that directory when running `npm run test:browser`.

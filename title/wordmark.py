@@ -18,7 +18,11 @@ def word(text):
     return ''.join(f'<path transform="translate({68*i} 0)" d="{forms[c]}"/>' for i,c in enumerate(text))
 
 def plate():
-    return f"""<svg class="cut" aria-hidden="true" viewBox="0 0 790 248" xmlns="http://www.w3.org/2000/svg">
+    # The pair of trains on the viaduct close in until the brake catches.
+    ticks=''.join(f'<path transform="rotate({i*6})" d="M0 -49v{8 if i%5==0 else 3}" stroke-width="{3 if i%5==0 else 1.35}"/>' for i in range(60))
+    bridge=''.join(f'<path transform="translate({10+i*70},0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/>' for i in range(11))
+    windows=''.join(f'<path d="M{10+i*11} 251h7v6h-7z"/>' for i in range(10))
+    return f"""<svg class="cut" aria-hidden="true" viewBox="0 0 790 314" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="alloy" x2=".11" y2="1">
        <stop stop-color="#d7e4e7"/><stop offset=".28" stop-color="#fffef2"/><stop offset=".52" stop-color="#cad7db"/><stop offset=".77" stop-color="#fbf7e9"/><stop offset="1" stop-color="#b4c0c1"/>
@@ -26,14 +30,40 @@ def plate():
       <linearGradient id="copper" x2=".06" y2="1">
        <stop stop-color="#ffce84"/><stop offset=".42" stop-color="#ff982f"/><stop offset=".8" stop-color="#f27419"/><stop offset="1" stop-color="#ffae56"/>
       </linearGradient>
+      <linearGradient id="scaffold" x2="0" y2="1">
+       <stop stop-color="#fbdfae"/><stop offset="1" stop-color="#eca454" stop-opacity="0"/>
+      </linearGradient>
       <g id="words" fill-rule="evenodd">
        <g transform="translate(48,3)">{word('GRANDFATHER')}</g>
-       <g transform="translate(3,109) scale(1.68,1.455)">{word('PARADOX')}</g>
+       <g transform="translate(3,109) scale(1.58,1.42)">{word('PARAD')}</g>
+       <g transform="translate(685,109) scale(1.68,1.42)">{word('X')}</g>
       </g>
       <clipPath id="split"><path d="M0 0H790V95H0Z"/></clipPath>
+      <g id="express">
+       <path d="M0 249h119l16 14v4H0Z" fill="currentColor"/>
+       <g fill="#14272b">{windows}<path d="M118 251h2l9 8h-11Z"/></g>
+       <path d="M5 262h107" stroke="#18212b" stroke-width="2"/>
+       <circle cx="133" cy="263" r="3.5" fill="#fff"/>
+      </g>
+      <clipPath id="span"><path d="M10 245h770v23H10Z"/></clipPath>
     </defs>
     <text x="-97" y="32" transform="rotate(-90)" textLength="94" lengthAdjust="spacingAndGlyphs" fill="#ffa249" font-weight="700" font-size="40" letter-spacing="4">THE</text>
     <use href="#words" fill="#582e15" transform="translate(0 3)"/>
     <use href="#words" fill="url(#copper)"/>
     <use href="#words" fill="url(#alloy)" clip-path="url(#split)"/>
+    <g transform="translate(605 174)">
+     <circle r="67" fill="url(#copper)"/><circle r="55" fill="#06191e"/>
+     <circle r="52" fill="none" stroke="#778d8b" stroke-width="2"/>
+     <g stroke="#e6f8ef">{ticks}</g>
+     <path d="M31 4L0 0L41 9" fill="none" stroke="#f8edda" stroke-width="6"/>
+     <g class="second"><path d="M0 12V-47" stroke="#fe8525" stroke-width="3"/>
+     <path d="M-4 -40L0 -50L4 -40Z" fill="#ffd397"/></g>
+     <circle r="5" fill="#fa9332" stroke="#fff7d7" stroke-width="2"/>
+    </g>
+    <g fill="url(#scaffold)">{bridge}</g>
+    <path d="M11 270H779" stroke="#ffd291" stroke-width="3"/>
+    <g clip-path="url(#span)">
+     <g class="approach" color="#a9e6e4"><use href="#express"/></g>
+     <g transform="translate(790 0) scale(-1 1)" color="#ff9438"><g class="approach oncoming"><use href="#express"/></g></g>
+    </g>
    </svg>"""

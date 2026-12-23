@@ -5,6 +5,11 @@ const {chromium}=require('playwright')
 const root=__dirname+'/',read=name=>fs.readFileSync(root+name)
 const actual=read('index.html').toString().match(/data-release="(.*?)"/)[1]
 const folder='/The-Grandfather-Paradox/'
+// Point MERIDIAN_PREVIOUS to a published index.html + sw.js pair to run
+// a real cross-version migration. Otherwise change the build ID in memory.
+const prior=process.env.MERIDIAN_PREVIOUS
+const previousFile=name=>fs.readFileSync(prior+'/'+name)
+const before=prior?previousFile('index.html').toString().match(/data-release="(.*?)"/)[1]:'priorrelease'
 let previous=true
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost')
@@ -14,6 +19,7 @@ const server=http.createServer((req,res)=>{
  }
  const type=name.endsWith('.js')?'text/javascript':name.endsWith('png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'text/html'
  res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'})
+ if(previous&&prior&&['index.html','sw.js'].includes(name))return res.end(previousFile(name))
  const data=read(name)
  res.end(previous&&!name.endsWith('png')?data.toString().replaceAll(actual,'priorrelease'):data)
 })
@@ -22,7 +28,7 @@ async function main(){
  if(!live)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const url=live?'https://sdarkvader.github.io'+folder:'http://127.0.0.1:'+server.address().port+folder
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
- const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:Number(process.env.MERIDIAN_DPR||1),isMobile:true,hasTouch:true,acceptDownloads:true})
  const errors=[]
  p.on('pageerror',e=>{console.log('error',e.message);errors.push(e.message)})
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,100))})
@@ -48,21 +54,46 @@ async function main(){
   await p.addInitScript(()=>{if(window!==window.top)window.requestAnimationFrame=()=>0})
   await p.goto(url)
   console.log('Opened',p.url(),await p.title(),await p.locator('html').getAttribute('data-release'))
-  assert.equal(await p.locator('html').getAttribute('data-release'),live?actual:'priorrelease')
+  assert.equal(await p.locator('html').getAttribute('data-release'),live?actual:before)
   await text('Offline ready').waitFor()
-  await p.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'))
+  await p.evaluate(()=>document.fonts.ready.then(()=>true))
   assert.equal(await p.locator('#warning').isVisible(),false)
+  await p.waitForFunction(()=>document.querySelector('#sky img').naturalWidth>0)
+  await p.waitForTimeout(310)
   await capture('title-phone')
-  for(const [width,height] of [[844,390],[1440,900],[375,667],[390,844]]){
+  for(const [width,height] of [[667,375],[1440,900],[932,430],[844,390]]){
    await p.setViewportSize({width,height})
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.body.scrollHeight<=innerHeight+1))
    if(width===1440){await p.waitForTimeout(250);await capture('title-desktop')}
+  }
+  if(!prior||live){
+   await p.setViewportSize({width:390,height:844})
+   assert(await p.locator('#landscape').isVisible())
+   assert(!(await p.locator('#play').isVisible()))
+   await p.setViewportSize({width:844,height:390})
+   await tap('#motion')
+   assert(await p.locator('body.still').isVisible())
+   await tap('#motion')
+   await tap('#story')
+   assert.equal(await p.locator('figcaption').textContent(),'Current assembly  /  Empty beam')
+   await tap('#dismiss')
   }
   await tap('#profile');await text('Create profile').tap()
   await p.locator('form input').fill('Rowan');await p.locator('form button').tap()
   await tap('#play');await text('Begin the story').tap()
   let g=await enter()
   assert.equal((await save()).state.canopyFit,false)
+  if(!prior||live){
+   const [dpr,level]=await g.evaluate('[renderer.getPixelRatio(),renderLevel]')
+   console.log('Landscape backing ratio',dpr,'tier',level)
+   if(Number(process.env.MERIDIAN_DPR)>=3)assert(dpr>=3)
+   await capture('workshop-phone')
+   await p.setViewportSize({width:390,height:844})
+   await g.waitForFunction('window.halted===true',null,{polling:75})
+   await p.setViewportSize({width:844,height:390})
+   await g.waitForFunction('window.halted===false',null,{polling:75})
+   assert.equal((await save()).state.canopyFit,false)
+  }
   await g.evaluate('keys.KeyW=1;walk(.12);keys.KeyW=0;save()')
   const pose=(await save()).state.pose
   await paused()
@@ -72,6 +103,7 @@ async function main(){
   await tap('#new');await text('Start at the workbench').tap()
   g=await enter()
   assert.equal((await save()).state.slugL,-1)
+  await capture('core-phone')
   const [a,b]=await g.evaluate('(()=>{const c=controls.find(c=>c.id==="slugL"),q=grip(c);return [project(q),project(q.clone().add(V(.468,-.313,0)))].map(v=>v.toArray())})()')
   const cdp=await p.context().newCDPSession(p)
   const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
@@ -104,6 +136,13 @@ async function main(){
   await p.waitForTimeout(420);await paused();await exit()
   assert.equal((await save()).marks.length,1)
   await tap('#story')
+  await p.locator('.elevation').waitFor()
+  await p.waitForTimeout(250);await capture('bearing-map')
+  await tap('[aria-label="Previous assembly"]')
+  assert.match(await p.locator('figcaption').textContent(),/Before press 1/)
+  assert.equal((await save()).state.fabricated,true)
+  await tap('[aria-label="Next assembly"]')
+  assert.match(await p.locator('figcaption').textContent(),/Seated/)
   await text('Passage 1').tap();g=await enter()
   assert.deepEqual(await g.evaluate('[S.fabricated,S.massRadius,S.coolingPath,S.springSeat]'),[false,1,1,1])
   await p.waitForTimeout(420);await paused();await exit()

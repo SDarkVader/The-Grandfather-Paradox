@@ -145,7 +145,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&zoom<=1.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&zoom<=1.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -303,7 +303,7 @@ function walk(dt){
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
  if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')
 }
-const basicFov=()=>cam.aspect<1?74:Math.min(63,100/cam.aspect)
+const basicFov=()=>Math.min(63,100/cam.aspect)
 function view(dt){
  walk(dt)
  followContact(dt)
@@ -318,17 +318,22 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=false
+let sampleTime=0,sampleN=0,lightMode=false,fastWindows=0
 function adapt(dt){
- if(lightMode||dt>.22||document.hidden)return
+ if(document.hidden||dt<=0||dt>.6)return
  sampleTime+=dt;sampleN++
- if(sampleN>42){
- if(sampleTime>2.15){
-   lightMode=true;renderer.setPixelRatio(Math.min(devicePixelRatio,1.2,Math.sqrt(1080000/(innerWidth*innerHeight))))
-   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ if(sampleTime<1.6)return
+ const average=sampleTime/sampleN,old=renderLevel
+ // Keep headroom for fast touches. Raise detail only after several good windows.
+ if(average>1/28)renderLevel=Math.max(0,renderLevel-(average>.064?2:1))
+ fastWindows=average<1/49?fastWindows+1:0
+ if(fastWindows>=4){renderLevel=Math.min(topLevel,renderLevel+1);fastWindows=0}
+ if(old!==renderLevel){
+   renderer.setPixelRatio(renderScale())
+   lightMode=renderLevel<=1
+   renderer.shadowMap.autoUpdate=!lightMode;renderer.shadowMap.needsUpdate=true
  }
  sampleTime=sampleN=0
- }
 }
 let last=performance.now(),lastSave=0,lastThroat=S.throat
 function frame(now){
@@ -357,15 +362,15 @@ if(window.storyHost){
  if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
   eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,1,5)
  }
- window.haltGame=on=>{
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
+ save()
+}
+window.haltGame=on=>{
   if(on){
-   window.halted=true;walkTo=null;window.onblur();WorksSound.mute?.()
+   window.halted=true;walkTo=null;window.onblur();$('nub').style.transform='';WorksSound.mute?.()
   }else{
    last=performance.now();window.halted=false;wakeAudio();speaker()
   }
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
- save()
-}
 frame(last)
 window.storyHost?.ready()

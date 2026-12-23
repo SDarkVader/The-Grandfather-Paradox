@@ -50,6 +50,26 @@ td{padding:4px 0;border-bottom:1px solid #32665a25}td+td{text-align:right}.high{
 body.hosted #stamp{max-width:calc(100vw - 228px)}
 @media(max-width:370px){body.hosted header button{width:41px;height:43px}body.hosted #stamp{max-width:calc(100vw - 207px);font-size:9px}}
 body.hosted header{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+/* Machined rim, inset enamel, a warm witness mark on the live instrument. */
+header button,#nub{
+ color:#b5eeec;border:2px solid transparent;
+ background:radial-gradient(circle at 50% 23%,#395661,#091c25 59%,#0a151c) padding-box,
+  linear-gradient(135deg,#cbe2d7,#56777f 23%,#121f27 61%,#a5baca 78%,#594631) border-box;
+ box-shadow:inset 0 0 0 2px #03111a,inset 0 0 0 3px #6090968a,0 2px 4px #02111988
+}
+header button:hover,header button.on,#sound[aria-pressed=true]{
+ color:#ffd096;background:radial-gradient(circle at 50% 15%,#835333,#331c12 64%,#120c0a) padding-box,
+ linear-gradient(135deg,#ffc37b,#4e3d29 54%,#ffb468) border-box
+}
+header button:active{transform:translateY(2px)}
+#pad{left:max(4vw,env(safe-area-inset-left));outline:none;background:radial-gradient(circle,#09222c66 61%,#07161dc9 62%,#1429348c 69%);border:1px solid #87cdd0c4}
+#pad:before{content:"";position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(#d4f9edb8 0 1.5deg,transparent 1.5deg 7.5deg);mask-image:radial-gradient(circle,transparent 62%,black 64%)}
+#nub{opacity:.85;position:relative;display:grid;place-items:center}
+#nub:after{content:"";width:43%;height:43%;border-radius:50%;box-shadow:0 0 5px #7bd9e655,inset 0 0 5px #7bd9e655;border:1px solid #8cdadf}
+#stamp{left:max(14px,env(safe-area-inset-left));background:linear-gradient(90deg,#07141bec,#0b1a20c4 74%,transparent);border:none;border-left:3px solid #ff933c;border-radius:0;font-family:ui-monospace,monospace;padding-right:24px}
+#hover,#wake{border-radius:0;border:0;border-bottom:2px solid #e89241;background:#05171fdd}
+#memory{background:radial-gradient(ellipse,#04141cea 12%,#04141cb5 56%,transparent 75%);text-shadow:0 1px 4px #000,0 1px 6px #000}
+@media(max-width:640px){#stamp{padding-right:9px}}
 </style>
 <body>
 <div id=glass></div><div id=dots></div><div id=pins></div>
@@ -86,4 +106,5 @@ body.hosted header{left:max(10px,env(safe-area-inset-left));right:max(10px,env(s
 <script src="finish.js"></script>
 <script src="notes.js"></script>
 <script src="game.js"></script>
+<script src="landscape.js"></script>
 </body></html>

@@ -18,23 +18,22 @@
 </head>
 <body>
 <main id="landing">
- <div id="sky" aria-hidden="true"><img alt="" src="data:image/webp;base64,@PAINT@"><canvas id="clock"></canvas></div>
+ <div id="sky" aria-hidden="true"><img id="scene" alt=""><canvas id="clock"></canvas></div>
  <header>
-  <div class="brand"><svg viewBox="0 0 72 38" aria-hidden="true"><path d="M1 4H15L29 32H15ZM19 4H33L47 32H33ZM37 4H51L65 32H51Z"/><path d="M55 4H69L62 18Z"/></svg>Meridian Works</div>
-  <nav><button id="profile" aria-label="Profiles"><span id="avatar"></span><span id="player"></span><i data-icon="down"></i></button>
-  <button id="volume" aria-label="Game sound"></button>
-  <button id="motion" aria-label="Title motion"></button></nav>
+  <button id="profile" aria-label="Profiles"><i data-icon="user"></i><span id="player"></span><i data-icon="down"></i></button>
+  <nav><button id="volume" aria-label="Game sound"></button><button id="motion" aria-label="Title motion"></button></nav>
  </header>
+ <h1 aria-label="The Grandfather Paradox">@PLATE@</h1>
+ <div id="bay"><b id="year">1890</b><span id="place">Meridian Works</span></div>
  <section class="hero">
-  <h1 aria-label="The Grandfather Paradox">@PLATE@</h1>
-  <div class="chapter"><span id="departure">03:16:57</span><span>01</span> The Last Crossing</div>
+  @DESK@
   <div class="actions">
-   <button id="play"><span class="switch"></span><span>New game</span></button>
-   <div id="resumeNote" hidden></div>
-   <button id="new" hidden><span class="switch"></span>New game</button>
-   <button id="saves"><span class="switch"></span>Save games</button>
-   <button id="story"><span class="switch"></span>Story map</button>
+   <button id="saves">@KEY@<i data-icon="archive"></i><span>Save games</span></button>
+   <button id="play">@START@<i data-icon="play"></i><span>New game</span></button>
+   <button id="story">@KEY@<i data-icon="branch"></i><span>Story map</span></button>
   </div>
+  <div id="resumeNote" hidden></div>
+  <button id="new" hidden><i data-icon="plus"></i>New game</button>
  </section>
  <footer><button id="updates"><span class="led"></span><span id="version">v@VERSION@</span><span id="offline"></span></button><button id="install"><i data-icon="download"></i>Install &amp; download</button></footer>
 </main>
@@ -50,6 +49,7 @@
 <script>
 'use strict'
 const VERSION='@VERSION@', BUILD='@RELEASE@'
+const BAYS=@PAINT@
 const BENCH=@BENCH@
 const GAME=@GAME@
 @CODE@

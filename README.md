@@ -7,11 +7,13 @@ The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140
 
 **[Play The Grandfather Paradox](https://sdarkvader.github.io/The-Grandfather-Paradox/)**
 
-[![Meridian Works title screen](screenshots/title.jpg)](https://sdarkvader.github.io/The-Grandfather-Paradox/)
+[![Meridian Works title screen](screenshots/title-phone.jpg)](https://sdarkvader.github.io/The-Grandfather-Paradox/)
 
 ### Play on your phone
 
-Open the game in Safari or Chrome. Choose **New game → Begin the story** for the complete workshop. **Start at the workbench** opens the same chapter with the carriage assembled. Each start occupies its own save.
+**Landscape only.** Turn your phone sideways and open the game in Safari or Chrome. The browser and installed game share the same landscape layout. The title scene follows the active timeline. The two trains crossing the title tell you whether the time loop still holds.
+
+Choose **New game → Begin the story** for the complete workshop. **Start at the workbench** opens the same chapter with the carriage assembled. Each start occupies its own save.
 
 - **Continue story** resumes the active timeline. The game automatically saves on interactions, while playing and when the app goes into the background. Use the player name in the header to create or switch local profiles.
 - **Pause → Save a copy** keeps an extra checkpoint. **Save games** lets you revisit, rename, branch or remove timelines. The story map lets you return to one of the last six bearing presses in that timeline. The original result stays in its own save.
@@ -19,6 +21,10 @@ Open the game in Safari or Chrome. Choose **New game → Begin the story** for t
 - **Updates** arrive through the same URL. Return to the title screen and choose **Update ready**. Tap the build number to check manually. A release never reloads the running puzzle mid-gesture.
 
 Progress is local to the browser or installed app. Use the same one each time. Clearing site data or using private browsing can remove saves. Separate browsers, phones and file copies do not share a profile. The game has no accounts or server-side player database.
+
+![A bearing bed drawing beside the workshop and its branches](screenshots/bearing-map.jpg)
+
+The drawing in **Story map** shows the positions of both flyweights, the spring support and the coolant return. When earlier press settings exist, use the arrows under the drawing to compare them. Opening a passage below the drawing creates a separate timeline.
 
 ### Offline copies
 
@@ -62,7 +68,7 @@ Sound starts on the first gesture. Use the journal for observations and comparis
 
 This is a playable browser prototype. The mechanical model uses tuned response curves. The 3D scenery, moving parts and audio are generated at runtime. Gameplay captures above come from the current build using repeatable test states.
 
-Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
+Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` and `npm run test:density` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
 
 For the next development session, start with [the project handover](PLAYGROUND.md).
 

@@ -30,11 +30,12 @@ function notify(message){
 function render(){
  directControls()
  const p=current(),slot=playing()
- el('avatar').textContent=Array.from(p.name)[0].toUpperCase()
+ lights(true)
+
  el('player').textContent=p.name
  el('play').lastElementChild.textContent=slot?'Continue story':'New game'
  el('resumeNote').hidden=el('new').hidden=!slot
- el('resumeNote').textContent=slot?describe(slot.state)+'  ·  '+slot.name:''
+ el('resumeNote').textContent=slot?'Passage '+((slot.state?.cycle||0)+1)+'  /  '+slot.name:''
  el('upgrade').hidden=!waiting||!!frame
  showWarning()
 }
@@ -54,7 +55,8 @@ function row(key,title,body,action,selected=false){
  n.innerHTML='<i>'+icon(key)+'</i><span></span><i>'+icon(selected?'check':'next')+'</i>'
  n.children[1].append(node('strong','',title),node('em','',body));return n
 }
-function screen(name,kicker='Meridian Works'){
+function screen(name,kicker='Meridian Works',view=''){
+ panel.dataset.view=view
  el('notice').hidden=true
  el('heading').textContent=name;el('kicker').textContent=kicker
  content.replaceChildren()
@@ -94,11 +96,15 @@ function start(slot){
  p.active=slot.id;persist();render();launch()
 }
 function newGame(){
- screen('New game',current().name)
+ screen('New game',current().name,'start')
+ const crossing=add(node('div','lastTrain'))
+ crossing.style.backgroundImage='url('+BAYS.crossing+')'
+ const clock=node('span','', '03:16:57')
+ crossing.append(clock)
  note('My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.')
  const p=current(),next=p.slots.length+1
  row('book','Begin the story','1890 · Build the carriage and its core from scratch.',()=>start(makeSlot('Story '+next,'story')))
- row('tool','Start at the workbench','Test the time loop with a finished carriage and an empty bearing bed.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
+ row('tool','Start at the workbench','The carriage is built. The bearing bed is empty.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
  note('Each start creates a new save. Your other timelines stay intact.')
 }
 const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
@@ -113,7 +119,8 @@ function saves(){
 
 }
 function details(s){
- screen(s.name,describe(s.state))
+ screen(s.name,describe(s.state),'save')
+ sectionDrawing(s.state||{})
  const report=s.state?.records||[]
  note(date(s.time)+' · '+report.length+' archived '+(report.length===1?'crossing':'crossings')+(savedTrain(s.state)?' · Chapter cleared':''))
  button('Continue story',()=>start(s),'primary')
@@ -138,9 +145,10 @@ function details(s){
 }
 function storyMap(slot){
  const s=slot?.state||{}
- screen('Story map',slot?.name||'Chapter I · The Last Crossing')
+ screen('Story map',slot?.name||'Chapter I · The Last Crossing','chart')
  if(slot)note(describe(s)+' · Passage '+((s.cycle||0)+1))
  else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
+ sectionDrawing(s,slot?.marks)
  const route=add(node('div','map'))
  const step=(name,met,parent=route)=>{
   const n=node('div','node'+(met?' met':''),name)
@@ -194,7 +202,7 @@ function pauseGame(){
  pauseMenu()
 }
 function pauseMenu(){
- screen('Paused',current().name+' · '+playing().name)
+ screen('Paused',current().name+' · '+playing().name,'pause')
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')

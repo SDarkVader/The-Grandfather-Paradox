@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const results=new Map()
 const scenarios=[
  ['111','120','021','001','201','210','202','022','221'],
- ['--portrait','--alt','200','121','010','000','101','112','102','122','211'],
+ ['--compact','--alt','200','121','010','000','101','112','102','122','211'],
  ['--landscape','--quick','020','011','012','002','100','110','212','220','222']
 ]
 for(const group of scenarios){
