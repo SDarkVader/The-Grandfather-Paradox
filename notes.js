@@ -44,11 +44,6 @@ function destination(){
  if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
  return ['Fracture archive',-5.35,-4.1]
 }
-function enterCaption(){
- const place=S.era==='now'?(S.cycle?'Return '+S.cycle+'   /   Refit the core':'Meridian Works'):
-  S.era==='home'?'Meridian Viaduct':S.era==='past'?'Foundation well':'Survey station'
- $('date').textContent=dates[S.era]+'   /   '+place
-}
 let priorStory=''
 function annotations(){
  const a=destination()
@@ -70,18 +65,16 @@ function annotations(){
    clearTimeout(annotations.timer)
    annotations.timer=setTimeout(()=>$('memory').hidden=true,msg==='saved'?12000:6200)
  }
- if(a){
-   let angle=Math.atan2(eye.x-a[1],eye.z-a[2])-yaw
-   let d=Math.atan2(sin(angle),cos(angle))
-   $('bearing').textContent=(d>.51?'‹  ':'')+a[0]+(d<-.51?'  ›':'')
- }else $('bearing').textContent=''
- $('stamp').hidden=zoom>1.08||S.boarded||!!drag||!$('info').hidden
 }
 function showNotebook(){
  const info=$('info');info.hidden=!info.hidden
  if(info.hidden)return
  $('memory').hidden=true
- $('edition').textContent='Meridian   /   '+dates[S.era]+'   /   Passage '+(S.cycle+1)
+ const place={now:'Meridian Works',home:'Meridian Viaduct',past:'Foundation well',future:'Survey station'}
+ $('folioYear').textContent=dates[S.era].slice(-4)
+ $('edition').textContent=place[S.era]+' · Passage '+(S.cycle+1)
+ $('imprint').setAttribute('aria-hidden','false')
+ $('imprint').setAttribute('aria-label',dates[S.era])
  $('log').textContent=logEntry()
  const seen=S.seen||[]
  const list=specs.map((s,i)=>s.note&&(seen.includes(i)||allowed(i)&&stations[i]?.visible)?'<details><summary>'+names[i]+'</summary><p>'+s.note+'</p></details>':'').join('')

@@ -192,7 +192,6 @@ function arrive(){
    eye.set(x*.42,1.68,z>0?-1.35:4.76)
    yaw=Math.atan2(eye.x-x,eye.z-z);pitch=.091
  }
- enterCaption()
  $('info').hidden=true
 }
 function back(){

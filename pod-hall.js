@@ -443,4 +443,3 @@ window.buildPodHall=function(parent){
   if(m.transparent){o.renderOrder=m===haze?1:2;m.forceSinglePass=true}
  }
 }
-

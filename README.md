@@ -84,7 +84,7 @@ Draw down the striped brake. A short pull lets you examine the approach and rewi
 | Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
 | Request one cue, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
 
-The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. A tap on a part keeps the camera steady. The eye briefly points to one available action. Use the journal for observations and comparisons.
+The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. A tap on a part keeps the camera steady. The eye briefly points to one available action. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
 
 ### Development
 
@@ -92,6 +92,6 @@ This is a playable browser prototype. The mechanical model uses tuned response c
 
 Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` and `npm run test:density` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
 
-For the next development session, start with [the OpenAI Platform Playground handover](PLAYGROUND.md).
+For the next development session, start with [the development handover](PLAYGROUND.md).
 
 Three.js r160 uses the [MIT license](THREE-LICENSE.txt). [Space Grotesk](title/OFL.txt) and [DM Sans](title/DM-OFL.txt) use the SIL Open Font License.

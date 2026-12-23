@@ -32,6 +32,11 @@ try {
  }
  const stand=(x,z,ya=0,el=0,m=1)=>'eye.set('+x+',1.68,'+z+');yaw='+ya+';pitch='+el+';zoom='+m
  await shot('start')
+ assert(await run("!document.querySelector('#stamp,#wake,#bearing,#date')"))
+ await run('showNotebook()')
+ assert.equal(await run("$('folioYear').textContent"),'1890')
+ assert(await run("$('edition').textContent.includes('Meridian Works')"))
+ await shot('folio');await run('showNotebook()')
  await p.keyboard.press('ArrowLeft')
  await p.waitForTimeout(450)
  console.log('sound',await run('WorksSound.isActive()'))
@@ -91,6 +96,7 @@ try {
  await state('021-observed');await shot('safe')
  await p.locator('#notes').click({force:true})
  await shot('journal')
+ assert.equal(await run("$('folioYear').textContent"),'2026')
  await p.setViewportSize({width:844,height:390})
  await p.goto('about:blank');await openGame('-Core')
  await shot('mobile')

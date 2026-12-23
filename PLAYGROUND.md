@@ -21,14 +21,14 @@ The game needs no model, API key or network inference. Keep personal saves and c
 
 [Transit review](playground/transit.txt) asks the model to trace the working mechanism, identify a reproducible failure and propose a focused change. It deliberately leaves the player in charge of timing the fork and steering the reflection.
 
-## State of the game at 0.7.0
+## State of the game at 0.7.1
 
 - **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. Capture freezes all four. Two different planet positions supply the actual incident rays. The bearing stops, first port bolt, folding leaves and second port form one sequence.
 - **Waterworks** measures the difference and sum of seated weights. A suspended weight contributes to neither. The overpressure cap latches. A candidate change must preserve overload, unloading, reset and recovery. Check that 10 against 4 reads 6 and 14.
 - **Pod** uses individual hull travellers, a shared bridge, two lifting arms, a seat and curved glazing. A shoulder ahead of the bridge can bind. The player can unload the catch and recover. New game offers a full story, a pod checkpoint and a core workbench in independent slots.
 - **Consequences** currently come from flyweight radius, spring span and coolant path. Shell alignment and the optics are construction constraints. They do not independently select the future. The 27 builds give five crossing outcomes. Preserve the ability to return and make things worse.
 - **Time and saves** use internal era names. The workshop is `now`, the survey is `future`, the crossing is `home` and the 1847 winter yard is `past`. Keep the story, pod and core slots isolated. The library uses schema 1 with up to six pre-press snapshots per slot.
-- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. A tap never reframes the camera. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
+- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. A tap never reframes the camera. The year and place belong in the journal. Keep the upper left of the world clear of captions, banners, stripes and logos. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
 
 ## Refresh a source packet after a change
 
