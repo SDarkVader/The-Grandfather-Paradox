@@ -51,7 +51,7 @@ function tickTime(dt){
  const tongue=cyl(outside,scarlet,0,0,.05,.085,.075,'z')
  const litBuckle=group(outside,0,0,.109);glow(litBuckle,0,0,0,.65,0x80fffb)
  bind(outside,{station:4,id:'enter',name:'Pilot cradle',kind:'tap',enabled:()=>S.coreFit&&!S.boarded&&!previewing&&possible(),tap:()=>{
-   if(S.era==='now'){S.boarded=true;sfx('click',4);aimAt(V(0,1.70,2.26),1.18,.94)}
+   if(S.era==='now'){S.boarded=true;sfx('click',4)}
    else{S.run=true;sfx('latch',4);eraShift('now')}
  }})
  const done=()=>S.era==='home'
@@ -153,12 +153,4 @@ function tickTime(dt){
   if(S.boarded)S.spin+=S.rpm*dt*6.2
   timing.forEach((o,i)=>o.material=S.dwell>(i+.5)*.4?lamp:ink)
  }})
- // Pulling the mirror down on the orrery borrows the next sightline without moving matter.
- const mirror=group(orr,1.98,2.59,1.43)
- ring(mirror,brass,0,0,0,.276,.028);cyl(mirror,glass,0,0,0,.266,.028,'z')
- rod(mirror,steel,[0,-.3,0],[0,-.56,0],.037);ball(mirror,red,0,-.56,0,.073)
- bind(mirror,{station:1,id:'lens',name:'Tide mirror',kind:'pull',axis:[0,-1,0],get:()=>S.scoutLift,set:v=>S.scoutLift=cl(v,0,.44),
- end:()=>{if(S.scoutLift>.37){S.scout=true;sfx('click',1);window.vision?.()}S.scoutLift=0}})
- const tick=specs[1].tick
- specs[1].tick=dt=>{tick(dt);mirror.visible=S.seatEarned&&S.era==='now';mirror.position.y=2.59-S.scoutLift}
 }

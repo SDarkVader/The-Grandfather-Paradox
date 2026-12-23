@@ -13,7 +13,13 @@ The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140
 
 **Landscape only.** Turn your phone sideways and open the game in Safari or Chrome. The browser and installed game share the same landscape layout. The title scene follows the active timeline. The two trains crossing the title tell you whether the time loop still holds.
 
-Choose **New game → Begin the story** for the complete workshop. **Start at the workbench** opens the same chapter with the carriage assembled. Each start occupies its own save.
+Choose **New game**. Each start gets its own timeline.
+
+- **Begin the story** opens the complete workshop. Find the parts and build the escape pod from the floor up.
+- **Build the pod** starts at the docked chassis. Raise the rear bulkhead, fit the shoulders, seat and canopy, then build the core.
+- **Start at the workbench** opens the bearing bed inside an assembled pod.
+
+### Saves and updates
 
 - **Continue story** resumes the active timeline. The game automatically saves on interactions, while playing and when the app goes into the background. Use the player name in the header to create or switch local profiles.
 - **Pause → Save a copy** keeps an extra checkpoint. **Save games** lets you revisit, rename, branch or remove timelines. The story map lets you return to one of the last six bearing presses in that timeline. The original result stays in its own save.
@@ -31,6 +37,22 @@ The drawing in **Story map** shows the positions of both flyweights, the spring 
 The title screen's **Download game** link saves the entire current game as an HTML file. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
 
 ### 1890 · Build
+
+![The open pressure hull on its supports under two articulated lifting arms](screenshots/hull.jpg)
+
+If one shoulder binds, look underneath the shell. The two shoes share a bridge. Watch which side carries the load as you draw the panels together. The lifting arms follow the canopy down to the seal.
+
+| Waterworks | Transit |
+| --- | --- |
+| ![Counter drums and independent head and flow hands](screenshots/waterworks.jpg) | ![Four suspended orbits on crossed bearings](screenshots/transit.jpg) |
+
+At Waterworks, lift a weight and watch both needles before you put it down. At Transit, follow the long pendulum's eccentric up to the outer carrier. The second shaft moves when the hammers meet. The fork can catch both shutters or rebound. The mirror stays bolted to its cradle until the mechanism frees its pivots.
+
+| Tide mirror | Pressure shell |
+| --- | --- |
+| ![A folded shutter and the second reflected beam](screenshots/tide-mirror.jpg) | ![Curved glazing and the open pilot hatch](screenshots/pod.jpg) |
+
+### The bearing bed
 
 ![Bearing bed, spring saddle and coolant return at Meridian Works](screenshots/core-1890.jpg)
 
@@ -56,20 +78,20 @@ Draw down the striped brake. A short pull lets you examine the approach and rewi
 
 | Action | Touch or mouse | Keyboard |
 | --- | --- | --- |
-| Walk | Left thumbstick or tap open floor | WASD or arrows |
+| Walk | Left thumbstick or double-tap open floor | WASD or arrows |
 | Look around | Drag empty space | |
-| Inspect in place | Tap machinery, pinch or scroll to zoom | F to focus or back out, Esc to step back |
+| Inspect in place | Pinch or scroll to zoom | F to focus or back out, Esc to step back |
 | Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
-| Find grips, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
+| Request one cue, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
 
-Sound starts on the first gesture. Use the journal for observations and comparisons.
+The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. A tap on a part keeps the camera steady. The eye briefly points to one available action. Use the journal for observations and comparisons.
 
 ### Development
 
-This is a playable browser prototype. The mechanical model uses tuned response curves. The 3D scenery, moving parts and audio are generated at runtime. Gameplay captures above come from the current build using repeatable test states.
+This is a playable browser prototype. The mechanical model uses tuned response curves. Three.js draws the machinery and scenery at runtime. Web Audio combines synthesized room sound and movement with two embedded contact samples. Gameplay captures above come from the current build using repeatable test states.
 
 Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` and `npm run test:density` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
 
-For the next development session, start with [the project handover](PLAYGROUND.md).
+For the next development session, start with [the OpenAI Platform Playground handover](PLAYGROUND.md).
 
 Three.js r160 uses the [MIT license](THREE-LICENSE.txt). [Space Grotesk](title/OFL.txt) and [DM Sans](title/DM-OFL.txt) use the SIL Open Font License.

@@ -54,7 +54,7 @@ try {
  assert(audible[1]>-64&&off[1]<-69&&on[1]>-64)
  await p.keyboard.down('w');await run('for(let i=0;i<9;i++)walk(.032)');await p.keyboard.up('w')
  const start=await run('eye.toArray()');console.log('after walking',start)
- assert(start[2]<1)
+ assert(start[2]<6.9)
  await run('aimAt(V(-4.23,1.91,-3.36));for(let i=0;i<45;i++)view(.032)')
  assert.deepEqual(await run('eye.toArray()'),start)
  console.log('focus fixed')

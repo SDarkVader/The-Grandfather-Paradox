@@ -1,40 +1,62 @@
-# The Grandfather Paradox · Development handover
+# Meridian Works in OpenAI Platform Playground
 
-**Playable build** — [Meridian Works](https://sdarkvader.github.io/The-Grandfather-Paradox/)
+[Open Playground](https://platform.openai.com/playground) · [Play the build](https://sdarkvader.github.io/The-Grandfather-Paradox/) · [Source on GitHub](https://github.com/SDarkVader/The-Grandfather-Paradox) · [Engineering notes](API.md)
 
-Use this document as the project brief in Playground. For a specific change, include the matching source files below in the session. Merely supplying a repository URL does not attach its contents or grant edit access. The browser game runs independently of this development workflow.
+The Grandfather Paradox is a landscape mobile engineering game. The protagonist's daughter is on the 03:17. He has three seconds in the present to see whether the machine he built in 1890 saved her. In 2140 he can find out why the crossing failed. Every completed core travels. Its geometry determines the damage, the investigation and what he returns to.
 
-## Starting prompt
+## Start a Playground session
 
-> Work on The Grandfather Paradox, a landscape-only, first-person mobile engineering puzzle about repairing Now. My daughter is on the 03:17. Every working engine takes me through time, and the design of the engine determines what I find. Use the attached project sources as the reference. Trace a single physical action from the player's hand through constrained motion, dependent parts and possible failure to the persistent consequence. Keep the workshop legible, let me move freely and inspect from where I stand. Preserve existing timelines. Give me the smallest coherent patch for the requested change, identify the edited source files and include a repeatable play test. State which checks you actually ran.
->
-> The animation is the puzzle. Use contact, load, clearance, placement and recovery. Avoid generic sliders, locks, repeated rotary puzzles, automatic solutions, camera jumps and a final selector that decides the future. Keep 1890, 2140 and Now mechanically different. The time loop lives in the transitions. Respect the existing VTX typography, instrument colours, cut wordmark and full-screen artwork. Keep the player's view clear and the actions directly on the machinery.
+1. In the intended OpenAI Platform project, open Playground and start a text conversation with a coding-capable model.
+2. Put the [developer instructions](playground/developer.txt) in the developer or instructions field. If your workspace presents one input, put those instructions above the user message.
+3. Use the supplied **Transit.txt** as the user message. It contains the first request, the relevant source and the regression checks. For a different subsystem, use the matching text from the handover pack. Replace the opening request to change what the model works on. If image input is available, include the two captures below to give the model a view of the moving parts.
+4. Review the proposed patch in a checkout of this repository. A plain Playground request has only the context you supply. A GitHub URL alone cannot read a checkout, run Chromium or publish a change. Use a repository-connected coding workspace for those steps.
 
-## Choose a focused set of source files
+The game needs no model, API key or network inference. Keep personal saves and credentials out of prompts. The text files are ordinary source context and work without saved prompt IDs or an export from the game.
 
-| Task | Files to include |
+| Two coupled carriers at rest | Arrested under the fork |
 | --- | --- |
-| World rules and time travel | `engine.js`, `chronology.js`, `passage.js`, `notes.js`, `API.md` |
-| Core build and consequences | `assembly.js`, `core.js`, `chronology.js`, `assembly-test.js`, `bench.json` |
-| Touch targets and navigation | `game.js`, `game.html`, `layout.js`, `pointer-tests.js` |
-| 2140 investigation | `forensics.js`, `optics.js`, `tide.js`, `membrane.js`, `cell.js`, `forensic-test.js` |
-| Crossing, water and harbour | `present.js`, `present-test.js`, `hall.js`, `audio.js` |
-| Profiles and branching | `title/ledger.js`, `title/menu.js`, `engine.js`, `save-test.cjs` |
-| Title and controls | `title/menu.html`, `title/menu.css`, `title/menu.js`, `title/light.js`, `title/wordmark.py`, `title/desk.py`, `title/drawing.js`, `screenshots/title-phone.jpg` |
-| Landscape and high-density rendering | `hall.js`, `finish.js`, `game.js`, `game.html`, `landscape.js`, `density-test.cjs` |
-| Publishing and offline play | `pack.py`, `title/worker.js`, `title/offline.js`, `app.webmanifest`, `e2e.cjs` |
+| ![Open gimbals on their side bearings](screenshots/transit.jpg) | ![A stationary optical source under the captured train](screenshots/transfer.jpg) |
 
-The generated HTML files and minified Three.js consume context without helping most edits. Include them only when investigating a packing problem. `python3 context.py core` prints the core source set with file boundaries. Replace `core` with `story`, `profiles`, `title`, `display`, `harbour` or `offline` to narrow the scope.
+## First request
 
-## Boundaries and next experiments
+[Transit review](playground/transit.txt) asks the model to trace the working mechanism, identify a reproducible failure and propose a focused change. It deliberately leaves the player in charge of timing the fork and steering the reflection.
 
-- The story starts in 1890. The internal value `now` points to this workshop. The player's **Now** is `home`. Test a collision, a cascade and a safe arrival on the same profile, then branch from the earlier press to prove that history remains intact.
-- Test separate causes before combining them. Rebuilding the same mechanism should have the same consequences. The unresolved question for each new branch is what the player can learn by operating it.
-- An optional harbour experiment could sample the same water surface at a vessel's bow, stern, port and starboard points. Use those heights for heave, pitch and roll. Link the wake to the vessel path and the bridge's impact wave to the actual pier. Advance all of them from the same time-brake clock so a partial stroke can be reversed exactly.
-- A second experiment could batch fixed girders, containers and windows by material. Keep independent transforms and hit targets for anything the player can move. Measure draw calls and frame times on a phone before increasing density. These are proposals for evaluation.
+## State of the game at 0.7.0
 
-## Verify a change
+- **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. Capture freezes all four. Two different planet positions supply the actual incident rays. The bearing stops, first port bolt, folding leaves and second port form one sequence.
+- **Waterworks** measures the difference and sum of seated weights. A suspended weight contributes to neither. The overpressure cap latches. A candidate change must preserve overload, unloading, reset and recovery. Check that 10 against 4 reads 6 and 14.
+- **Pod** uses individual hull travellers, a shared bridge, two lifting arms, a seat and curved glazing. A shoulder ahead of the bridge can bind. The player can unload the catch and recover. New game offers a full story, a pod checkpoint and a core workbench in independent slots.
+- **Consequences** currently come from flyweight radius, spring span and coolant path. Shell alignment and the optics are construction constraints. They do not independently select the future. The 27 builds give five crossing outcomes. Preserve the ability to return and make things worse.
+- **Time and saves** use internal era names. The workshop is `now`, the survey is `future`, the crossing is `home` and the 1847 winter yard is `past`. Keep the story, pod and core slots isolated. The library uses schema 1 with up to six pre-press snapshots per slot.
+- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. A tap never reframes the camera. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
 
-Run the landscape phone test at 844 × 390 and check the 3× rendering path with `npm run test:density`. Keep saved timelines local and automatic.
+## Refresh a source packet after a change
 
-Use the repository in a code workspace for execution and source control. Run `npm run check` with Node 22+, Python 3 and Chromium after installing the development dependencies. The game needs no API keys. Keep credentials and player saves out of the client, repository and prompt. The publishing steps and save schema are in [API.md](API.md).
+The handover already includes ready-to-use text. For a later build, `python3 context.py transit` prints a fresh user message from the checkout. Use `python3 context.py --pack /tmp/meridian` to write all messages and the developer instructions together. No model call occurs.
+
+| Topic | Main sources |
+| --- | --- |
+| transit | orrery.js, hall.js, layout.js, game.js, pointer-tests.js |
+| water | water.js, water-test.cjs, pump-test.cjs |
+| pod | pod.js, pod-lift.js, pod-seat.js, pod-hall.js, rigging.js |
+| sound | audio.js, audio-test.cjs, listen.cjs, title/menu.js |
+| core | assembly.js, core.js, chronology.js, assembly-test.js, bench.json |
+| story | engine.js, chronology.js, passage.js, notes.js |
+| survey | forensics.js, optics.js, tide.js, membrane.js, cell.js |
+| harbour | present.js, present-test.js, hall.js, audio.js |
+| profiles | title/ledger.js, title/menu.js, engine.js, save-test.cjs |
+| title | title sources, layered artwork references and landscape guard |
+| display | hall.js, finish.js, game.js, game.html, density-test.cjs |
+| offline | pack.py, title/worker.js, title/offline.js, app.webmanifest, e2e.cjs |
+
+## Accept a change
+
+Use Node 22+, Python 3, npm and Chromium. Install the development dependencies with `npm install`. Use `CHROMIUM` if the executable is outside /usr/bin/chromium.
+
+```sh
+npm run check
+npm run test:density
+node listen.cjs
+```
+
+Rebuild with `python3 pack.py` after editing game source. Inspect the packed document, service worker and both standalone files together. See [API.md](API.md) for upgrade tests, browser checks and publishing. Run `npm run test:live` after Pages deploys. Browser tests exercise software WebGL and touch emulation. Speaker latency and thermal performance still need a physical phone.

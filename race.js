@@ -61,14 +61,14 @@
  }
  const finger=group(bench,-.49,2.47,.113)
  cyl(finger,steel,0,.24,0,.044,.52);cyl(finger,brass,0,.437,.136,.049,.32,'z');ball(finger,red,0,.44,.36,.094)
- bind(finger,{id:'catch',station:5,name:'Spring stop',kind:'pull',axis:[0,1,0],get:()=>S.brake,set:n=>S.brake=cl(n,0,.41),end:()=>{S.brake=S.brake>.24?.41:0;sfx('latch',5,.4)}})
+ bind(finger,{id:'catch',enabled:()=>!S.weight&&S.stage<2,station:5,name:'Spring stop',kind:'pull',axis:[0,1,0],get:()=>S.brake,set:n=>S.brake=cl(n,0,.41),end:()=>{S.brake=S.brake>.24?.41:0;sfx('latch',5,.4)}})
  // Return channel in front of the balance beams and its manually operated lift.
  let trace=group(g,0,1.189,.573);trace.rotation.z=.083
  box(trace,black,0,0,0,4.27,.093,.29);box(trace,brass,0,.054,.14,4.27,.032,.026)
  for(let x of [-2.247,-1.925])cyl(g,brass,x,2.34,.413,.024,2.68)
  const cage=group(bench,-2.068,1.07,.52)
  cyl(cage,iron,0,0,0,.178,.11);box(cage,red,0,.01,.174,.281,.069,.091);ring(cage,gold,0,0,.251,.102,.021)
- bind(cage,{id:'cage',name:'Return lift',station:5,kind:'pull',axis:[0,1,0],get:()=>S.raiser,set:v=>{if(S.stage===5)S.raiser=cl(v,0,2.65)},end:()=>{
+ bind(cage,{id:'cage',enabled:()=>S.stage===5,name:'Return lift',station:5,kind:'pull',axis:[0,1,0],get:()=>S.raiser,set:v=>{if(S.stage===5)S.raiser=cl(v,0,2.65)},end:()=>{
  if(S.raiser>2.47){S.stage=0;S.brake=0;S.bx=-1.42;S.bv=0;sfx('latch',5)}
  S.raiser=0}})
  let cup=group(bench,1.774,1.308,.088)
@@ -160,7 +160,7 @@
  yoke.rotation.z=1.53*S.delivery
  chain.scale.y=.232+.183*S.delivery;chain.position.y=1.377-.0915*S.delivery
  orb.visible=true
- for(const o of tickMarks)o.visible=S.locked
+ for(const o of tickMarks)o.visible=S.seatEarned
  if(S.stage===6)orb.position.set(1.774,1.45-.183*S.delivery,.09)
  if(!S.weight)for(let t=0;t<dt;t+=.01)move(Math.min(dt-t,.01))
  }})

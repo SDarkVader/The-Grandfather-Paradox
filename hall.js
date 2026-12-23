@@ -83,12 +83,9 @@ let pulley=wheel(water,-.38,2.28,1.15,.58,6,brass)
 for(let x of [-.88,.12])box(water,black,x,3.64,1.15,.08,2.76,.14)
 let shaft=group(hall,0,5,-3.95);cyl(shaft,steel,0,0,0,.105,17,'x')
 for(let x of [-6.58,0,4.9,6.2]){cyl(shaft,brass,x,0,0,.45,.38,'x');for(let j=0;j<8;j++)box(shaft,black,x,.45*cos(j*pi/4),.45*sin(j*pi/4),.4,.046,.046);rod(hall,iron,[x,5,-3.95],[x,6.7,-3.95],.07)}
-for(let x of [0,6.2])line(hall,brass,[[x,5,-3.95],[x,5,-5.9],[x,3,-5.9]],.116)
+for(let x of [6.2])line(hall,brass,[[x,5,-3.95],[x,5,-5.9],[x,3,-5.9]],.116)
 base(orr,4.4,1.48)
-let gears=[wheel(orr,-1.33,1.89,.82,.68,8,brass,24),wheel(orr,-.25,1.89,.82,.34,6,steel,12),wheel(orr,.85,1.89,.82,.68,8,red,24)]
-let astro=group(orr,0,4.21,-.46);ball(astro,lit,0,0,0,.32);glow(astro,0,0,.32,1.54);cyl(orr,brass,0,3.4,-.46,.093,4.6)
-let orbits=[];for(let i=0;i<4;i++){let g=group(astro),r=.61+i*.348;ring(g,i%2?gold:brass,0,0,0,r,.039);ball(g,[blue,red,cream,green][i],r,0,0,.14+i*.032);ring(g,gold,r,0,0,.16+i*.032,.018,'y');orbits.push(g)}
-ring(astro,brass,0,0,0,1.86,.079);for(let j=0;j<60;j++){let a=j*pi/30;box(astro,gold,1.81*cos(a),1.81*sin(a),0,j%5?.08:.2,.028,.1).rotation.z=a}
+// The clockwork and armillary share the twin pivots defined in orrery.js.
 
 base(forge,3.75,2)
 cyl(forge,green,.37,2.42,-.38,1.32,3.2);for(let y of [1.4,2.72,3.62,4.06])cyl(forge,iron,.37,y,-.38,1.39,.16)
@@ -102,6 +99,6 @@ function batch(root,deep=false){let groups=new Map(),arr=[];root.updateWorldMatr
 function pick(o){if(o.isMesh&&!o.material.transparent&&o.geometry!==undefined&&!o.children.length&&[cube,cylinder,sphere].includes(o.geometry)){let k=o.geometry.uuid+o.material.uuid;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}}
 if(deep)root.traverse(o=>{if(o.parent!==shaft)pick(o)});else root.children.forEach(pick)
 for(let a of groups.values())if(a.length>3){let o=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);a.forEach((v,i)=>{o.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,v.matrixWorld));v.removeFromParent()});root.add(o)}}
-batch(hall,true);for(let g of [mill,...gears,...valves,pulley,shaft])batch(g)
+batch(hall,true);for(let g of [mill,...valves,pulley,shaft])batch(g)
 // The reinforced floor persists under the later reconstruction.
 const lineShaftWorks=hall.children.filter(o=>o.material!==floor)

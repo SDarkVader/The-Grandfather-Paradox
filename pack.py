@@ -2,13 +2,24 @@
 from pathlib import Path
 import json
 import re
+import wave
+from base64 import b64encode
 
 root = Path(__file__).resolve().parent
 out = root / 'dist'
 out.mkdir(exist_ok=True)
 
+def contacts():
+    samples = {}
+    for name in ('keeper', 'seal'):
+        with wave.open(str(root / 'audio' / (name + '.wav')), 'rb') as take:
+            assert (take.getnchannels(), take.getsampwidth(), take.getframerate()) == (1, 2, 24000)
+            samples[name] = b64encode(take.readframes(take.getnframes())).decode('ascii')
+    return '<script>window.podContacts=' + json.dumps(samples) + '</script>'
+
 def inline(match):
-    return '<script>\n' + (root / match[1]).read_text(encoding='utf-8') + '\n</script>'
+    preload = contacts() if match[1] == 'audio.js' else ''
+    return preload + '<script>\n' + (root / match[1]).read_text(encoding='utf-8') + '\n</script>'
 
 source = (root / 'game.html').read_text(encoding='utf-8')
 page = re.sub(r'<script src="([^"]+)"></script>', inline, source)
@@ -24,7 +35,6 @@ quick = page.replace('<body>', '<body><script>window.workbench=' + state + '</sc
 
 # The launcher and live game ship atomically as one offline-capable document.
 # No external script URL can go stale during an interrupted deployment.
-from base64 import b64encode
 from title.wordmark import plate
 from title.desk import desk, key
 from hashlib import sha256

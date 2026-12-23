@@ -21,6 +21,7 @@ const partitions=[]
  faceSouth(1,5.91,7.15)
  faceSouth(6,-5.68,6.74,t=>['fieldR','fieldL','throat','receiver'].includes(t.id),null)
  const eraRoom=group(scene),divider=group(eraRoom)
+ window.buildPodHall(group(eraRoom))
  const coal=mat(0x101f29),milk=mat(0xc0c8bc),linen=mat(0x747975)
  function wall(x,z,angle,w,h,code,title,color,desk=false){
    const side=group(eraRoom,x,0,z);side.rotation.y=angle
@@ -38,7 +39,7 @@ const partitions=[]
      c.fillStyle='#172526';c.font='bold 35px sans-serif';c.fillText(code,22,55,45)
      c.fillStyle='#e4ece2';c.font='bold 38px sans-serif';c.fillText(title,98,55,387)
    },512)
-   const board=mesh(side,new T.PlaneGeometry(2.6,.427),new T.MeshBasicMaterial({map:legend}),0,h-.38,.159)
+   if(code!=='04')mesh(side,new T.PlaneGeometry(2.6,.427),new T.MeshBasicMaterial({map:legend}),0,h-.38,.159)
    box(side,black,0,h+.027,.157,w+.074,.097,.356)
    for(let j=-2;j<=2;j++)box(side,steel,j*w/6,h*.39,.099,.022,h*.66,.048)
    batch(side)

@@ -14,3 +14,8 @@ mw=Flatten[Table[
  {{r,l,c},loads}],
  {r,{.18,.29,.4}},{l,{.47,.4,.33}},{c,0,2}],2];
 {Length[mw],Counts[Map[Function[x,Map[GreaterThan[1],Last[x]]],mw]],Min[Abs[Flatten[mw[[All,2]]]-1]],Max[Flatten[mw[[All,2]]]]}
+
+(* Each two-link gripper follows the canopy through its full 1.08 m descent.
+   The minimum reserve occurs at the largest vertical displacement. *)
+canopyReach[d_] := Sqrt[1.16^2 + 1.28^2 + (1.07 + d)^2];
+{2*1.48 - canopyReach[1.08], canopyReach[0], canopyReach[1.08]}

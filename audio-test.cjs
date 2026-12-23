@@ -51,6 +51,11 @@ global.window={
  addEventListener:(name,fn)=>listeners[name]=fn,
  requestIdleCallback:fn=>scheduled.push(fn)
 }
+window.podContacts={}
+for(const id of ['keeper','seal']){
+ const raw=require('node:fs').readFileSync(__dirname+'/audio/'+id+'.wav')
+ window.podContacts[id]=raw.subarray(raw.indexOf('data')+8).toString('base64')
+}
 require('./audio.js')
 const a=window.WorksSound
 function connected(o){
@@ -78,6 +83,7 @@ async function test(){
  const pending=a.unlock()
  assert(!a.isActive())
  assert.equal(sources.length,1,'start the opening sound in the gesture handler')
+ assert(sources[0].loop,'starting playback must not trigger a one-shot impact')
  assert(connected(sources[0]),'the opening sound reaches the speakers')
  assert.equal(window.navigator.audioSession.type,'playback')
  assert(await a.unlock())
@@ -92,6 +98,15 @@ async function test(){
  console.time('Deferred beds')
  while(scheduled.length)scheduled.shift()()
  console.timeEnd('Deferred beds')
+ for(const name of ['keeper','seal']){
+  refresh()
+  a.play(name,4)
+  const first=sources.at(-1)
+  assert.equal(first.buffer.duration,Buffer.from(window.podContacts[name],'base64').length/48000)
+  assert(mobileBand(first.buffer.getChannelData(0))>.01)
+  refresh();a.play(name,4)
+  assert.equal(first.buffer,sources.at(-1).buffer)
+ }
  const loops=sources.filter(o=>o.loop)
  assert.equal(loops.length,16)
  for(const src of loops)assert(connected(src))
@@ -158,7 +173,9 @@ async function test(){
  listeners.focus()
  assert(!a.isActive(),'user mute must survive refocus')
  assert.equal(ctx.state,'suspended')
+ const countBeforeResume=sources.length
  assert(await a.toggle())
+ assert.equal(sources.length,countBeforeResume,'resuming must not replay an entry impact')
  assert(!await a.toggle())
  assert(await a.unlock())
  ctx.state='closed'

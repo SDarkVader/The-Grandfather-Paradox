@@ -22,16 +22,18 @@ function aimFor(c){
   11:[-5.52,2.1,-5.52,2.2,6.67]
  }
  if(id==='reset')data[0][3]=3.9
- if(id==='lens')data[1][2]=4.45
+ if(id==='lens'||id==='fan')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
  if(id.startsWith('die'))data[2]=[6.55,-1.96,6.63,1.01,-3.38,1.42]
  if(id==='ladle')data[2]=[5.1,-.83,5.1,1.93,-2.7]
  if(id==='traverse')data[3]=[Math.max(0,S.travel*.5-.79),5.16,S.travel*.5,5.11,2.16]
  if(id==='clevis')data[3]=[.83,4.45,.9,1.01,1.88]
- if(id==='counter')data[4]=[-2.61,3.59,-1.62,1.41,.59]
- if(['spin','padL','padR','ringRail'].includes(id))data[4]=[-2.2,4.88,-2.36,1.14,2.2]
+ if(id==='counter')data[4]=[-4.36,3.15,-3.94,1.49,.59]
+ if(['spin','padL','padR','ringRail'].includes(id))data[4]=[-1.81,5.96,-1.74,1.14,3.19]
  if(id==='keel')data[4]=[-3.04,4.61,-2.04,.36,1.34]
  if(id==='canopy')data[4][3]=3.93
- if(id==='hatch')data[4]=[.29,5.66,.37,1.94,2.31]
+ if(id==='hatch')data[4]=[-.18,5.85,0,1.73,2.41]
+ if(id==='fin1')data[3]=[.18,-3.64,0,1.44,-.5]
+ if(id==='fin4')data[3]=[.24,5.45,0,.85,2.41]
  if(id==='couch'||id==='seatback')data[4]=[-.64,3.92,0,1.15,1.81]
  if(id==='enter')data[4]=[-.04,3.55,0,1.68,1.81]
  if(id==='hammer')data[6][3]=1.17
@@ -77,12 +79,12 @@ function testMove(id,value,viewIndex=0){
  goal=p.clone().addScaledVector(d.direction,value-d.value)
  if(['cage','fin1','fin2','fin3','fin4','draw','traverse','keel','ringRail','dieSlide'].includes(id)&&
     (goal.x<0||goal.y<0||goal.x>innerWidth||goal.y>innerHeight)){
-   const eye0=eye.clone(),delta=goal.clone().sub(p)
+   const yaw0=yaw,pitch0=pitch,zoom0=zoom,eye0=eye.clone(),delta=goal.clone().sub(p)
    const xLimit=delta.x>0?innerWidth-4:4,yLimit=delta.y>0?innerHeight-4:4
    goal=p.clone().addScaledVector(delta,Math.min(1,delta.x?(xLimit-p.x)/delta.x:1,delta.y?(yLimit-p.y)/delta.y:1))
    canvas.onpointermove(event(goal))
    for(let k=0;k<27&&Math.abs(c.get()-value)>.028;k++)advance()
-   verify(eye.distanceTo(eye0)<.00001,'Walking during contact')
+   verify(eye.distanceTo(eye0)<.00001&&yaw===yaw0&&pitch===pitch0&&zoom===zoom0,'Camera moved during contact')
    console.log('Edge pull',id,c.get())
  }else canvas.onpointermove(event(goal))
  }
@@ -93,11 +95,47 @@ function testMove(id,value,viewIndex=0){
 function verify(value,msg){if(!value)throw Error(msg)}
 let m=testMove
 function doOrrery(){
+ const carriers=['Crown','Ice','Ocean','Ember'].map(k=>orr.getObjectByName(k+' carrier'))
+ const read=()=>carriers.map(o=>o.getWorldQuaternion(new T.Quaternion()))
+ const rest=read()
+ verify(carriers[3].parent===carriers[2]&&carriers[2].parent===carriers[1],'Uncoupled gimbals')
  m('fork',0,1);verify(!S.locked,'Empty fork')
- m('bob',[.98,.38,0],1);advance(.85);m('fork',0,1);advance(.8);verify(S.seatEarned,'seat')
- if(alt){m('lens',.44);advance(.1);verify(!previewing&&S.era==='now'&&S.seatEarned,'Mirror stays local')}
+ verify(!validControl(controls.find(c=>c.id==='lens')),'Locked tide mirror offered to player')
+ m('bob',[.98,.38,0],1)
+ const draw=read()
+ verify(draw[0].angleTo(rest[0])>.2&&draw[1].angleTo(rest[1])<.01,'Wrong journal followed the input')
+ advance(.85)
+ verify(read()[1].angleTo(draw[1])>.1,'No transfer to the second trunnion')
+ m('fork',0,1);advance(.8)
+ const stopped=read()
+ advance(.31)
+ verify(read().every((q,i)=>q.angleTo(stopped[i])<.0001),'The optics drift under the fork')
+ verify(S.locked&&!S.seatEarned,'The fork only frees the mirror')
+ function strikePort(s){m('lens',[(S.tideX-s*1.092)/1.8,((s>0?.147:-.219)-S.tideY)/1.8,0],2)}
+ strikePort(-1);verify(S.receiverCount===0,'Wrong port accepted')
+ verify(!validControl(controls.find(c=>c.id==='fan')),'Shutter was free before the first latch')
+ strikePort(1);verify(S.receiverCount===1&&!S.seatEarned,'First bolt')
+ verify(!validControl(controls.find(c=>c.id==='lens')),'Mirror must wait for folded leaves')
+ m('fan',.3,2);verify(!S.seatEarned&&S.tideFold<.52,'Partial fold')
+ m('fan',.52,2);verify(S.tideFold===.52,'Shutter should clear the port')
+ m('lens',[0,0,0],2);verify(S.receiverCount===1&&S.tideFold===.52,'Tap undid shutter')
+ strikePort(-1);verify(S.seatEarned&&S.era==='now'&&!previewing,'Tide alignment')
+ verify(!validControl(controls.find(c=>c.id==='lens')),'Mirror should be parked')
+ advance(.45)
+ verify(read()[3].angleTo(stopped[3])>.1,'Seat failed to release the clock train')
 }
 if(!quick){
+verify(cueMark.hidden&&!sight,'No unsolicited cues')
+let camState=[...eye.toArray(),yaw,pitch,zoom]
+$('marks').onclick();advance(.08)
+verify(sight&& !cueMark.hidden,'One requested cue')
+advance(2.7)
+verify(!sight&&cueMark.hidden,'Cue expired')
+for(const xy of [[innerWidth*.5,innerHeight*.5],[innerWidth*.372,innerHeight*.85]]){
+ const e={clientX:xy[0],clientY:xy[1],pointerId:72,button:0}
+ canvas.onpointerdown(e);canvas.onpointerup(e);advance(.55)
+ verify(camState.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Tap moved view')
+}
 if(alt)doOrrery()
 m('rail0',-.2);advance(6.5);verify(S.stage===5,'An unprepared transfer should send the ball to the return lift')
 m('rail0',0);m('cage',2.63);verify(S.stage===0,'The brass cage must return the ball')
@@ -116,11 +154,21 @@ verify(S.cast&&!S.feed,'ring slip')
 m('weight5',[0,-1.24,0],1);m('weight2',[-1.2,0,0],1);m('weight3',[1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7);m('feed',-1.34,1);advance(2.2);verify(driven(),'retune')
 advance()
 if(alt)m('keel',3.35,1);else {m('counter',1.6);verify(S.weightHung,'weight blocked')}
+verify(!validControl(controls.find(c=>c.id==='hoistLine')),'Arm still stowed')
+advance(.72)
 m('traverse',0);verify(S.travel>9,"obstruction")
 for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1);advance(2);verify(S.dock,"delivery")
 m('fin3',1.7,3);verify(!S.stuck[2]&&S.height[2]>0,'gap missing')
 m('fin3',0,3)
-for(let i=1;i<=4;i++)m('fin'+i,2.1,3)
+m('fin1',.99,3)
+const lead=alt?2:1,other=3-lead,stroke=[0,1.344,.792]
+m('fin'+(lead+1),stroke[lead],3)
+verify(!S.stuck[lead]&&S.boundShoe===lead,'Bridge must cant and trap leading shoe')
+m('fin'+(other+1),stroke[other],3);verify(S.height[other]<.0001,'Trapped bridge moved')
+m('fin'+(lead+1),.28*stroke[lead],3);verify(!S.boundShoe,'Backing out the loaded shoe must free the bridge')
+m('fin'+(other+1),.51*stroke[other],3)
+m('fin4',.24,3);verify(!S.stuck[3],'Sealed before both shoulders were home')
+m('fin'+(lead+1),stroke[lead],3);m('fin'+(other+1),stroke[other],3);m('fin4',.24,3)
 verify(S.shellFit,'shell')
 if(alt)m('counter',1.6);m('canopy',1.08);verify(S.canopyFit,'canopy')
 m('hatch',0,4);verify(S.visor>.3,'empty seat failure')

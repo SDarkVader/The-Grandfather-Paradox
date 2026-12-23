@@ -213,7 +213,17 @@ figcaption{color:#ffa555;text-transform:uppercase;font:600 12px/1.3 var(--mono);
  dialog{padding-bottom:8px}
  dialog[data-view=chart] .section{margin:0}
 }
+@media(orientation:landscape) and (max-height:400px){
+ [data-view=start] #contents .row{gap:6px;padding-block:5px}
+ [data-view=start] #contents p{margin-bottom:0}
+ [data-view=start] .row em{margin-top:3px}
+}
 @media(orientation:landscape) and (max-height:350px){
+ dialog[data-view=start] #contents{padding-block:2px;column-gap:3vw}
+ [data-view=start] #contents .row i:last-child{display:none}
+ [data-view=start] #contents .row{padding-block:3px}
+ [data-view=start] .row strong{font-size:17px}
+ [data-view=start] :is(.row em,p){font-size:13px;line-height:1.24}
  #bay{display:none}
  .map{gap:2px}
  .elevation svg{max-height:116px}

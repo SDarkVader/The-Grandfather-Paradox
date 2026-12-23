@@ -32,7 +32,7 @@ GitHub Pages serves `main` at `/(root)` over HTTPS. Keep `.nojekyll` and relativ
 
 ## From a hand movement to a crossing
 
-1. Each station registers geometry with `station` and movable pieces with `bind`. The game raycasts against the scene, projects pointer motion onto a local axis or plane, and calls the part's constraint and release handlers. Its station tick updates dependent geometry, load, sound and interlocks. Focus changes the view direction and lens while keeping the player's floor position.
+1. Each station registers geometry with `station` and movable pieces with `bind`. The game raycasts against the scene, projects pointer motion onto a local axis or plane, and calls the part's constraint and release handlers. Its station tick updates dependent geometry, load, sound and interlocks. Part contact preserves camera pose. The player can aim by dragging empty space, adjust magnification by pinching or scrolling, and double-tap open floor to walk. The eye gives one temporary cue.
 2. [water.js](water.js), [foundry.js](foundry.js), [orrery.js](orrery.js) and [race.js](race.js) supply the workshop mechanisms. [rigging.js](rigging.js) handles construction of the carriage. [assembly.js](assembly.js) tracks the two flyweights independently, the leaf saddle and the return fitting. The over-centre lever tests the assembly. An unbalanced pair cannot be pressed into the carriage.
 3. [core.js](core.js) governs the spindle flats, windings, seals, sleeve, proof traces and transfer stroke. [chronology.js](chronology.js) snapshots the fitted engine in `S.incident` at `commitBuild()`. [passage.js](passage.js) handles the pilot sequence.
 4. The survey station in 2140 uses each fault independently. [tide.js](tide.js) handles fluid transfer, [membrane.js](membrane.js) the folded shade, [cell.js](cell.js) the thermal wick and [optics.js](optics.js) the delayed signal. Relevant repairs must be complete before [forensics.js](forensics.js) can register the survey and recover a new sample from three wavefronts. `recordEvidence()` archives the build and remembers calibrations.
@@ -40,6 +40,16 @@ GitHub Pages serves `main` at `/(root)` over HTTPS. Keep `.nojekyll` and relativ
 6. `backToWorks()` preserves fitted choices, previous investigations and completed construction. The governor carries the previous trace for comparison. [notes.js](notes.js) reads these records for the journal. A successful crossing completes the chapter but still allows an experimental refit.
 
 The internal era names predate the current story. `now` means the **1890 workshop**, `future` the **2140 survey station**, `home` **Now in 2026** and `past` the **1847 well**.
+
+## Workshop mechanisms in 0.7.0
+
+**Waterworks.** The pans accept three weights each. Suspended weights do not load a pan. Head is the signed difference and flow the total. At 10 against 4 the correct readings are 6 and 14. The cap must unload to reset. The accumulator stroke releases the keel after the belt is transferred.
+
+**Transit.** [orrery.js](orrery.js) integrates unequal pendulums at 240 Hz. Crosshead displacement sets the angle of each outer trunnion through a slotted lever. The two inner journals also advance on a clock. Capturing the shutters stores both angles and the clock phase. The reflected beam starts at the world position of the current globe. Catching the first port releases four hinged leaves. Pushing the edge clears the second port. A deliberate return to the first port unloads the catch. A stationary tap preserves it. The second reflection frees the seat and restarts the train. Missing optical fields are initialized when importing older saves.
+
+**Pod.** [rigging.js](rigging.js) controls delivery, while [pod.js](pod.js) models hull alignment, linked shoes and the hatch. [pod-seat.js](pod-seat.js) supplies the folding seat and [pod-lift.js](pod-lift.js) solves both gripper arms. At full stroke each arm has about 0.202 m of extension left. [pod-hall.js](pod-hall.js) builds the gallery. The launcher derives a new independent pod slot from the workbench snapshot with the hull catches, seat, canopy and core undone. Physical constraints govern assembly. The three core choices below determine the branching history.
+
+**Audio.** The launcher asks the browser for a Web Audio context on the play gesture and shares it with the game frame. The standalone build also retries on trusted gestures. The first air source starts immediately, heavier loops initialize later and the master gain approaches 0.79 with a 156 ms time constant. Unmuting and resuming do not trigger an entry impact. The two AudioGen contacts in `audio/` are mono 24 kHz PCM embedded by the packer.
 
 ## Response model
 
@@ -53,7 +63,7 @@ Each three-digit test case selects a column for each successive row. These are t
 
 The two 8 kg masses contribute `16 r²` to hub inertia. Relative spring rate scales with inverse span cubed. The normalized shock, heat and lag curves in `stress()` are tuned gameplay approximations. A channel over 1 leaves corresponding damage. Shock ruptures a pier, heat burns the relay and lag admits a second train. Several faults create a cascade. With all three within tolerance, the train clears. This is a deterministic physical puzzle with multiple viable solutions. Repeating the same build reproduces the same incident.
 
-There are 27 usable configurations, seven combinations of fault flags including the clear state, five crossing outcomes and three clear builds. The last expression in [validation.wl](validation.wl) independently enumerates the responses in Wolfram Language.
+There are 27 usable configurations, seven combinations of fault flags including the clear state, five crossing outcomes and three clear builds. The build enumeration in [validation.wl](validation.wl) independently enumerates the responses in Wolfram Language.
 
 ## Verification
 
@@ -63,9 +73,13 @@ Use a recent Node.js with npm and Python 3. The capture scripts target Linux wit
 npm install
 npm run check
 npm run shots
+node listen.cjs
 ```
 
 - `audio-test.cjs` exercises the Web Audio graph with an instrumented audio context. [audio.js](audio.js) synthesizes room ambience, motion and impacts. The speaker control changes the mix after a user gesture. Story dialogue appears as captions.
+- `listen.cjs` renders 27 seconds of stereo at 44.1 kHz. It checks opening and unmute levels, stereo separation and peak headroom. It writes raw stereo PCM to `/tmp/meridian5.pcm`.
+- `water-test.cjs` covers all 221 capacity-valid pan layouts. `pump-test.cjs` sends trusted Chromium touch events from valid scripted camera poses at 932 × 430, reads both rendered dials and checks overload, recovery and ballast installation.
+- `pointer-tests.js` checks the two shaft rotations independently, the four captured carrier orientations, the shutter interlock, camera stability and both shoulder jams.
 - `matrix.cjs` drives three sequences of nine trips, at 1190 × 780, 667 × 375 and 844 × 390 in landscape. `simulate.cjs` uses real Three.js transforms and hit tests with a stub renderer. Tests place the player at valid floor locations, then issue synthetic pointer events. They cover two workshop orders, the Core checkpoint, rejected moves, sampling, short and full brake strokes and a return with the previous settings intact.
 - To repeat a collision, cascade and safe crossing in one journal, run `node simulate.cjs --quick 111 120 021`.
 - `npm run shots` captures scripted save states, repacks the game and runs [check.cjs](check.cjs) in headless Chromium. It samples the live audio mix before, during and after mute, checks walking and fixed-position focus, drags the brake and return strip and seats a flyweight at 844 × 390. It uses controlled frame steps for reproducible images. These checks do not measure real-device performance.

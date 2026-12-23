@@ -10,6 +10,7 @@ const paths={
  sound:'M4 9h4l6-5v16l-6-5H4zM17 8q4 4 0 8m2-11q7 7 0 14',
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
  book:'M3 4q5-1 9 2q4-3 9-2v15q-5-1-9 2q-4-3-9-2ZM12 6v15',
+ pod:'M5 16V9a7 7 0 0 1 14 0v7l-3 3H8zM9 15V9a3 3 0 0 1 6 0v6zM4 22h16',
  tool:'M6 6h12v12H6zM2 9h4m-4 6h4M18 9h4m-4 6h4M9 2v4m6-4v4M9 18v4m6-4v4M10 10h4v4h-4z',
  user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0Z'
 }
@@ -95,6 +96,17 @@ function start(slot){
  if(!p.slots.includes(slot))p.slots.unshift(slot)
  p.active=slot.id;persist();render();launch()
 }
+function podCheckpoint(){
+ // Keep the foundry ring, counterweight and keel from the workshop run.
+ // The first unfinished operation is raising the docked rear bulkhead.
+ const s=copy(BENCH)
+ for(const id of ['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])delete s.used[id]
+ return Object.assign(s,{
+  height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,
+  canopyFit:false,visor:1.72,roofDrop:0,seatFit:false,chair:0,cs:0,
+  pose:{era:'now',x:1.72,z:-6.42,yaw:2.915,pitch:.104,zoom:1}
+ })
+}
 function newGame(){
  screen('New game',current().name,'start')
  const crossing=add(node('div','lastTrain'))
@@ -103,9 +115,10 @@ function newGame(){
  crossing.append(clock)
  note('My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.')
  const p=current(),next=p.slots.length+1
- row('book','Begin the story','1890 · Build the carriage and its core from scratch.',()=>start(makeSlot('Story '+next,'story')))
- row('tool','Start at the workbench','The carriage is built. The bearing bed is empty.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
- note('Each start creates a new save. Your other timelines stay intact.')
+ row('book','Begin the story','Earn the parts in the 1890 workshop.',()=>start(makeSlot('Story '+next,'story')))
+ row('pod','Build the pod','Fit the hull, seat, canopy and core.',()=>start(makeSlot('Pod '+next,'pod',podCheckpoint())))
+ row('tool','Start at the workbench','Build the core in the finished pod.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
+ note('Each start gets its own save.')
 }
 const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 function saves(){
@@ -113,7 +126,7 @@ function saves(){
  screen('Save games',p.name)
  if(!p.slots.length)note('Your first save begins when you start a game.')
  for(const s of [...p.slots].sort((a,b)=>b.time-a.time)){
-  row(s.mode==='core'?'tool':'book',s.name,describe(s.state)+' · '+date(s.time),()=>details(s),s===playing())
+  row(s.mode==='core'?'tool':s.mode==='pod'?'pod':'book',s.name,describe(s.state)+' · '+date(s.time),()=>details(s),s===playing())
  }
  button('New game',newGame,'primary')
 
@@ -221,6 +234,8 @@ function pauseMenu(){
 function leave(){
  if(!frame)return
  frame.contentWindow.haltGame?.(true)
+ const ctx=session?.audioContext
+ if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
  const old=frame;session=null;frame=null;paused=false
  old.remove();panel.close();el('loading').hidden=true
  el('landing').hidden=false;render();lights(true)
@@ -233,7 +248,17 @@ function launch(){
  frame=node('iframe');frame.title='Meridian Works · The Last Crossing'
  frame.allow='autoplay; fullscreen'
  lights()
- session={id, state:copy(slot.state||{}),sound:library.sound,
+ // Request mobile audio on the trusted play tap, before WebGL starts.
+ let audioContext=null
+ if(library.sound){
+  try{
+   if(navigator.audioSession)navigator.audioSession.type='playback'
+   const Audio=window.AudioContext||window.webkitAudioContext
+   audioContext=new Audio({latencyHint:'interactive'})
+   audioContext.resume().catch(()=>{})
+  }catch{}
+ }
+ session={id,audioContext,state:copy(slot.state||{}),sound:library.sound,
   save(state){if(session?.id===id&&playing()===slot)saveFrame(state)},
   onSound(value){if(session?.id===id){library.sound=value;persist()}},
   pause:pauseGame,

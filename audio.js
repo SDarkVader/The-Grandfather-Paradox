@@ -267,6 +267,22 @@
       }]
     }
     return name=>{
+      // Short mono contact recordings travel with the offline game. Decode
+      // once on contact, through the same spatial bus and room as the lift.
+      if(name==='keeper'||name==='seal'){
+        if(clips[name])return clips[name]
+        const encoded=window.podContacts?.[name]
+        if(encoded){
+          const pcm=atob(encoded),buf=ctx.createBuffer(1,pcm.length/2,rate)
+          const data=buf.getChannelData(0)
+          for(let j=0;j<data.length;j++){
+            const raw=pcm.charCodeAt(2*j)|(pcm.charCodeAt(2*j+1)<<8)
+            data[j]=(raw<<16>>16)/32768
+          }
+          return clips[name]=buf
+        }
+        name=name==='seal'?'heavy':'latch'
+      }
       const [seconds,paint]=recipes[name]
       // Rotate through takes without playing the same contact twice in a row.
       const next=name==='horn'?0:((takes[name]??0)+1+Math.floor(random()*2))%3
@@ -324,7 +340,7 @@
     const dc=ctx.createBiquadFilter(),presence=ctx.createBiquadFilter()
     dc.type='highpass';dc.frequency.value=61;dc.Q.value=.66
     presence.type='peaking';presence.frequency.value=1240;presence.Q.value=.62
-    if(presence.gain)presence.gain.value=2.7
+    if(presence.gain)presence.gain.value=1.3
     mix.connect(dc).connect(presence).connect(bus(2.05)).connect(limit)
     if(ctx.createWaveShaper){
       const guard=ctx.createWaveShaper(),curve=new Float32Array(2049)
@@ -367,12 +383,13 @@
       }
       // Stagger the larger noise beds outside the first gesture handler.
       const delay=12+slot++*31
-      if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:delay+165})
+      if(slot===1)start()
+      else if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:delay+165})
       else if(window.requestAnimationFrame)window.setTimeout(start,delay)
       else start()
       return {gain:level.gain,speed:src.playbackRate,pan:pan?.pan}
     }
-    const air=loop(-1,4.32,a=>{
+    const air=loop(-1,1.67,a=>{
       band(a,0,5,241,.98,.91);band(a,0,5,585,2,.34);band(a,0,5,2910,.4,.039)
     },-.41)
     const surf=loop(-1,6.91,a=>{
@@ -507,7 +524,7 @@
     })
     const last={}, pending=new WeakMap()
     const levels={bell:.263,entry:.46,horn:.124,crack:.37,pin:.321,friction:.245,grind:.255,hiss:.218,brass:.421,
-      iron:.419,rail:.43,timber:.409,mass:.535,latch:.51,heavy:.56,release:.393,intake:.325,
+      iron:.419,rail:.43,timber:.409,mass:.535,keeper:.68,seal:.76,latch:.51,heavy:.56,release:.393,intake:.325,
       surge:.324,cushion:.412,mirror:.406,step:.232,wade:.271,snow:.243,glassDeck:.226,dust:.245,
       leaf:.339,skin:.375,gust:.316,cooling:.35}
     const materials=['mass','brass','iron','timber','iron','rail']
@@ -650,7 +667,7 @@
       ramp(rotor.gain,running?.166*spin+.056*pressure:0,.19)
       ramp(rotor.speed,.41+.613*spin*(state.proofRate||1)+.23*pressure,.41)
     }
-    return {ctx,play,update,setVolume:on=>ramp(master.gain,on?.94:0,on?.006:.011)}
+    return {ctx,play,update,setVolume:on=>ramp(master.gain,on?.79:0,on?.156:.016)}
   }
 
   let sound, enabled=false, timer
@@ -669,7 +686,6 @@
   }
   function mute(){
     enabled=false
-    primed=false
     silence()
     return false
   }
@@ -685,7 +701,12 @@
         if(!Audio)return false
         // Mobile Safari otherwise puts Web Audio in the ambient category.
         try{if(window.navigator?.audioSession)window.navigator.audioSession.type='playback'}catch{}
-        try{ctx=new Audio({latencyHint:'interactive'})}catch{ctx=new Audio()}
+        const host=window.storyHost
+        if(host?.audioContext&&host.audioContext.state!=='closed')ctx=host.audioContext
+        else{
+          try{ctx=new Audio({latencyHint:'interactive'})}catch{ctx=new Audio()}
+          if(host)host.audioContext=ctx
+        }
         wake=ctx.resume()
         sound=engine(ctx)
         primed=false
@@ -699,7 +720,6 @@
       sound.setVolume(true)
       if(!primed){
         sound.update(0,latest)
-        sound.play('arrival',-1,.91)
         primed=true
       }
       if(wake){
@@ -725,15 +745,17 @@
   document.addEventListener('visibilitychange',restore)
   window.addEventListener?.('pageshow',restore)
   window.addEventListener?.('focus',restore)
+  // Start only a quiet air loop on entry. Impact sounds require an action.
   window.WorksSound={
     isActive,unlock,mute,
     async toggle(){return isActive()?mute():unlock()},
     era(value){
       if(period===value)return
       period=value
-      if(isActive())sound.play(value==='home'?'horn':'arrival',-1,.74)
+      if(isActive())sound.play(value==='home'?'horn':'arrival',-1,.49)
     },
     play(name,index,strength=1){if(isActive())sound.play(name,index,strength)},
     update(dt,state){latest=state;if(isActive())sound.update(dt,state)}
   }
+  if(window.storyHost?.audioContext&&window.storyHost.sound)unlock()
 })()

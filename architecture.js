@@ -94,9 +94,11 @@
    }
    for(let j=0;j<2;j++){
      const x1=s*(7.28+.24*j)
-     cyl(frame,j?seam:steel,x1,6.12+j*.194,0,.099,16.22,'z')
+     // Terminate both east conduits at the last truss before Transit.
+     const end=s>0?3.06:8.11
+     cyl(frame,j?seam:steel,x1,6.12+j*.194,(end-8.11)/2,.099,end+8.11,'z')
      for(let z of [-7.88,-5.13,-2.47,.28,3,5.7,7.91]){
-       cyl(frame,brass,x1,6.12+j*.194,z,.139,.113,'z')
+       if(z<=end)cyl(frame,brass,x1,6.12+j*.194,z,.139,.113,'z')
      }
    }
  }
@@ -113,7 +115,7 @@
    for(let i=0;i<4;i++){
      const x=s*(2.92+i*1.912)
      box(frame,seam,x,3.49,7.971,1.7,2.1,.167)
-     for(let j=0;j<15;j++)box(frame,paint,x,2.6+j*.128,7.849,1.651,.084,.134).rotation.x=.33
+     if(s<0||!i)for(let j=0;j<15;j++)box(frame,paint,x,2.6+j*.128,7.849,1.651,.084,.134).rotation.x=.33
    }
    box(frame,black,s*3,.017,0,.365,.012,16)
    for(let i=-61;i<=61;i++)box(frame,i%6?iron:brass,s*3,.026,i*.13,.307,.014,.046)

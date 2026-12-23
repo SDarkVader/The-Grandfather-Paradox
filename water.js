@@ -17,24 +17,85 @@ for(let i of [-1,1]){
  for(let j of [-1,1])screw(panel,i*.91,j*.995,.105)
 }
 plaque(panel,'H E A D      •      F L O W',0,.931,.091,1.39)
-const hands=[],bands=[],limits=[]
+const dials=[]
+// One scale per instrument. Each hand, target shoe and engraved tick is
+// indexed from the same zero and span. Clockwise from twelve is positive.
+const sweep=pi*1.26
+const copper=flat(0xea6a17),cold=flat(0x167ca8),needle=flat(0x0b1f2b)
 function gauge(i){
- const g=group(panel,i*.84-.42,.462,.103)
- cyl(g,nickel,0,0,.017,.405,.085,'z');ring(g,steel,0,0,.066,.372,.023)
- let map=tex((c,n)=>{
- let grad=c.createRadialGradient(256,256,0,256,256,255);grad.addColorStop(0,'#f4fff7');grad.addColorStop(.82,'#d1e6de');grad.addColorStop(1,'#839999');c.fillStyle=grad;c.fillRect(0,0,n,n);c.translate(256,256)
- for(let j=0;j<3000;j++){c.fillStyle='#3d261023';c.fillRect(rnd()*512-256,rnd()*512-256,2,2)}
- c.fillStyle='#30231a';c.textAlign='center';c.font='bold 22px Georgia';c.fillText('M E R I D I A N',0,103)
- c.font='18px Georgia';c.fillText(i?'G.P.M.':'LB / IN²',0,133)
- for(let j=0;j<=60;j++){let a=2.25*(j/30-1);c.save();c.rotate(a);c.fillRect(-1.8,-216,j%5?2:5,j%5?12:25);c.restore()
- if(j%10===0){c.font='bold 30px Georgia';c.fillText((j/5),164*sin(a),-164*cos(a)+10)}}
+ const g=group(panel,i*.84-.42,.444,.103),name=i?'Flow':'Head'
+ const min=i?0:-12,max=i?15:12,step=sweep/(max-min)
+ const angleAt=n=>(n-(max+min)/2)*step
+ cyl(g,nickel,0,0,.017,.408,.085,'z')
+ ring(g,steel,0,0,.066,.379,.024)
+ ring(g,brass,0,0,.077,.359,.007)
+ const map=tex((c,n)=>{
+  const grad=c.createRadialGradient(256,256,0,256,256,255)
+  grad.addColorStop(0,'#fffbe6');grad.addColorStop(.86,'#f2f2dc');grad.addColorStop(1,'#9aafaa')
+  c.fillStyle=grad;c.fillRect(0,0,n,n);c.translate(256,256)
+  for(let j=0;j<3000;j++){c.fillStyle='#3d261015';c.fillRect(rnd()*512-256,rnd()*512-256,2,2)}
+  c.textAlign='center';c.textBaseline='middle'
+  if(!i){
+   c.strokeStyle='#ab3927';c.lineWidth=13;c.beginPath()
+   c.arc(0,0,229,angleAt(7.5)-pi/2,angleAt(12)-pi/2);c.stroke()
+  }
+  for(let n=min;n<=max;n++){
+   const a=angleAt(n),major=n%3===0
+   c.fillStyle=!i&&n>=8?'#a53621':'#102932'
+   c.save();c.rotate(a)
+   c.fillRect(major?-5:-3,-218,major?10:6,major?33:20)
+   c.restore()
+   if(major){
+    c.font='bold 39px Georgia,serif'
+    c.fillText(String(n).replace('-','−'),154*sin(a),-154*cos(a)+2)
+   }
+  }
+  c.fillStyle='#476060';c.font='bold 22px Georgia,serif'
+  c.fillText(i?'G P M':'LB / IN²',0,-81)
  })
- mesh(g,new T.CircleGeometry(.357,64),new T.MeshBasicMaterial({map}),0,0,.073)
- let band=ring(g,flat(0xc55716),0,0,.08,.315,.017,'z',.45);bands.push(band)
- const hand=group(g,0,0,.095);hands.push(hand)
- box(hand,black,0,.102,0,.018,.42,.01)
- cyl(hand,brass,0,0,.005,.044,.052,'z')
- let limit=cyl(g,black,0,-.293,.085,.032,.023,'z');limits.push(limit)
+ mesh(g,new T.CircleGeometry(.36,80),new T.MeshBasicMaterial({map}),0,0,.073)
+ const band=ring(g,copper,0,0,.08,.324,.017,'z',1.2*step)
+ const hand=group(g,0,0,.106)
+ hand.name=name+' needle'
+ box(hand,needle,0,.129,0,.018,.39,.01)
+ mesh(hand,new T.ConeGeometry(.021,.087,8),needle,0,.294,0)
+ cyl(hand,needle,0,-.058,0,.023,.012,'z')
+ cyl(hand,brass,0,0,.005,.046,.034,'z')
+ cyl(hand,needle,0,0,.024,.028,.012,'z')
+ box(hand,nickel,0,0,.031,.032,.006,.003)
+ // A curved counter behind the brass aperture. Roll a preprinted strip
+ // through the window instead of painting a new texture on every frame.
+ const rows=max-min+1,strip=document.createElement('canvas')
+ strip.width=256;strip.height=2048
+ const c=strip.getContext('2d'),row=strip.height/rows
+ c.fillStyle='#071b24';c.fillRect(0,0,strip.width,strip.height)
+ c.textAlign='center';c.textBaseline='middle';c.font='bold '+row*.97+'px Georgia,serif'
+ for(let n=min;n<=max;n++){
+  c.fillStyle='#ffefc7'
+  c.save();c.translate(128,(n-min+.54)*row)
+  c.scale(256/(row*1.88),1)
+  c.fillText(String(n).replace('-','−'),0,0,row*1.67)
+  c.restore()
+ }
+ const tape=new T.CanvasTexture(strip);tape.colorSpace=T.SRGBColorSpace
+ tape.repeat.y=.975/rows
+ const arc=new T.PlaneGeometry(.244,.135,1,12),pos=arc.attributes.position
+ for(let k=0;k<pos.count;k++)pos.setZ(k,-(pos.getY(k)**2)/.36)
+ box(g,brass,0,-.17,.086,.285,.171,.021)
+ box(g,needle,0,-.17,.096,.26,.148,.008)
+ mesh(g,arc,new T.MeshBasicMaterial({map:tape}),0,-.17,.115).name=name+' counter'
+ cyl(g,brass,0,-.297,.083,.039,.021,'z')
+ const limit=cyl(g,needle,0,-.297,.1,.028,.018,'z')
+ let reading=null
+ dials.push((value,target,dt)=>{
+  const delta=reading===null?0:value-reading
+  reading=Math.abs(delta)<.012?value:value-delta*Math.exp(-dt*31)
+  tape.offset.y=1-(reading-min+.5)/rows-tape.repeat.y/2
+  hand.rotation.z=-angleAt(reading)
+  band.rotation.z=pi/2-angleAt(target+.6)
+  band.material=S.cast?cold:copper
+  limit.material=value===target?mint:needle
+ })
 }
 gauge(0);gauge(1)
 let was=false,fly=0
@@ -158,11 +219,14 @@ for(let i=0;i<5;i++){
    commit(i,dest)
   }})
 }
-function settle(dt){
- const suspended=stones.findIndex(t=>t.held)
+// Keep S.pans and hydraulic interlocks at the last committed placement
+// while a standard is carried. Only supported weights bear on the springs.
+function supported(side){
+ return S.pans.reduce((sum,s,i)=>sum+(s===side&&!stones[i].held?i+1:0),0)
+}
+function settle(dt,inlet,returning){
  for(let q of tables){
-  const lifted=suspended>=0&&S.pans[suspended]===q.side?suspended+1:0
-  const target=zeroY-stepY*(load(q.side)-lifted)
+  const target=zeroY-stepY*(q.side===1?inlet:returning)
   const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n
   for(let j=0;j<n;j++){
    q.vel+=((target-q.y)*278-q.vel*17)*h
@@ -183,9 +247,9 @@ function settle(dt){
 let latch=group(water,1.9,3.26,1.3)
 cyl(latch,iron,0,0,0,.15,.36)
 let relief=group(latch)
-cyl(relief,brass,0,.23,0,.067,.36)
+cyl(relief,brass,0,.031,0,.067,.758)
 cyl(relief,red,0,.4,0,.174,.11)
-bind(relief,{id:'reset',station:0,kind:'pull',name:'Relief cap',axis:[0,-1,0],get:()=>S.reset,set:n=>{
+bind(relief,{id:'reset',enabled:()=>S.trip,station:0,kind:'pull',name:'Relief cap',axis:[0,-1,0],get:()=>S.reset,set:n=>{
  if(!S.trip)return
  if(head()>2){say('Pressure pushes the cap back.');return}
  S.reset=cl(n,0,.35)
@@ -234,15 +298,17 @@ for(let j=0;j<4;j++){let g=group(lower);g.rotation.z=j*pi/2;box(g,steel,.36,0,0,
 const belts=water.children.filter(o=>o.geometry===cube&&o.scale.y===2.76)
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
-const copper=flat(0xdf7b26),cold=flat(0x127fa5)
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
  {name:'Governor',at:world(1.971,2.115,1.62),az:0,el:.09,d:3.55,span:4.52,width:3.46}],
 note:'The gauges share one circuit. The rack climbs while both needles ride the coloured arcs. The cap reseats under low pressure.',
 status:()=>S.trip?'The relief cap is steaming.':driven()?S.cast?'The belt carries the new load.':'The pressure rack has lifted the keel free.':pumpReady()?'The accumulator is filling.':pressureOK()&&speedOK()?'The fork has room to swing.':'The gauges follow the loads on the pans.',
 tick(dt){
- settle(dt)
+ const inlet=supported(1),returning=supported(2)
+ settle(dt,inlet,returning)
+ dials[0](inlet-returning,S.cast?3:6,dt)
+ dials[1](inlet+returning,S.cast?9:10,dt)
  const before=S.stroke
- S.stroke=pumpReady()?Math.min(1,S.stroke+dt/1.78):Math.max(0,S.stroke-1.5*dt)
+ if(inlet===S.inlet&&returning===S.returning)S.stroke=pumpReady()?Math.min(1,S.stroke+dt/1.78):Math.max(0,S.stroke-1.5*dt)
  if(before<1&&S.stroke>=1){S.keelEarned=true;sfx('latch',0,.91);sfx('heavy',0,.77)}
  if(Math.floor(S.stroke*7)!==Math.floor(before*7))sfx('ratchet',0,.29)
  rider.position.y=.183+S.stroke*1.078
@@ -256,11 +322,6 @@ tick(dt){
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
  lever.rotation.z=throwAngle
  belts.forEach((o,i)=>{o.position.z=1.28+.115*sin(throwAngle);o.rotation.z=(i?1:-1)*.038*(1-S.stroke)*sin(clock*5+i)})
- hands.forEach((o,i)=>{let val=i?flow():head(),tgt=i?(S.cast?9:10):(S.cast?3:6)
- o.rotation.z=(6-cl(val,-.6,12.6))*.375+sin(clock*15)*.009
- bands[i].rotation.z=pi/2+(6-tgt)*.375-.225;bands[i].material=S.cast?cold:copper
- limits[i].material=(i?speedOK():pressureOK())?mint:black
- })
  relief.position.y=S.trip?.35-S.reset:0
  let ok=pressureOK()&&speedOK();if(ok&&!was)sfx('click',0);was=ok
 }})

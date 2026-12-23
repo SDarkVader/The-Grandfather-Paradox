@@ -26,6 +26,12 @@ function logEntry(){
  if(S.coreFit)return 'The engine is aboard. The cradle lies just inside the open door. Its two tongues share a buckle. The brake leaf lets the chamber breathe.'
  if(S.cycle)return 'I brought back the record. The dotted traces on the drum are the last test. A wider swing stores more energy. A long spring spares the pier but can let the signal run late. More copper sheds heat and takes longer to circulate. A heavy rotor smooths the beat but hits the foundations harder.'
  if(S.fabricated)return 'The bearing bed is in place. My father’s engraving on the winding reads “Seat the flats before closing the jacket.” The three pens share a governor.'
+ if(S.locked&&!S.seatEarned)return S.receiverCount&&S.tideFold<.52?'The warm bolt has slid out of the folded screen. Its outer hinge is fixed. The red edge can travel.':'The fork has lifted the stops on the silver mirror. The two tide ports are cut for different colours of light.'
+ if(S.dock&&!S.stuck[0])return 'The hull in the pit has a lifting grip on its back. The shoulders have nowhere to seat until the two catches rise with it.'
+ if(S.boundShoe)return 'The '+(S.boundShoe===1?'port':'starboard')+' catch has bitten into its runner. Pressure from the other side only seats it deeper. I can feel the strain through the red grip.'
+ if(S.dock&&!S.shellFit)return 'The polished edges of the two runners bear on one bridge. Too much load on either side tips it. A row of red shoes marks where the pressure is trapped.'
+ if(S.shellFit&&!S.canopyFit)return 'The overhead arms carry the same weight as the counterpoise on the west side. The canopy springs back without it.'
+ if(S.canopyFit&&!S.seatFit)return 'The pilot’s harness folds flat for loading. The headrest sweeps through the space occupied by the curved glass.'
  if(assemblyOpen())return opening+' The engine I build here will become the test rig for the viaduct. Its bearing bed still carries the original date. The archive of 2140 has the last recording.'
  return opening+' The 1890 test rig stood on the same foundations. I need a carriage to reach the archive in 2140. The waterworks, foundry, ball race and transit instrument supplied parts to the central bay.'
 }

@@ -11,52 +11,383 @@ const rack=group(orr,0,0,1.062),carrier=[],pallet=[],push=[],windows=[]
 const angle=[0,0],velocity=[0,0], opening=[.194,.247]
 const light=(i)=>S.locked||angle[i]>opening[i]
 const fits=()=>light(0)&&light(1)
-box(rack,ink,0,2.088,0,3.653,1.978,.182)
-for(let s of [-1,1]){
- box(rack,porcelain,s*1.781,2.08,.128,.105,1.99,.156)
- box(rack,nickel,0,2.079+s*.94,.128,3.61,.053,.151)
- screw(rack,s*1.78,1.232,.22);screw(rack,s*1.78,2.951,.22)
+// The instrument has four depths. The orbital yoke and bearing columns
+// carry two rocking eccentrics, then the strike slides and the bobs.
+const fixed=group(rack),drive=[],link=[],pump=[],orbits=[]
+const bronze=mat(0xc17a39),azur=mat(0x11666e),rubber=mat(0x07151a)
+const turquoise=flat(0x7ce9ed),honey=flat(0xffb756)
+const cast=mat(0xffffff,80),litFace=flat(0xffffff)
+cast.userData.coating=.19
+cast.vertexColors=litFace.vertexColors=true
+// Keep each real hinge separate but combine its turned parts into a
+// single buffer, including their enamel, brass and nickel face colours.
+function consolidate(parent){
+ parent.updateWorldMatrix(true,true)
+ const inv=parent.matrixWorld.clone().invert()
+ const parts=[]
+ parent.traverse(o=>{
+  if(o.isMesh&&!o.material.map&&!o.material.transparent)parts.push(o)
+ })
+ for(const m of [cast,litFace]){
+  const position=[],normal=[],color=[],uv=[],index=[]
+  for(const o of parts){
+   if(Boolean(o.material.isMeshBasicMaterial)!==(m===litFace))continue
+   const g=o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
+   const a=g.attributes,start=position.length/3
+   for(let j=0;j<a.position.count;j++){
+    position.push(a.position.getX(j),a.position.getY(j),a.position.getZ(j))
+    normal.push(a.normal.getX(j),a.normal.getY(j),a.normal.getZ(j))
+    uv.push(a.uv.getX(j),a.uv.getY(j))
+    const c=o.material.color
+    color.push(c.r,c.g,c.b)
+   }
+   for(let j=0;j<(g.index?.count??a.position.count);j++)index.push(start+(g.index?g.index.getX(j):j))
+   o.removeFromParent()
+  }
+  if(!index.length)continue
+  const geo=new T.BufferGeometry()
+  for(let [key,data,n] of [['position',position,3],['normal',normal,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(data,n))
+  geo.setIndex(index);mesh(parent,geo,m,0,0,0)
+ }
 }
-// The embossed crescents trace the bobs' paths. Only the first mass has a grip.
+function rim(p,m,x,y,z,r,t,n=40){
+ return mesh(p,new T.TorusGeometry(r,t,7,n),m,x,y,z)
+}
+function arc(p,m,x,y,z,r,w,d,start,span){
+ // A radial section with curved faces and solid ends.
+ const s=new T.Shape()
+ s.absarc(0,0,r+w*.5,start,start+span,false)
+ s.absarc(0,0,r-w*.5,start+span,start,true);s.closePath()
+ mesh(p,new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:28}),m,x,y,z-d*.5)
+}
+function pipe(p,m,path,r){
+ mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(path.map(v=>V(...v))),20,r,8),m,0,0,0)
+}
+function flange(p,x,y,z,r){
+ cyl(p,rubber,x,y,z,r,.072,'z')
+ cyl(p,bronze,x,y,z+.036,r*.86,.042,'z')
+ cyl(p,nickel,x,y,z+.064,r*.61,.049,'z')
+ cyl(p,ink,x,y,z+.092,r*.41,.012,'z')
+ nut(p,x,y,z+.106,r*.23,nickel)
+}
+const frameY=4.94,frameZ=.39
+for(const s of [-1,1]){
+ const x=1.802*s
+ cyl(fixed,azur,x,2.057,-.322,.116,1.96)
+ for(const y of [1.206,1.322,2.896,3.024]){
+  cyl(fixed,bronze,x,y,-.322,.146,.051)
+  cyl(fixed,nickel,x,y+.039,-.322,.129,.018)
+ }
+ box(fixed,ink,x,2.08,-.147,.093,1.887,.172)
+ box(fixed,turquoise,x,2.063,-.058,.016,1.354,.008)
+ // Outboard trunnions leave the centre open. Their split shafts turn
+ // independently, even when the two pendulums exchange momentum.
+ const rail=[[x,2.846,-.32],[x,3.195,-.32],[s*1.80,3.628,-.264],[s*1.752,4.174,.082],[s*1.754,frameY-.25,frameZ],[s*1.754,frameY,frameZ]]
+ pipe(fixed,porcelain,rail,.091)
+ pipe(fixed,bronze,rail.map(([u,y,z])=>[u+s*.052,y,z+.073]),.022)
+ cyl(fixed,azur,s*1.761,frameY,frameZ,.162,.213,'x')
+ for(const x of [1.655,1.85])cyl(fixed,bronze,s*x,frameY,frameZ,.171,.032,'x')
+ cyl(fixed,ink,s*.665,2.612,-.596,.151,1.381,'z')
+ cyl(fixed,azur,s*.665,2.009,-.865,.106,1.702)
+ for(let y of [1.202,2.052,2.453,2.831])cyl(fixed,bronze,s*.665,y,-.865,.144,.045)
+}
+for(const y of [1.169,2.99]){
+ cyl(fixed,ink,0,y,-.32,.081,3.57,'x')
+ cyl(fixed,nickel,0,y-.043,-.241,.026,3.56,'x')
+ for(let s of [-1,1])cyl(fixed,bronze,1.64*s,y,-.32,.097,.065,'x')
+}
+// A deep, quarter-barrel roof joins the back wall to the underside of
+// the gallery. Its clear radius exceeds the entire swept armillary.
+const vault=group(fixed,0,frameY,frameZ)
+const enamelSky=tex((c,n)=>{
+ const g=c.createLinearGradient(0,0,0,n)
+ for(const [t,v] of [[0,'#0a1c29'],[.39,'#102d40'],[.63,'#112c3b'],[1,'#0c222c']])g.addColorStop(t,v)
+ c.fillStyle=g;c.fillRect(0,0,n,n)
+ let seed=377
+ const u=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<560;i++){
+   const x=u()*n,y=u()*n,r=.43+u()**9*1.66
+   c.fillStyle=i%4?'#a4bac4':'#dfca95';c.globalAlpha=.16+.57*u()
+   c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+   if(r>1.94){c.fillRect(x-.5,y-6,1,12);c.fillRect(x-5,y-.5,10,1)}
+ }
+},768)
+const roofline=[[-2.08,-1.792]]
+for(let j=0;j<=36;j++){
+ const a=j*pi/72
+ roofline.push([1.792*sin(a),-1.792*cos(a)])
+}
+roofline.push([1.792,1.19])
+const panel=new T.PlaneGeometry(4.63,1,1,roofline.length-1)
+const p=panel.attributes.position
+for(let i=0;i<p.count;i++){
+ const [y,z]=roofline[i>>1]
+ p.setXYZ(i,p.getX(i),y,z)
+ panel.attributes.uv.setY(i,Math.min(.999,(2.08+y+1.792+z)/6.854))
+}
+panel.computeVertexNormals()
+mesh(vault,panel,new T.MeshBasicMaterial({map:enamelSky,side:T.DoubleSide}),0,0,0)
+for(let s of [-1,1]){
+ const trim=roofline.map(([y,z])=>[s*2.29,y,z])
+ pipe(vault,azur,trim,.049)
+ pipe(vault,bronze,trim.map(([x,y,z])=>[x-s*.055,y,z]),.016)
+}
+cyl(vault,azur,0,1.792,1.19,.048,4.624,'x')
+// The light is captive between the poles of the innermost globe.
+const head=group(rack,0,frameY,frameZ),bridles=[]
+head.name='Transit · open suspension'
+ball(head,lit,0,0,0,.137)
+glow(head,0,0,.081,1.126,0xffa536)
+// Hand-coloured globes. Sample the pigment in spherical coordinates so
+// the cloud strata and marbling meet continuously at the longitude seam.
+function globe(i){
+ const palette=[
+  [[67,17,31],[163,40,22],[241,91,33],[255,166,78],[255,226,180]],
+  [[5,27,101],[0,103,180],[9,195,207],[124,243,204],[240,255,248]],
+  [[33,34,76],[42,68,143],[83,149,191],[157,221,224],[246,255,255]],
+  [[71,41,68],[163,75,40],[229,154,90],[251,215,156],[255,244,223]]
+ ][i]
+ const map=tex((c,n)=>{
+  const image=c.createImageData(n,n)
+  for(let v=0;v<n;v++){
+   const t=pi*(v+.5)/n,y=cos(t),s=sin(t)
+   for(let u=0;u<n;u++){
+    const a=tau*u/n,x=s*cos(a),z=s*sin(a)
+    const flow=sin(6*x+3*z+sin(9*y))+sin(9*z-6*y+2*sin(3*x))+sin(7*x+5*y-5*z)
+    const swirl=sin(12*y+4*x+2*flow)+sin(17*z+9*x+flow)
+    const fine=sin(45*x+20*z+4*swirl)+sin(83*y+11*z+7*flow)
+    const lat=y+.018*flow+.012*swirl
+    let f=.52+.156*flow+.117*swirl+.044*fine
+    if(i===1)f+=.43*Math.max(0,sin(14*y+2*flow+swirl))**4
+    if(i===3)f=.61+.196*sin(24*lat)+.13*sin(44*lat+2)+.097*sin(98*lat)+.034*fine
+    const k=4*cl(f,0,.999),j=Math.floor(k),p=4*(v*n+u)
+    for(let h=0;h<3;h++)image.data[p+h]=palette[j][h]*(1-k+j)+palette[j+1][h]*(k-j)
+    image.data[p+3]=255
+   }
+  }
+  c.putImageData(image,0,0)
+ },256)
+ const enamel=new T.MeshPhongMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.42,specular:0xddddcc,shininess:32})
+ enamel.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float edge = pow(1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);
+   float lightSide = max(dot(normal,normalize(vec3(-.54,.68,.54))),0.0);
+   outgoingLight = outgoingLight*.42 + diffuseColor.rgb*(.13+.99*lightSide)
+    + vec3(.34,.52,.66)*edge + vec3(.95,.89,.81)*pow(max(dot(normal,normalize(vec3(-.33,.42,.86))),0.0),75.0);
+   #include <opaque_fragment>
+  `)
+ }
+ return enamel
+}
+// Each open ring is its own rigid body. Axes intersect at the lamp.
+// The outer two run on coaxial shafts. A pair of cross journals carries
+// the inner two, so a change of inclination also moves the light source.
+const radius=[.427,.779,1.137,1.511],bodies=[]
+for(let i=3;i>=0;i--){
+ const g=orbits[i]=group(i>1?head:orbits[i+1]),r=radius[i]
+ const size=[.111,.141,.14,.168][i],a=[-.84,2.39,-2.42,-.67][i]
+ g.name=['Ember','Ocean','Ice','Crown'][i]+' carrier'
+ const gap=Math.asin((size*.955)/r)
+ // Curved fork cut around the planet. End caps clamp its two polar pins.
+ const travel=group(g);travel.rotation.z=a
+ const metal=i%2?gold:nickel
+ arc(travel,i%2?bronze:steel,0,0,0,r,.039,.042,gap,tau-2*gap)
+ for(const s of [-1,1]){
+  arc(travel,metal,0,0,.021*s,r,.024,.008,gap,tau-2*gap)
+  cyl(travel,nickel,r*cos(gap),s*(size+.01),0,.034,.067)
+  cyl(travel,bronze,r*cos(gap),s*(size+.039),0,.044,.019)
+  if(i>0)arc(travel,metal,0,0,0,r+.031,.013,.041,pi+s*.42-.217,.434)
+ }
+ // The counterpoise and graticule turn with the ring. The lamp, lenses
+ // and all four globes stay in the same coordinate system as their pivots.
+ arc(travel,azur,0,0,0,r,.076,.083,pi-.214,.428)
+ for(let s of [-1,1]){
+  arc(travel,metal,0,0,0,r,.084,.091,pi+s*.173-.017,.034)
+  cyl(travel,metal,-r,0,s*.051,.039,.031,'z')
+ }
+ if(i>1)for(let j=0;j<72;j++){
+   const t=j*tau/72
+   if(Math.abs(t-pi)<.22||Math.min(t,tau-t)<gap+.04)continue
+   box(travel,j%6?ink:cream,r*cos(t),r*sin(t),.026,j%6?.019:.036,j%6?.008:.018,.004).rotation.z=t
+ }
+ const b=bodies[i]=group(g,r*cos(a),r*sin(a),0)
+ b.rotation.z=a
+ mesh(b,new T.SphereGeometry(size,40,24),globe(i),0,0,0)
+ if(i===3){
+  for(const [inner,outer,tint] of [[.187,.196,0xf6bd7d],[.199,.232,0xffe6bc],[.236,.247,0xe39852],[.256,.263,0xffcd88]]){
+   mesh(b,new T.RingGeometry(inner,outer,72),new T.MeshBasicMaterial({color:tint,side:T.DoubleSide,transparent:true,opacity:.87,depthWrite:false}),0,0,0).rotation.x=pi/2
+  }
+ }
+ for(const s of [-1,1]){
+   // Only the outer pair uses the common axle. Ice carries Ocean at Y
+   // and Ocean carries Ember at X. Neither inner journal is world-fixed.
+   const axis=i===1?'y':'x',end=i===3?1.936:radius[i+1]
+   const polar=(m,u,w,h)=>cyl(g,m,axis==='x'?s*u:0,axis==='y'?s*u:0,0,w,h,axis)
+   polar(nickel,(r+end)*.5,.025,end-r)
+   polar(azur,r,.061,.131)
+   for(let d of [-.059,.059])polar(metal,r+d,.065,.019)
+   if(i<3)polar(bronze,end-.052,.047,.052)
+   if(i===0){
+     cyl(g,nickel,0,s*.275,0,.014,.343)
+     cyl(g,bronze,0,s*.154,0,.044,.056)
+   }
+ }
+ // Do not batch child gimbals into a parent. Each stays independently articulated.
+ consolidate(g)
+}
+// Enamel plate fixed to the front sill, below the full throw.
+const enamel=tex((c,n)=>{
+ c.fillStyle='#09222a';c.fillRect(0,0,n,n)
+ c.scale(1,6);c.fillStyle='#b4d8d7';c.fillRect(14,10,62,66)
+ c.font='bold 38px sans-serif';c.fillStyle='#09222a';c.fillText('04',23,57)
+ c.fillStyle='#f7efd3';c.font='bold 41px serif';c.fillText('T R A N S I T',116,57)
+ c.fillStyle='#d38a49';c.fillRect(448,19,4,48);c.fillRect(462,19,4,48)
+})
+box(fixed,bronze,.085,1.202,.19,1.224,.224,.071)
+mesh(fixed,new T.PlaneGeometry(1.18,.196),new T.MeshBasicMaterial({map:enamel}),.085,1.202,.229)
+for(let s of [-1,1])cyl(fixed,nickel,.542*s,1.202,-.033,.039,.438,'z')
+// Each exposed eccentric shares the exact angular travel of its forearm.
+// A connecting rod of fixed length translates it into damper travel.
+const crank=.405,rodLength=.873,guide=1.383
+const homeY=pivotY-Math.sqrt(rodLength**2-(guide-.665-crank)**2)
+const throwRadius=.516
+// The sliding crossheads connect the same crank pins to the upper
+// trunnions. Their slots take up the change in depth as the arms rock.
+function suspension(s,shaft){
+ const x=s*1.959,h=frameY-homeY
+ box(shaft,steel,s*.288,.019,0,.626,.077,.062)
+ cyl(shaft,nickel,s*.576,h/2,0,.032,h)
+ for(const y of [.043,h-.104,h-.192])cyl(shaft,bronze,s*.576,y,0,.061,.057)
+ for(let y of [2.305,3.692]){
+   box(fixed,steel,s*1.867,y,-.313,.172,.078,.13)
+   cyl(fixed,azur,x,y,-.313,.078,.177)
+   for(let u of [-1,1])cyl(fixed,bronze,x,y+u*.084,-.313,.085,.021)
+ }
+ for(let j of [-1,1]){
+   box(shaft,nickel,s*.576,h+j*.066,.247,.079,.034,.56)
+   box(shaft,bronze,s*.576,h,.247+j*.262,.079,.154,.037)
+ }
+ const lever=group(head,s*1.907,0,0)
+ box(lever,azur,0,0,-throwRadius/2,.071,.113,throwRadius)
+ box(lever,nickel,.037*s,0,-throwRadius/2,.012,.041,.381)
+ cyl(lever,bronze,0,0,0,.122,.069,'x')
+ cyl(lever,nickel,0,0,-throwRadius,.046,.216,'x')
+ cyl(lever,bronze,s*.112,0,-throwRadius,.064,.025,'x')
+ consolidate(lever)
+ bridles.push(lever)
+}
+for(let i=0;i<2;i++){
+ const s=i?1:-1,x=ax[i],rotor=group(rack,x,pivotY,-.449)
+ drive.push(rotor)
+ rim(rotor,azur,0,0,0,crank,.054)
+ rim(rotor,bronze,0,0,.045,crank,.017)
+ arc(rotor,porcelain,0,0,0,.306,.141,.048,i?pi*.65:-pi*.35,pi*.7)
+ for(let j=0;j<6;j++){
+  const a=j*pi/3
+  box(rotor,bronze,.249*cos(a),.249*sin(a),0,.31,.048,.059).rotation.z=a
+  cyl(rotor,nickel,crank*cos(a),crank*sin(a),.05,.025,.033,'z')
+ }
+ cyl(rotor,bronze,s*crank,0,.093,.05,.196,'z')
+ consolidate(rotor)
+ const beam=group(rack,0,0,-.27)
+ link.push(beam)
+ box(beam,nickel,0,-rodLength/2,0,.088,rodLength,.046)
+ box(beam,ink,0,-rodLength/2,.027,.039,rodLength-.178,.016)
+ for(const y of [0,-rodLength])flange(beam,0,y,.016,.083)
+ consolidate(beam)
+ const shaft=group(rack,s*guide,0,-.313)
+ pump.push(shaft)
+ cyl(shaft,nickel,0,-.416,0,.041,.832)
+ cyl(shaft,bronze,0,-.152,0,.064,.047)
+ suspension(s,shaft)
+ consolidate(shaft)
+ for(const [h,rad,d,m] of [[1.171,.151,.115,ink],[1.322,.119,.251,azur],[1.408,.13,.061,bronze],[1.463,.102,.049,nickel]]){
+  cyl(fixed,m,s*guide,h,-.313,rad,d)
+ }
+}
+// The divided arcs belong to the unequal pendulums. Pale metal denotes
+// the sector where that pendulum clears its own shutter.
 for(let i=0;i<2;i++){
  const lengthI=length[i],x=ax[i],sign=i?-1:1
- for(let k=-13;k<=13;k++){
-   let a=k*.064
-   box(rack,k>0&&a>opening[i]?nickel:steel,x+lengthI*sin(a),pivotY-lengthI*cos(a),.105,.022,k%4?.046:.105,.02).rotation.z=a
+ const pathRadius=lengthI+(i?.232:.123)
+ const lead=i?.222:.84,start=-pi/2-lead
+ arc(fixed,ink,x,pivotY,-.02,pathRadius,.131,.048,start,.84+lead)
+ arc(fixed,bronze,x,pivotY,.011,pathRadius+.06,.013,.019,start,.84+lead)
+ arc(fixed,turquoise,x,pivotY,.012,pathRadius-.059,.011,.016,opening[i]-pi/2,.84-opening[i])
+ for(let k=i?-4:-16;k<=16;k++){
+   const a=k*.05
+   box(fixed,a>opening[i]?litPass:k%4?nickel:honey,x+pathRadius*sin(a),pivotY-pathRadius*cos(a),.014,.013,k%4?.041:.086,.022).rotation.z=a
+ }
+ for(const s of [-1,1]){
+  const a=i&&s<0?.18:.784
+  const x0=x+s*pathRadius*sin(a),y0=pivotY-pathRadius*cos(a)
+  cyl(fixed,nickel,x0,y0,-.286,.021,.535,'z')
  }
  const g=group(rack,x,pivotY,.262)
  carrier.push(g)
- box(g,nickel,0,-lengthI*.51,0,.079,lengthI,.055)
- box(g,porcelain,0,-lengthI*.45,.032,.023,lengthI*.77,.023)
+ for(let side of [-1,1]){
+  box(g,nickel,.034*side,-lengthI*.51,0,.032,lengthI,.049)
+  box(g,bronze,.031*side,-lengthI*.51,.027,.009,lengthI,.011)
+ }
+ box(g,azur,0,-lengthI*.45,0,.043,lengthI*.77,.023)
  box(g,steel,0,.122,0,.044,.312,.049)
- cyl(g,black,0,0,0,.104,.187,'z');cyl(g,brass,0,0,.11,.064,.053,'z')
+ cyl(g,ink,0,0,-.091,.082,.292,'z')
+ flange(g,0,0,.046,.129)
+ rim(g,turquoise,0,0,.089,.113,.009)
+ box(g,honey,0,-.093,.135,.016,.055,.014)
  const shoe=group(rack,x,2.838,.248);pallet.push(shoe)
- box(rack,black,x,2.838,.161,.212,.274,.071)
- windows.push(box(rack,litPass,x,2.838,.209,.148,.222,.028))
+ box(fixed,black,x,2.838,.161,.251,.278,.071)
+ windows.push(box(rack,litPass,x,2.838,.209,.151,.222,.028))
  box(shoe,steel,0,0,0,.169,.255,.042)
  for(let j=-1;j<=1;j++)box(shoe,ink,j*.042,0,.026,.014,.194,.008)
- for(let y of [2.709,2.973])box(rack,nickel,x,y,.213,.678,.031,.069)
- // Only the contact between the two steel faces can energise the follower.
+ for(let y of [2.723,2.973])cyl(fixed,nickel,x,y,.213,.019,.678,'x')
+ for(let s of [-1,1])box(fixed,bronze,x+s*.302,2.845,.182,.037,.288,.083)
+ consolidate(shoe)
+ // The roller pin drives a vertical slot, so the two contact faces meet
+ // on a horizontal axis even though the pendulums travel in arcs.
  const striker=group(rack,x,pivotY-r,.123);push.push(striker)
- box(striker,i?steel:nickel,.255*sign,0,0,.557,.065,.047)
- box(striker,brass,.532*sign,0,0,.035,.154,.113)
- box(striker,green,0,.092,0,.102,.302,.071)
- box(striker,black,0,.092,.038,.046,.267,.013)
- cyl(g,brass,0,-r,-.063,.054,.071,'z')
+ box(striker,nickel,.254*sign,0,0,.557,.081,.044)
+ box(striker,ink,.254*sign,0,.024,.486,.027,.009)
+ box(striker,bronze,.507*sign,0,0,.046,.159,.13)
+ box(striker,nickel,.539*sign,0,0,.021,.158,.132)
+ for(let j of [-1,1]){
+  box(striker,azur,.052*j,.108,0,.038,.357,.064)
+  box(striker,bronze,0,.108+j*.169,0,.121,.034,.066)
+ }
+ cyl(g,nickel,0,-r,-.102,.03,.144,'z')
+ consolidate(striker)
  const weight=group(g,0,-lengthI,.035)
  if(i){
-   mesh(weight,new T.OctahedronGeometry(.191),nickel,0,0,0,1,1.16,.78)
-   box(weight,steel,0,0,0,.295,.117,.173)
+   cyl(weight,ink,0,0,0,.163,.097,'z')
+   rim(weight,nickel,0,0,.045,.16,.021)
+   rim(weight,turquoise,0,0,.069,.124,.008)
+   mesh(weight,new T.OctahedronGeometry(.116),nickel,0,0,.107,1,1.23,.68)
  }else{
    // Lift the crossbar up the curve. End of grip restores gravity.
-   box(weight,red,0,.017,0,.341,.282,.16)
-   box(weight,coral,0,.057,.094,.287,.145,.062)
-   for(let side of [-1,1])box(weight,nickel,.148*side,-.092,.129,.042,.145,.151)
-   cyl(weight,coral,0,-.147,.198,.054,.364,'x')
+   cyl(weight,red,0,.015,0,.181,.16,'z')
+   cyl(weight,coral,0,.015,.084,.16,.055,'z')
+   rim(weight,bronze,0,.015,.114,.15,.015)
+   rim(weight,honey,0,.015,.115,.112,.009)
+   nut(weight,0,.015,.121,.056,nickel)
+   for(let side of [-1,1]){
+    box(weight,bronze,.148*side,-.094,.129,.042,.151,.151)
+    cyl(weight,nickel,.162*side,-.147,.198,.067,.048,'x')
+   }
+   cyl(weight,coral,0,-.147,.198,.054,.286,'x')
+   for(let j=-3;j<=3;j++)cyl(weight,red,.032*j,-.147,.198,.058,.013,'x')
  }
+ consolidate(g)
 }
+for(const side of [-1,1]){
+ cyl(fixed,bronze,side*.953,2.97,-.036,.051,.561,'z')
+ cyl(fixed,ink,side*.953,2.971,.209,.086,.118)
+ cyl(fixed,bronze,side*.953,3.381,.256,.061,.048)
+ cyl(fixed,bronze,side*.953,2.732,.256,.061,.048)
+}
+consolidate(fixed)
 const fork=group(rack,0,3.245,.276)
-box(fork,steel,0,0,0,1.969,.119,.118)
+box(fork,ink,0,0,0,1.969,.119,.118)
+for(const s of [-1,1])cyl(fork,nickel,0,s*.056,.04,.019,1.944,'x')
 for(let s of [-1,1]){
  cyl(rack,brass,s*.953,3.037,.256,.031,.676)
  cyl(fork,ink,s*.953,0,0,.067,.176)
@@ -64,8 +395,16 @@ for(let s of [-1,1]){
  screw(fork,s*.665,0,.077)
 }
 const trip=group(fork,0,0,.106)
-box(trip,coral,0,0,0,.623,.207,.128)
-for(let i of [-1,1])box(trip,cream,i*.054,0,.069,.148,.036,.023).rotation.z=i*.68
+const gripPaint=mat(0xca3f1d,24)
+gripPaint.userData.coating=.061
+gripPaint.specular.setHex(0x371307)
+cyl(trip,gripPaint,0,0,0,.127,.579,'x')
+for(let i of [-1,1])box(trip,cream,i*.054,0,.127,.148,.036,.023).rotation.z=i*.68
+for(let i of [-1,1]){
+ cyl(trip,bronze,.286*i,0,0,.135,.051,'x')
+ cyl(trip,ink,.333*i,0,0,.092,.052,'x')
+ for(let j=0;j<3;j++)cyl(trip,red,(.171+j*.032)*i,0,0,.133,.013,'x')
+}
 let held=false,drawX=0,drawY=0,fall=0,bounced=false,recoil=0
 const bobHit=()=>[...world(ax[0]+length[0]*sin(angle[0]),pivotY-length[0]*cos(angle[0]),1.46),.219]
 bind(carrier[0],{id:'bob',station:1,name:'Driving bob',kind:'plane',views:[0,1],
@@ -91,6 +430,12 @@ S.fork=S.locked?.372:0
 // A fixed integration step keeps the hammer collision independent of frame rate.
 let carry=0,pass=false
 function step(dt){
+ // Once through both shutters the fork arrests the shafts as well as
+ // the light. The seat release lets the clock train run on again.
+ if(S.locked&&!S.seatEarned){
+   angle[0]=S.sun;angle[1]=S.luna;velocity.fill(0)
+   return
+ }
  for(let i=0;i<2;i++){
    if(i===0&&held)continue
    let q=angle[i],v=velocity[i],damp=S.locked?3.6:i&&held?8:.278
@@ -115,7 +460,7 @@ function step(dt){
    fall+=dt*(bounced?-7.7:9.81);S.fork+=fall*dt
    if(!bounced&&S.fork>=.107){
      if(fits()&&!held){
-       S.locked=S.seatEarned=true
+       S.locked=true;S.skyPhase=rev
        S.sun=angle[0];S.luna=angle[1]
        S.fork=.372;fall=0;save()
        sfx('latch',1);sfx('chime',1,.89)
@@ -132,6 +477,16 @@ function beat(dt){
  recoil=Math.max(0,recoil-dt)
  for(let i=0;i<2;i++){
    carrier[i].rotation.z=angle[i]
+   const side=i?1:-1
+   drive[i].rotation.z=angle[i]
+   const x=ax[i]+side*crank*cos(angle[i]),y=pivotY+side*crank*sin(angle[i])
+   const dx=side*guide-x,dy=Math.sqrt(rodLength**2-dx**2)
+   link[i].position.set(x,y,-.27)
+   link[i].rotation.z=Math.atan2(dx,dy)
+   pump[i].position.y=y-dy
+   const rock=Math.asin(cl((y-dy-homeY)/throwRadius,-1,1))
+   bridles[i].rotation.x=rock
+   orbits[3-i].rotation.x=(i?2.865:.317)+rock
    const gap=cl(sin(angle[i])/sin(opening[i]),0,1)
    pallet[i].position.x=ax[i]-.184*(S.locked?1:gap)
    push[i].position.x=ax[i]+r*sin(angle[i])
@@ -141,62 +496,206 @@ function beat(dt){
  fork.rotation.z=recoil*.059*sin(clock*49)
  trip.children[1].material=trip.children[2].material=fits()?litPass:cream
 }
-const cabinet=group(orr,0,.55,.92)
-box(cabinet,black,0,0,0,1.82,.76,.21)
-// A miniature race in the cabinet physically demonstrates the transfer timing.
-const score=group(cabinet,0,.004,.145), demo=[]
-const paths=group(score)
-for(let i=0;i<3;i++){
- let y=.216-.216*i
- let h=group(paths,0,y,0)
- demo.push(h)
- box(h,nickel,0,0,0,1.26,.028,.048)
- box(h,porcelain,0,-.026,0,1.27,.023,.052)
- cyl(h,brass,0,0,.024,.043,.054,'z')
- let x=(i===1?-1:1)*.674
- box(paths,brass,x,y-.081,0,.032,.155,.042)
+// Transit has one optical bench. The pendulum fork physically draws back
+// two stops. The silvered face remains mounted on its trunnions throughout.
+init({skyPhase:0,tideX:0,tideY:0,receiverCount:0})
+const mount=group(orr,0,.593,1.08)
+const mirrorAt=V(0,.645,2.022), faceZ=1.224
+const yoke=group(orr,...mirrorAt.toArray()),mirror=group(yoke)
+const receivers=[],clamps=[],zAxis=V(0,0,1),beamColor=[0xffac53,0x59f5ff]
+const lensOpen=()=>S.locked&&!S.seatEarned
+box(mount,rubber,0,0,-.114,3.52,.905,.257)
+for(const s of [-1,1]){
+ box(mount,bronze,0,.434*s,.032,3.56,.04,.07)
+ box(mount,azur,0,.39*s,.041,3.52,.032,.068)
+ box(mount,nickel,s*1.74,0,.01,.048,.88,.112)
+ for(const h of [-.345,.345])nut(mount,1.655*s,h,.071,.039,nickel)
+ box(mount,steel,s*.486,-.351,.521,.121,.11,1.009)
+ box(mount,ink,s*.486,-.154,.943,.113,.431,.137)
+ cyl(mount,nickel,s*.466,.052,.943,.085,.213,'x')
+ cyl(mount,bronze,s*.541,.052,.943,.094,.031,'x')
+ const pin=group(orr,s*.396,.641,2.025)
+ box(pin,bronze,0,0,0,.163,.059,.076)
+ box(pin,coral,-s*.055,0,.043,.041,.063,.019)
+ clamps.push(pin)
+ const j=s===1?0:1
+ const target=group(orr,s*1.092,j?.426:.792,faceZ)
+ const field=flat(beamColor[j]),illum=flat(0x101619)
+ cyl(target,azur,0,0,-.065,.225,.116,'z')
+ rim(target,bronze,0,0,-.009,.213,.016)
+ cyl(target,rubber,0,0,0,.184,.021,'z')
+ rim(target,field,0,0,.021,.147,.012)
+ for(let n=0;n<8;n++){
+   const t=n*pi/4
+   box(target,n%2?nickel:field,.184*cos(t),.184*sin(t),.029,.031,.012,.016).rotation.z=t
+ }
+ cyl(target,illum,0,0,.018,.109,.024,'z')
+ rim(target,field,0,0,.039,.065,.007)
+ const bolt=group(orr,s*1.092,j?.426:.792,faceZ+.043)
+ box(bolt,nickel,s*.347,0,0,.414,.046,.039)
+ box(bolt,bronze,s*.296,0,.029,.051,.103,.036)
+ receivers[j]={target,bolt,field,illum}
 }
-const bead=ball(score,lit,0,0,.059,.044)
-const guideStop=box(score,ruby,-.213,.084,.039,.04,.163,.06)
-for(let i of [-1,1]){box(cabinet,nickel,.81*i,0,.134,.028,.67,.052);cyl(cabinet,brass,.81*i,.31,.173,.036,.042,'z')}
-let cycle=0
-function demoTick(dt){
- if(!S.locked)return
- cycle=(cycle+dt)%8.52
- const t=cycle
- const a=cl((t-3.95)/.52,0,1)
- demo[0].rotation.z=-.094+.188*a
- demo[1].rotation.z=.094
- demo[2].rotation.z=-.094*a
- guideStop.position.y=.077+.136*cl((t-4.52)/.28,0,1)
- let i=t<2.52?0:t<5.71?1:2
- let x=i===0?-.588+1.192*(t/2.52)**1.72:i===1?.602-.751*cl((t-2.52)/1.35,0,1)-.464*cl((t-4.72)/.99,0,1)**1.62:-.605+1.202*cl((t-5.71)/2.54,0,1)**1.77
- bead.position.set(x,demo[i].position.y+Math.tan(demo[i].rotation.z)*x+.057,.059)
+for(let j=0;j<14;j++){
+ const x=(j+.5)*.111
+ for(const s of [-1,1])box(mount,steel,s*x,.007,.031,.052,.012,.018)
 }
-let doors=[]
-for(let i of [-1,1]){let o=group(cabinet);doors.push(o)
- box(o,porcelain,0,0,.295,.905,.77,.081);box(o,brass,0,0,.342,.665,.049,.021).rotation.z=i*.154
- for(let x of [-1,1])for(let y of [-1,1])screw(o,x*.361,y*.281,.352,.033)}
-let speed=0,louvre=S.locked?1:0,rev=0
+consolidate(mount)
+rim(yoke,bronze,0,0,0,.352,.027)
+for(let n=0;n<24;n++){
+ const t=n*pi/12
+ box(yoke,n%3?nickel:honey,.356*cos(t),.356*sin(t),.032,.021,.008,.006).rotation.z=t
+}
+consolidate(yoke)
+const quicksilver=mat(0x87a6b8,114)
+quicksilver.userData.coating=.75
+cyl(mirror,quicksilver,0,0,0,.304,.049,'z')
+rim(mirror,nickel,0,0,0,.302,.028)
+rim(mirror,azur,0,0,.024,.269,.014)
+for(let s of [-1,1]){
+ cyl(mirror,nickel,0,s*.31,0,.039,.079)
+ cyl(mirror,coral,0,s*.341,0,.046,.057)
+}
+const optic=flat(0x3f5860)
+rim(mirror,optic,0,0,.026,.244,.008)
+cyl(mirror,rubber,0,0,.032,.098,.03,'z')
+cyl(mirror,optic,0,0,.057,.074,.033,'z')
+rim(mirror,bronze,0,0,.045,.099,.01)
+// Four rigid facets share a fixed outer hinge. The first tide bolt
+// crosses the free edge. The leaves can stack only after it withdraws.
+init({tideFold:S.seatEarned?.52:0})
+const fan=group(orr,-1.415,.428,1.343),pleats=[]
+const span=.158,full=.52
+for(let j=0;j<4;j++){
+ const leaf=group(fan)
+ pleats.push(leaf)
+ box(leaf,j%2?azur:ink,span*.5,0,0,span-.004,.472,.019)
+ cyl(leaf,nickel,0,0,0,.013,.478)
+ for(const s of [-1,1]){
+   box(leaf,bronze,span/2,s*.214,.016,.155,.012,.013)
+   const a=j%2?.14:.043,b=j%2?.043:.14
+   rod(leaf,nickel,[0,s*a,.016],[span,s*b,.016],.006)
+ }
+ consolidate(leaf)
+}
+const edge=group(fan),stopPin=group(fan,.653,.17,.071)
+box(edge,nickel,0,0,.016,.064,.481,.065)
+cyl(edge,coral,0,0,.079,.043,.289)
+for(let s of [-1,1])cyl(edge,bronze,0,s*.163,.079,.049,.046)
+box(stopPin,bronze,0,0,0,.225,.061,.073)
+box(stopPin,ink,.008,0,.039,.12,.021,.012)
+const lip=()=>world(-1.415+.606-S.tideFold,.428,1.455)
+bind(edge,{id:'fan',station:1,name:'Folding light baffle',kind:'pull',axis:[-1,0,0],
+ enabled:()=>lensOpen()&&S.receiverCount===1&&S.tideFold<full,
+ hit:lip,origin:lip,get:()=>S.tideFold,set:v=>{S.tideFold=cl(v,0,full)},
+ end:()=>{
+   if(S.tideFold>.472){S.tideFold=full;sfx('keeper',1,.73)}
+   else if(S.tideFold<.1)S.tideFold=0
+ }})
+function foldBaffle(){
+ const dx=(.606-S.tideFold)/4,angle=Math.acos(dx/span)
+ const reach=Math.sqrt(span*span-dx*dx)
+ for(const [j,leaf] of pleats.entries()){
+   leaf.position.set(j*dx,0,j%2?reach:0)
+   leaf.rotation.y=j%2?angle:-angle
+ }
+ edge.position.x=4*dx
+ stopPin.position.x=S.receiverCount||S.seatEarned?.829:.653
+}
+const rays=group(orr),shaftLight=new T.MeshBasicMaterial({color:0xffd995,transparent:true,opacity:.84,depthWrite:false})
+const haloMat=shaftLight.clone();haloMat.opacity=.127
+const lightPipes=[.009,.034].map((r,i)=>[0,1].map(()=>cyl(rays,i?haloMat:shaftLight,0,0,0,r,1)))
+const spot=group(rays)
+ball(spot,lit,0,0,0,.048)
+rim(spot,optic,0,0,0,.084,.009)
+glow(spot,0,0,.019,.51,0xfff2bb)
+let startX=0,startY=0,withdraw=S.locked?1:0,clash=0
+// The orbital drive is arrested by the fork. A ray from the selected
+// planet reaches the steering mirror, then the rim of a fixed tide port.
+const originPin=()=>world(mirrorAt.x,mirrorAt.y,mirrorAt.z+.049)
+function beam(){
+ const i=S.receiverCount===1?1:0
+ // Trace through the actual nested journal transforms, including the
+ // world-space reversal of the south wall and the position of its base.
+ const source=orr.worldToLocal(bodies[i].getWorldPosition(V(0,0,0)))
+ const incident=source.clone().sub(mirrorAt).normalize()
+ const exit=V(S.tideX,S.tideY,faceZ-mirrorAt.z).normalize()
+ const n=incident.clone().add(exit).normalize()
+ const reflected=incident.negate().reflect(n)
+ const contact=mirrorAt.clone().addScaledVector(reflected,(faceZ-mirrorAt.z)/reflected.z)
+ return {source,n,contact}
+}
+function beamTo(which,p,q){
+ const d=q.clone().sub(p),len=d.length()
+ d.normalize()
+ for(const pair of lightPipes){
+   const tube=pair[which]
+   tube.position.copy(p).lerp(q,.5)
+   tube.scale.y=len
+   tube.quaternion.setFromUnitVectors(V(0,1,0),d)
+ }
+}
+bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,0,1],origin:originPin,hit:originPin,
+ get:()=>S.tideX,enabled:()=>lensOpen()&&withdraw>.98&&(!S.receiverCount||S.tideFold===full),
+ start:()=>{startX=S.tideX;startY=S.tideY},
+ move:v=>{
+   S.tideX=cl(startX+1.8*v.x,-1.58,1.58)
+   S.tideY=cl(startY+1.8*v.y,-.424,.352)
+ },
+ end:()=>{
+   if(Math.hypot(S.tideX-startX,S.tideY-startY)<.001)return
+   const {contact}=beam()
+   const j=receivers.findIndex(r=>contact.distanceTo(r.target.position)<.15)
+   if(j===S.receiverCount&&(j===0||S.tideFold===full)){
+     S.receiverCount++
+     sfx('keeper',1)
+     if(S.receiverCount===2){
+       S.seatEarned=S.scout=true;sfx('heavy',1,.82)
+     }
+   }else if(j!==-1){
+     // A return hit on the first shutter unloads its latch.
+     S.receiverCount=0;S.tideFold=0;clash=.44;sfx('strike',1,.6)
+   }
+ }})
+function optics(dt){
+ foldBaffle()
+ withdraw=cl(withdraw+dt*(S.locked?2.8:-2.8),0,1)
+ clash=Math.max(0,clash-dt)
+ for(const pin of clamps)pin.position.x=Math.sign(pin.position.x)*(.396+.164*withdraw)
+ const live=lensOpen(),active=S.receiverCount===1?1:0
+ rays.visible=live&&withdraw>.86&&(!S.receiverCount||S.tideFold===full)
+ for(const [j,r] of receivers.entries()){
+   const latched=S.seatEarned||S.receiverCount>j
+   r.illum.color.setHex(latched?0x8af2d3:0x14222c)
+   r.bolt.position.x=Math.sign(r.target.position.x)*(1.092+(latched?.235:0))
+   r.field.color.setHex(clash?0xf84118:latched?0x8af2d3:beamColor[j])
+ }
+ optic.color.setHex(live?beamColor[active]:S.seatEarned?0x72fbe1:0x6d8994)
+ if(!rays.visible){
+   mirror.rotation.set(-.116,0,0);return
+ }
+ const {n,source,contact}=beam()
+ mirror.quaternion.setFromUnitVectors(zAxis,n.negate())
+ shaftLight.color.copy(optic.color);haloMat.color.copy(optic.color)
+ spot.position.copy(contact);spot.position.z+=.061
+ beamTo(0,source,mirrorAt);beamTo(1,mirrorAt,spot.position)
+}
+let rev=S.skyPhase
 let gate=group(forge,.37,2.48,1.185)
 cyl(gate,black,0,0,0,.65,.08,'z')
 for(let i=-2;i<=2;i++)box(gate,steel,0,i*.186,.05,.89,.046,.056)
 ring(gate,brass,0,0,.05,.606,.033)
 let plume=[]
 for(let j=0;j<38;j++)plume.push(ball(forge,j%2?fire:lit,0,0,0,.011+rnd()*.014))
-let flag=group(orr,0,4.98,2.24)
-cyl(flag,black,0,0,0,.137,1.76,'x')
-let teeth=[];for(let i=-4;i<=4;i++){let x=i*.175;teeth.push(cyl(flag,brass,x,0,0,.159,.045,'x'))}
-station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Beat',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
-note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. Below, the little model replays a complete crossing.',
-status:()=>S.locked?'The model replays three crossings. The seat is free.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
+station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Tide mirror',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
+note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour.',
+status:()=>S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
- speed+=((S.locked?1:.14)-speed)*(1-Math.exp(-dt*4));rev+=speed*dt
- louvre=Math.min(1,louvre+(S.locked?dt:0));doors.forEach((o,i)=>o.position.x=(i?1:-1)*(.46+louvre*.88))
- beat(dt);demoTick(dt)
- gears.forEach((g,i)=>g.rotation.z=i===1?-.25-rev*1.7:rev*.85)
- orbits.forEach((g,i)=>g.rotation.set(i*.64+.31,.32*i+rev/(1+i),angle[i%2]+(i%2?S.sun:S.luna)+i*pi*.394+rev*(i%2?1:-1)/(i+1)))
- flag.rotation.x=rev
+ beat(dt)
+ if(!S.locked||S.seatEarned)rev+=dt*(S.seatEarned?.55:.19)
+ orbits[1].rotation.y=1.29-rev*.64
+ orbits[0].rotation.x=1.01+rev*1.68
+ optics(dt)
  gate.position.y+=((hot()?3.81:2.48)-gate.position.y)*(1-Math.exp(-dt*3))
  flames.intensity=hot()?31+4*sin(clock*21):6+sin(clock*9)
  plume.forEach((o,i)=>{o.visible=hot();let p=(clock*(.53+.022*i)+.213*i)%1;o.position.set(.32+sin(i*3)*(.35+.27*p),2.33+1.15*p,1.28+sin(i)*p*.26);o.scale.setScalar((1-p)*.026)})

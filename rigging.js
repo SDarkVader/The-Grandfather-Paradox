@@ -96,7 +96,10 @@
   // A pair of retractable hand lines drive opposed pawls. Pay out one
   // stroke on either side, then the unloaded line returns under spring force.
   const low=3.74, high=1.38, radius=1.015, min=1.99, max=.75
-  const tackle=group(hoist), lines=[], stroke=1.16, rest=2.32, pitch=.058
+  // The pendant arm slews from alongside the rail only under load.
+  const elbow=group(hoist,1.057,0,.083)
+  let swung=Number(free())
+  const tackle=group(elbow,-1.057,0,-.083), lines=[], stroke=1.16, rest=2.32, pitch=.058
   box(tackle,titanium,1.248,5.55,1.48,1.278,.169,.184)
   for(let t of [-1,1]){
     rod(tackle,titanium,[.797,5.52,.74+t*.12],[1.248+t*.48,5.55,1.48],.071)
@@ -140,7 +143,7 @@
     bind([hand,strand],{station:3,id:sign===1?'hoistLine':'brakeLine',
       name:sign===1?'Haul line':'Lowering brake',kind:'pull',axis:[0,-1,0],
       hit:()=>[x()+dx,rest-line.pull,2.48,.134],
-      enabled:()=>!S.dock,get:()=>line.pull,start:()=>{line.held=true},
+      enabled:()=>free()&&swung===1,get:()=>line.pull,start:()=>{line.held=true},
       set:v=>{
         if(!free())return reject()
         const next=cl(v,0,stroke)
@@ -158,7 +161,7 @@
       },end:()=>{line.held=false;if(line.pull>.03)sfx('latch',3,.45)}})
   }
   bind([handle,car],{station:3,id:'traverse',name:'Travelling beam',kind:'pull',axis:[1,0,0],
-    enabled:()=>!S.dock,get:x,set:v=>{
+    enabled:()=>free(),get:x,set:v=>{
       if(!free())return reject()
       let n=cl(v,0,5)
       for(let [at,blocked] of [[low,S.cable<min],[high,S.cable>max]])if(blocked){
@@ -168,7 +171,7 @@
       stepSound(n,x(),.32,'gear',3)
       motion(x()-n);S.travel=n*2
     },end:()=>sfx('latch',3)})
-  bind(bar,{station:3,id:'clevis',name:'Sling pin',kind:'pull',axis:[1,0,0],enabled:()=>!S.dock,get:()=>S.clevis,
+  bind(bar,{station:3,id:'clevis',name:'Sling pin',kind:'pull',axis:[1,0,0],enabled:()=>free(),get:()=>S.clevis,
     set:v=>{
       if(S.dock)return
       if(x()>.055||S.cable>.032){jam();say('The pin binds under load.');return}
@@ -185,174 +188,11 @@
   for(let [h,r,d,m] of [[.12,.91,.23,black],[.23,.96,.064,nickel],[.38,.91,.23,carbon],[.53,.91,.076,titanium]])
     cyl(keel,m,0,h,0,r,d)
   const roof=group(gantry),chair=group(couch,0,.682,-.411)
-  const hide=mat(0x24445b,16), binding=mat(0x121926,14)
-  const grain=tex((c,n)=>{
-    c.fillStyle='#ddbb9b';c.fillRect(0,0,n,n)
-    for(let i=0;i<31000;i++){
-      c.fillStyle=i%2?'#f4d69f66':'#5c391957'
-      c.fillRect(n*rnd(),n*rnd(),.4+2*rnd(),.5+2*rnd())
-    }
-  },256)
-  for(let m of [hide,binding]){m.map=grain;m.bumpMap=grain;m.bumpScale=.016}
   function tube(p,m,points,r,n=16){
     const path=new T.CatmullRomCurve3(points.map(a=>V(...a)))
     return mesh(p,new T.TubeGeometry(path,n,r,8,false),m,0,0,0)
   }
-  function panel(p,m,samples,at) {
-    let vertices=[],uv=[],idx=[]
-    for(let i=0;i<=samples;i++){
-      for(let a of [0,1]){vertices.push(...at(i/samples,a));uv.push(i/samples,a)}
-      const k=2*i
-      if(i<samples)idx.push(k,k+2,k+1,k+2,k+3,k+1)
-    }
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-    g.setIndex(idx);g.computeVertexNormals()
-    return mesh(p,g,m,0,0,0)
-  }
-  function pad(p,x,y,z,w,h,d){let b=ball(p,hide,x,y,z,1);b.scale.set(w,h,d)}
-  for(let i=0;i<6;i++)pad(couch,0,.646,-.348+.134*i,.428,.081,.101)
-  box(chair,binding,0,.516,0,.774,1.008,.112)
-  for(let i=0;i<8;i++){
-    pad(chair,0,.092+.118*i,.069,.416,.086,.091)
-    for(let s of [-1,1])ball(chair,titanium,s*.318,.091+.118*i,.125,.013)
-  }
-  pad(chair,0,.963,.136,.273,.153,.067)
-  for(let s of [-1,1]){
-    tube(chair,titanium,[[s*.4,0,0],[s*.42,.55,0],[s*.376,1.018,0],[s*.282,1.066,0],[0,1.066,0]],.047)
-    cyl(chair,nickel,.418*s,0,0,.106,.152,'x')
-    cyl(chair,carbon,.506*s,0,0,.067,.062,'x')
-    for(let side of [-1,1])box(chair,titanium,s*.21+side*.053,.43,.204,.009,.715,.008).rotation.z=-s*.137
-    box(chair,binding,s*.21,.43,.181,.102,.757,.045).rotation.z=-s*.137
-    for(let h of [.261,.706]){
-      let buckle=group(chair,s*(.21+(h-.43)*.138),h,.218)
-      buckle.rotation.z=-s*.137
-      for(let sign of [-1,1]){
-        box(buckle,nickel,sign*.055,0,0,.016,.111,.019)
-        box(buckle,titanium,0,sign*.055,.001,.124,.017,.018)
-      }
-      box(buckle,nickel,0,.029,.008,.016,.062,.019)
-    }
-    for(let k=0;k<6;k++)cyl(chair,black,s*(.205+.009*k),.391+k*.041,.213,.009,.01,'z')
-    box(couch,carbon,s*.473,.748,.005,.08,.353,.488)
-    pad(couch,s*.469,.942,0,.099,.058,.287)
-    for(let h of [.742,.815])box(couch,titanium,s*.473,h,.25,.092,.016,.016)
-    // Driver's map lamps and instrument column.
-    let ledge=group(couch,s*.59,.795,-.243);ledge.rotation.y=-s*.43
-    cyl(ledge,titanium,0,0,0,.095,.096,'z')
-    cyl(ledge,cream,0,0,.051,.076,.021,'z')
-    box(ledge,black,0,.012,.065,.009,.083,.012).rotation.z=-s*.51
-    cyl(ledge,lit,0,.162,.009,.039,.117)
-    cyl(ledge,titanium,0,.234,.009,.056,.024)
-    glow(ledge,0,.156,.062,.46)
-  }
-  cyl(chair,coral,0,1.084,0,.057,.59,'x')
-
-  const skin=enamel.clone(),lining=carbon.clone(),formed=titanium.clone()
-  skin.side=lining.side=formed.side=T.DoubleSide
-  // Four curved deep-drawn leaves hang on separate tracks. Tabs stagger at the
-  // entrance so the gantry can always withdraw a dropped or fouled leaf.
-  const cheeks=[],grips=[],faults=[]
-  const leafStep=.552
-  const riseFor=j=>.24+leafStep*(3-j)
-  function looseFrom(j){
-    for(let k=j;k<4;k++){S.stuck[k]=false;S.height[k]=0}
-    S.shellFit=false
-  }
-  for(let j=0;j<4;j++){
-    const shell=group(deck),r=[.942,.988,.957,.886][j]
-    cheeks.push(shell)
-    const theta=t=>.807+t*(tau-1.614), pt=(t,h,dr=0)=>[(r+dr)*sin(theta(t)),h,(r+dr)*cos(theta(t))]
-    // Shaped lip and saddle arc. Radius swells at the shoulder, tapers toward the foot.
-    const rLo=[.971,.968,.906,.813][j],rHi=[.908,.971,.968,.906][j]
-    const profile=f=>rLo+(rHi-rLo)*f+.016*sin(f*pi)
-    for(let k=0;k<5;k++)panel(shell,skin,64,(t,b)=>pt(t,(k+b)*.111,profile((k+b)/5)-r))
-    panel(shell,lining,48,(t,b)=>pt(t,b*.555,profile(b)-r-.021))
-    const bead=(m,h,R,radius)=>{
-      const edge=ring(shell,m,0,h,0,R,radius,'y',tau-1.614)
-      edge.rotation.order='YXZ';edge.rotation.y=-.807-pi/2
-      return edge
-    }
-    bead(nickel,.547,rHi,.023)
-    bead(carbon,.031,rLo,.026)
-    bead(nickel,.067,rLo+.003,.006)
-    faults.push(bead(danger,.001,rLo,.022))
-    for(let i=0;i<=6;i++){
-      const q=group(shell,...pt(i/6,.294,.008))
-      q.rotation.y=theta(i/6)
-      box(q,titanium,0,0,0,.068,.531,.026).rotation.x=Math.atan((rHi-rLo)/.55)
-      for(let s of [-1,1])cyl(q,carbon,0,s*.179,.012+s*(rHi-rLo)*.325,.017,.023,'z')
-    }
-    for(let s of [-1,1]){
-      const jamb=group(shell,s*.661,.275,.658)
-      box(jamb,carbon,0,0,0,.12,.57,.096)
-      cyl(jamb,nickel,-s*.051,0,.043,.016,.545)
-      box(jamb,sky,0,0,.053,.017,.446,.016)
-      // A formed return carries the load from the door pillar into each skin.
-      const side=s===1?0:1, along=u=>side+s*u
-      const point=(t,f,depth)=>pt(along(t),.555*f,profile(f)-r+depth)
-      for(const f of [.19,.73]){
-        panel(shell,formed,12,(u,b)=>point(.146*u,f+.08*b,.017))
-        panel(shell,lining,12,(u,b)=>point(.146*u,f,.018*b))
-      }
-      // Recessed heat exchangers in the two middle sections. Their frames,
-      // throats and individual angled vanes follow the changing hull radius.
-      if(j===1||j===2){
-        const span=(u,f,d)=>point(.032+.092*u,f,d)
-        panel(shell,lining,16,(u,b)=>span(u,.284+b*.427,.012))
-        for(let k=0;k<6;k++){
-          const f=.309+k*.067
-          panel(shell,skin,12,(u,b)=>span(.051+u*.898,f+b*.035,.034-b*.021))
-        }
-      }else{
-        const access=group(shell,...point(.077,.491,.013))
-        access.rotation.order='YXZ';access.rotation.y=theta(along(.077))
-        access.rotation.x=Math.atan((rHi-rLo)/.555)
-        box(access,carbon,0,0,0,.278,.184,.017)
-        box(access,titanium,0,0,.012,.266,.172,.02)
-        for(let t of [-1,1])cyl(access,carbon,t*.103,0,.026,.014,.009,'z')
-        box(access,carbon,0,0,.023,.127,.033,.009)
-        box(access,nickel,0,.011,.028,.115,.011,.008)
-      }
-    }
-    // Tally cuts indicate lap order without a number overlay.
-    let dx=[1.727,.793,1.421,1.109][j], dz=.793
-    batch(shell,true);pool(shell)
-    let g=group(shell,dx,.252,dz);grips.push(g)
-    rod(g,titanium,[.697-dx,.08-j*.05,.59-dz],[0,.04,-.133],.026)
-    box(g,carbon,0,0,0,.231,.324,.141)
-    box(g,coral,0,0,.073,.19,.265,.046)
-    for(let i=0;i<=j;i++)box(g,opal,0,(i-j*.5)*.051,.101,.114,.021,.014)
-    batch(g,true)
-    bind(shell,{station:3,id:'fin'+(j+1),name:'Overlapping plate',kind:'pull',axis:[0,1,0],
-      enabled:()=>S.dock&&!S.canopyFit,views:[3],
-      hit:()=>[dx,.888+S.height[j],1+dz+.105,.111],
-      get:()=>S.height[j],set:v=>{
-        const n=cl(v,0,riseFor(j)+.12)
-        if(Math.abs(n-S.height[j])<.002)return
-        if(S.stuck[j]&&n<S.height[j]-.01)looseFrom(j)
-        S.height[j]=n
-      },end:()=>{
-        const seat=riseFor(j),right=S.stuck.slice(0,j).every(Boolean)
-        if(S.height[j]<seat-.066){looseFrom(j);sfx('click',3);return}
-        S.height[j]=seat+(right?0:.127)
-        S.stuck[j]=right
-        S.shellFit=S.stuck.every(Boolean)
-        sfx(right?'latch':'grind',3)
-      }})
-  }
-  const jamb=cheeks[0]
-  for(let s of [-1,1]){
-    tube(jamb,nickel,[[s*.624,.075,.701],[s*.573,.381,.761],[s*.381,.476,.833],[0,.501,.883]],.038)
-    const lamp=group(jamb,s*.529,.19,-.262)
-    cyl(lamp,carbon,0,0,0,.063,.263)
-    cyl(lamp,sky,0,0,.025,.066,.189)
-    glow(lamp,0,0,.041,.285,0x99eeed)
-  }
-  // The curved door has three nesting panes. Each hinge lies on a common vertical pintle.
-  // Condensation on the returning carriage. Salt outlines two palms on the
-  // same curved sheet as the pilot's view, visible even at a grazing angle.
+  window.buildPilotSeat(couch,chair)
   const traces=solar=>tex((ctx,n)=>{
     const haze=ctx.createRadialGradient(254,255,35,252,255,254)
     haze.addColorStop(0,'#c2eef54f');haze.addColorStop(1,'#ecf9fc00')
@@ -398,84 +238,8 @@
   })
   const salt=traces(false),scorch=traces(true)
   const prints=new T.MeshBasicMaterial({map:salt,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.91})
-  let tracePane
-  const visor=group(gantry,.714,1.59,.767), panes=[]
-  for(let j=0;j<3;j++){
-    const pane=group(visor,-.714,0,-.767),r=.671-j*.017
-    panes.push(pane)
-    const front=x=>.763+.152*(1-(x/.63)**2)+j*.019
-    const edge=x=>j===2?.278*Math.sqrt(Math.max(0,1-(x/r)**4)):0
-    const foot=x=>j===0?.134*(1-Math.sqrt(Math.max(0,1-(x/r)**4))):0
-    const top=x=>(j===2?.46:.704)+edge(x)
-    const shell=(u,h)=>{let x=(2*u-1)*r;return [x,h?top(x):foot(x),front(x)]}
-    panel(pane,darkGlass,48,shell)
-    if(j===1){tracePane=panel(pane,prints,48,(u,h)=>{let [x,y,z]=shell(u,h);return [x,y,z+.006]});tracePane.renderOrder=3}
-    for(let side of [0,1]){
-      const edgePoints=Array.from({length:33},(_,k)=>shell(k/32,side))
-      tube(pane,side===1&&j===2?nickel:titanium,edgePoints,side===1&&j===2?.049:.026,40)
-    }
-    if(j===0||j===2){
-      const outline=(u,v)=>{
-        let [x,y,z]=shell(u,j===2?1:0)
-        return [x,y+v*(j===2?-.093:.191),z+.006]
-      }
-      panel(pane,skin,48,outline)
-      tube(pane,nickel,Array.from({length:33},(_,k)=>outline(k/32,1)),.015,32)
-      for(let k of [1,13]){let [x,y,z]=outline(k/14,.52);cyl(pane,carbon,x,y,z+.012,.017,.009,'z')}
-    }
-    for(let s of [-1,1]){
-      let h=top(r)-foot(r),x=r*s
-      box(pane,skin,x,foot(r)+h/2,front(x),.098,h+.03,.081)
-      cyl(pane,nickel,x-s*.041,foot(r)+h/2,front(x)+.036,.014,h+.03)
-      box(pane,carbon,x+s*.032,foot(r)+h/2,front(x)+.042,.017,h,.013)
-    }
-    for(let s of [-1,1]){
-      let h=.296+s*.092
-      cyl(pane,titanium,.714,h,.767,.058,.084)
-      box(pane,titanium,.642,h,.764,.169,.061,.079)
-    }
-    cyl(pane,carbon,.714,.296,.767,.049,.089)
-    for(let h of [.145,.446])cyl(pane,nickel,.714,h,.767,.071,.039)
-    if(j===1){
-      for(let h of [.085,.609]){
-        cyl(pane,nickel,-.61,h,.865,.051,.23,'z')
-        ball(pane,titanium,-.61,h,.98,.066)
-      }
-      cyl(pane,coral,-.61,.348,.98,.051,.537)
-      for(let h of [.179,.524])cyl(pane,nickel,-.61,h,.98,.057,.026)
-    }
-    batch(pane,true)
-  }
-  mesh(roof,new T.SphereGeometry(.94,40,15,0,tau,0,pi/2),darkGlass,0,0,0,1,.73,1)
-  for(let i=0;i<12;i++){
-    let p=group(roof);p.rotation.y=i*pi/6
-    const section=(a,x)=>[.948*cos(x)*sin(a),.697*sin(x),.948*cos(x)*cos(a)]
-    if(i>1&&i<11)panel(p,skin,16,(u,h)=>section(u*pi/6,h?.386:0))
-    if(i%2){
-      const spar=Array.from({length:17},(_,k)=>section(0,k*.083))
-      tube(p,carbon,spar,.042,18)
-      tube(p,titanium,spar.map(([x,y,z])=>[x,y*1.029,z*1.023]),.031,18)
-    }
-  }
-  for(let a of [.01,.38,1.285])ring(roof,titanium,0,.702*sin(a),0,.95*cos(a),.03,'y')
-  ring(roof,nickel,0,.039,0,.954,.012,'y')
-  cyl(roof,carbon,0,.654,0,.274,.123)
-  cyl(roof,titanium,0,.726,0,.239,.038)
-  cyl(roof,nickel,0,.75,0,.149,.068)
-  batch(roof,true)
-  const yoke=group(roof)
-  for(let s of [-1,1])rod(yoke,titanium,[s*.293,.272,.824],[s*.293,.272,1.02],.046)
-  cyl(yoke,coral,0,.272,1.02,.062,.609,'x')
-  for(let h of [-.273,-.183,.183,.273])cyl(yoke,nickel,h,.272,1.02,.069,.02,'x')
-  // Independent nickel cassettes ride in from their own delivery beds.
-  const ghost=group(pod)
-  const thread=new T.MeshBasicMaterial({color:0x84f7ee,transparent:true,opacity:.24,depthWrite:false})
-  for(let r of [.94,.973])ring(ghost,thread,0,3.11,0,r,.007,'y')
-  for(let i=0;i<8;i++){
-    const g=group(ghost);g.rotation.y=i*pi/4
-    rod(g,thread,[0,.87,.955],[0,3.1,.955],.005)
-    tube(g,thread,[[0,3.1,.955],[0,3.47,.809],[0,3.74,.411],[0,3.8,0]],.006)
-  }
+  const mould=window.pressureCarriage({pod,deck,keel,roof,gantry,prints})
+  const yoke=mould.yoke
   const keelRails=group(pod)
   for(let s of [-1,1]){
     box(keelRails,carbon,-1.98,.266,s*.437,4.6,.119,.121)
@@ -494,7 +258,7 @@
   const seatTrack=group(pod)
   // The rear seat lip rises clear of its rails when the hinge is pulled.
   for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
-  cyl(couch,coral,0,.661,.485,.05,.7,'x')
+  cyl(couch,coral,0,.661,.485,.037,.7,'x')
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
@@ -506,7 +270,7 @@
       S.chair=cl(v,0,1.06)
     },end:()=>{if(S.chair>.974){S.chair=1.06;sfx('latch',4)} S.seatFit=S.chair===1.06}})
   // Counterweight rides a sprung rail. Hanging the mass also takes up hoist slack.
-  const weightRail=group(pod,-1.62,0,-.48),mass=group(weightRail)
+  const weightRail=group(pod,-3.94,0,-.48),mass=group(weightRail)
   for(let i of [-1,1]){
     cyl(weightRail,titanium,i*.225,1.82,0,.032,3.08)
     box(weightRail,carbon,0,1.8+i*1.49,0,.584,.137,.195)
@@ -522,29 +286,23 @@
   const sheave=wheel(weightRail,.158,3.29,.004,.139,5,nickel)
   cyl(weightRail,carbon,.296,3.832,0,.016,1.094)
   const idler=wheel(weightRail,.434,4.381,.004,.139,5,nickel)
-  cyl(weightRail,carbon,.853,4.52,0,.016,.856,'x')
+  cyl(weightRail,carbon,2.013,4.52,0,.016,3.176,'x')
   cyl(weightRail,titanium,.437,4.984,-.056,.035,1.33)
-  const sling=cyl(weightRail,carbon,1.272,4.39,0,.016,.32)
+  const sling=cyl(weightRail,carbon,3.592,4.39,0,.016,.32)
   bind(mass,{station:4,id:'counter',kind:'pull',axis:[0,1,0],name:'Counterweight',get:()=>S.mass,
-    hit:()=>[-1.62,1+S.mass,.765,.134],enabled:()=>S.weight&&!S.weightHung,
+    hit:()=>[-3.94,1+S.mass,.765,.134],enabled:()=>S.weight&&!S.weightHung,
     set:v=>{S.mass=cl(v,0,1.6)},end:()=>{if(S.mass>1.46){S.mass=1.6;S.weightHung=true;sfx('latch',4)}}})
   // A release rail sits above the bed; the perimeter gasket compresses against the last skin.
-  const ropesTop=[]
-  for(let s of [-1,1])ropesTop.push(cyl(pod,carbon,s*.55,4.4,0,.018,1))
   bind(roof,{station:4,id:'canopy',kind:'pull',name:'Canopy yoke',axis:[0,-1,0],
     enabled:()=>S.weight&&!S.canopyFit,get:()=>S.roofDrop,
-    hit:()=>[0,4.462-S.roofDrop,2.02,.15],
+    origin:()=>yoke.getWorldPosition(V()).toArray(),hit:()=>yoke.getWorldPosition(V()).toArray(),
     set:v=>{
       const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('heavy',4)}else S.roofDrop=0}})
-  bind(visor,{station:4,id:'hatch',kind:'turn',axis:[0,-1,0],name:'Hinged glass',origin:[.714,1.92,1.767],
-    enabled:()=>S.canopyFit&&!S.coreFit,get:()=>-S.visor,
-    hit:()=>[.714-1.324*cos(S.visor)+.213*sin(S.visor),1.968,1.767+1.324*sin(S.visor)+.213*cos(S.visor),.14],
-    set:v=>{S.visor=cl(-v,S.seatFit?0:.41,1.72)},end:()=>{if(S.visor<.128){S.visor=0;sfx('latch',4)}}})
+    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4)}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
-  const axle=group(pod,-1.44,1.14,1.19),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
   const ringGold=mat(0xb99563,55)
   const halo=ring(rotor,ringGold,0,0,0,.563,.081)
   for(let h of [-.061,.061])ring(rotor,nickel,0,0,h,.565,.023)
@@ -564,19 +322,19 @@
     box(arm,nickel,0,0,.161,.019,.154,.011)
     bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
       enabled:()=>S.ringFit&&!S.coreFit,get:()=>S[key],
-      hit:()=>[-1.44+s*(1.056-S[key]),1.14,2.35,.104],
+      hit:()=>[-1.44+s*(1.056-S[key]),1.14,3.298,.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.048){S[key]=target;sfx('click',4)}}})
   }
   let speed=0,runLength=0,inHand=false,clink=0
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
   const seized=()=>S.padL>.274||S.padR>.364
-  const railStock=group(pod,-2.57,.447,1.19)
+  const railStock=group(pod,-2.57,.447,2.138)
   box(railStock,carbon,0,0,0,2.868,.082,.203)
   cyl(railStock,nickel,0,.042,0,.027,2.886,'x')
   bind(skid,{id:'ringRail',station:4,kind:'pull',axis:[1,0,0],name:'Cast rim',
     enabled:()=>S.cast&&!S.ringFit,get:()=>S.rail,
-    hit:()=>[-3.31+S.rail,1.712,2.27,.13],
+    hit:()=>[-3.31+S.rail,1.712,3.218,.13],
     set:v=>{S.rail=cl(v,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
@@ -585,7 +343,7 @@
     S.spin=next
     if(Math.abs(runLength)>=tau&&error()<.05&&!S.ringTrue){S.ringTrue=true;sfx('chime',4)}
   }
-  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,2.24],name:'Drive rim',
+  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,3.188],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
@@ -593,7 +351,7 @@
       const diff=v-S.spin
       speed=cl(diff*20,-9,9); turn(diff)
     },end:()=>{inHand=false}})
-  const lightIn=light(0,1.86,1,0x96eaff,0,4)
+  const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
   const dial=tex((c,n)=>{
     c.translate(n/2,n/2);c.lineCap='round'
@@ -641,17 +399,17 @@
     box(cart,titanium,0,s*.115,1.003,1.78,.017,.03)
     box(cart,carbon,s*.936,0,0,.062,.34,2.03)
   }
-  ring(cornice,carbon,0,-.014,0,.955,.027,'y')
+
   for(let a of [.31,.46])ring(hull,nickel,0,a,0,.926,.015,'y')
   for(let p of [trim,cornice,cart,hull,chair,drum])batch(p,true)
   for(let p of [fly,rotor])batch(p)
-  for(let p of [...panes,roof,chair,trim,hull])pool(p)
+  for(let p of [roof,chair,trim,hull])pool(p)
   // The lifting frame and all test gear stay with the works. The four skins
   // move from the crane datum into the vehicle's local coordinates on transit.
   const fixedRig=group(pod)
-  for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry].includes(o))fixedRig.add(o)
+  for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry,...mould.shells].includes(o))fixedRig.add(o)
   const vehicle=group(pod), carrier=group(vehicle,5,0,0), feet=group(vehicle)
-  vehicle.add(keel,couch,gantry)
+  vehicle.add(keel,couch,gantry,...mould.shells)
   mesh(feet,new T.CylinderGeometry(.858,.586,.217,12),carbon,0,.23,0)
   for(let i=0;i<4;i++){
     const leg=group(feet)
@@ -681,8 +439,8 @@
            {name:'Sling',at:()=>[x(),y()+.75,1.48],az:.1,el:.21,d:3.55,span:3.85},
            {name:'Tackle',at:()=>[x()+.79,2.29,2.13],az:.05,el:.057,d:4.03,span:4.03,width:3.88},
            {name:'Laps',at:[.58,1.82,1],az:0,el:.09,d:4.75,span:4.3,width:4.3}],
-    note:'A high dent on the west pipe. A low one on the east. The uppermost edge of each plate carries the witness marks of the next.',
-    status:()=>S.shellFit?'Four seams close.':S.dock?'One leaf can hold the next off its bed.':'The hoist bears against two separate anchors.',
+    note:'The carriage clears the two stops at different heights. Both shoulders ride the same bridge. If one runs too far ahead, the bridge cants.',
+    status:()=>S.shellFit?'Four seams close.':S.dock?'The shoes share one floating bridge.':'The hoist bears against two separate anchors.',
     tick(dt){
       retreat=S.dock?Math.min(1,retreat+dt*.63):0
       movement=Math.max(0,movement-dt*3)
@@ -695,7 +453,9 @@
         a.position.y=-2.26*park;b.position.y=2.29*park
         a.visible=b.visible=park<1
       }
-      tackle.position.x=rail()-5
+      swung=moveTo(swung,free(),dt*1.6)
+      elbow.position.x=rail()-5+1.057
+      elbow.rotation.y=(1-ease(swung))*pi*.5
       for(let line of lines){
         if(!line.held)line.pull=Math.max(0,line.pull-3.72*dt)
         const h=rest-line.pull+.684*park
@@ -719,11 +479,6 @@
         fall.position.set(rail()-5+s*.72,(5.22+bottom)/2,t*.147)
         fall.scale.y=5.22-bottom
       }
-      cheeks.forEach((o,j)=>{
-        o.position.y=.305+S.height[j]
-        faults[j].visible=S.dock&&!S.stuck[j]&&S.height[j]>=riseFor(j)
-        grips[j].visible=!S.canopyFit&&(!S.shellFit||focus===3&&sub===3)
-      })
     }
   })
   station(4,{
@@ -733,7 +488,7 @@
            {name:'Rotor',at:[-2.29,1.14,2.14],az:.03,el:.173,d:3.38,span:3.01,width:4.25},
            {name:'Hinge',at:()=>S.canopyFit?[.191,1.98,1.48]:[0,3.33,1.042],az:-.18,el:.301,d:4.03,span:4.47}],
     note:'A loose journal chatters once per revolution. A tight one won’t turn at all. On the test stand my father used the thin line of light between the bearing shoes.',
-    status:()=>S.canopyFit?'The hinge carries the glass.':'A bed with six different couplings.',
+    status:()=>S.canopyFit?'The pressure glass follows the shoulder.':'A bed with six different couplings.',
     tick(dt){
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
       keel.visible=!!S.keelEarned;keelRails.visible=S.keelEarned&&keelPark<1
@@ -749,9 +504,7 @@
       const mast=ease(mastPark)
       weightRail.visible=!!S.weight&&mastPark<1
       weightRail.position.y=5.55*mast
-      roof.visible=!!S.weight
-      yoke.position.z=-.355*ease(Math.min(1,2*mastPark))
-      yoke.visible=mastPark<.5
+      roof.visible=true
       trim.position.y=-.39*mast
       trim.visible=mastPark<1
       mass.position.y=S.mass+1
@@ -759,19 +512,8 @@
       sling.position.y=4.38-.5*S.roofDrop;sling.scale.y=.291+S.roofDrop
       pulleyLine.position.y=(4.29+S.mass)/2
       pulleyLine.scale.y=2.29-S.mass
-      tracePane.visible=S.era==='now'&&S.cycle>0;prints.map=S.records.at(-1)?.hot?scorch:salt
-      visor.visible=!!S.weight;visor.rotation.y=S.visor
-      // The three window leaves deploy down the common pintle with the crown.
-      const reach=S.roofDrop/1.08
-      visor.position.y=3.65-2.06*reach
-      roof.position.y=3.861-S.roofDrop
-      ropesTop.forEach(o=>{
-        o.visible=S.weight&&mastPark<1
-        o.scale.y=(.98+S.roofDrop)*(1-mast)
-        o.position.y=5.334-o.scale.y/2
-      })
-      for(let j=0;j<3;j++)panes[j].position.y=(.553+.737*j-1.59)*reach+(1-reach)*(.064*j-.276)
-      ghost.visible=focus===4&&sub===0&&!!(S.keelFit||S.seatFit||S.weightHung)&&!S.dock
+      prints.map=S.records.at(-1)?.hot?scorch:salt
+      mould.update(dt,retreat,mast)
       // The test bench drops out of the assembly bay after the rotor runs
       // true. Selecting its inspection view makes both journals accessible
       // again, including after a save, until the drive is installed.
@@ -792,7 +534,7 @@
       rotor.rotation.y=S.ringFit?cl(error()*.78,0,.386)*sin(S.spin):0
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
       rotorLamp.material=S.ringTrue?sky:S.ringFit?danger:carbon
-      lightIn.intensity=!vehicle.visible?0:S.run?4.1+sin(clock*2.6):S.shellFit?.72:0
+      lightIn.intensity=!vehicle.visible?0:S.run?4.1+sin(clock*2.6):S.shellFit?2.04:1.18
     }
   })
 }

@@ -11,6 +11,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  await p.addScriptTag({content:js})
  const result=await p.evaluate(async()=>{
   const rate=44100,ctx=new OfflineAudioContext(2,rate*27,rate),audio=window.createMix(ctx)
+  audio.update(0,{eye:[0,1.68,6.9],forward:[0,0,-1]})
   const events=[[.5,'step',-1,.51],[1.02,'step',-1,.55],[1.63,'strike',0,.76],[2.24,'strike',0,.61],[2.66,'heavy',0,.95],[3.45,'latch',0,.79],
    [4.2,'gear',1,.49],[4.96,'latch',1,.66],[5.48,'click',5,.47],[6.66,'strike',5,.61],[7.93,'chime',5,.82],[8.8,'heavy',4,.84],
    [9.06,'click',4,.64],[9.4,'latch',4,.72],[11.34,'heavy',4,1],[12.9,'step',-1,.91],[13.51,'step',-1,.74],[14,'chime',2,.81],
@@ -29,10 +30,17 @@ const fs=require('fs'),{chromium}=require('playwright')
        field:t>14.7&&t<16.7?Math.abs(Math.sin(2.5*t)):0,tide:Math.min(1,Math.max(0,(17-t)*.5)),beam:t>=14&&t<17.3})
       while(events[0]?.[0]<=t)audio.play(...events.shift().slice(1))
       if(i===263)audio.setVolume(false)
+      if(i===266)audio.setVolume(true)
       await ctx.resume()
     })
   }
   const data=await ctx.startRendering(),a=data.getChannelData(0),b=data.getChannelData(1)
+  function db(from,to){
+    const lo=Math.round(from*rate),hi=Math.round(to*rate)
+    let sum=0
+    for(let j=lo;j<hi;j++)sum+=a[j]**2+b[j]**2
+    return 10*Math.log10(sum/(2*(hi-lo))+1e-12)
+  }
   const pcm=new Int16Array(a.length*2)
   let peak=0,sum=0,stereo=0
   for(let i=0;i<a.length;i++){
@@ -42,10 +50,13 @@ const fs=require('fs'),{chromium}=require('playwright')
   }
   let raw='',u=new Uint8Array(pcm.buffer)
   for(let j=0;j<u.length;j+=32768)raw+=String.fromCharCode(...u.subarray(j,j+32768))
-  return {peak, rms: Math.sqrt(sum/(2*a.length)),stereo:Math.sqrt(stereo/a.length),bytes:btoa(raw)}
+  return {startDB:[db(0,.05),db(.24,.40)],resumeDB:[db(26.6,26.65),db(26.84,26.99)],peak, rms: Math.sqrt(sum/(2*a.length)),stereo:Math.sqrt(stereo/a.length),bytes:btoa(raw)}
  })
  const {bytes,...stats}=result
  console.log(stats)
+ for(const [initial,settled] of [stats.startDB,stats.resumeDB]){
+   if(!(initial>-115&&settled-initial>6))throw Error('Missing or abrupt onset')
+ }
  if(!(stats.peak>0&&stats.peak<1&&stats.stereo>0))throw Error('Stereo render failed')
  fs.writeFileSync('/tmp/meridian5.pcm',Buffer.from(bytes,'base64'))
  }finally{await b.close()}

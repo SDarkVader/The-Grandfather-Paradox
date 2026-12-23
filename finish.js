@@ -5,12 +5,13 @@
  // edge on a phone without the cost of a second render of the room.
  const cubeMap=new T.CubeTexture(Array.from({length:6},(_,side)=>tex((c,n)=>{
    let sky=c.createLinearGradient(0,0,0,n)
-   for(let [t,hex] of [[0,'#7899a7'],[.17,'#a9c3c7'],[.34,'#293e49'],[.47,'#071721'],[.65,'#060f12'],[1,'#a38263']])sky.addColorStop(t,hex)
+   for(let [t,hex] of [[0,'#cadfdf'],[.17,'#628394'],[.34,'#1b343e'],[.47,'#020b14'],[.65,'#0a1a23'],[1,'#725841']])sky.addColorStop(t,hex)
    c.fillStyle=sky;c.fillRect(0,0,n,n)
    for(let i=0;i<7;i++){
      let x=3+37*i
-     c.fillStyle=i%3?'#9ac6d7':'#fff7dc';c.fillRect(x,side%2?22:37,i%3?14:25,91)
-     c.fillStyle='#223642';c.fillRect(x,64,32,6)
+     c.fillStyle=i%3?'#7eacbb':'#d3e3e1';c.fillRect(x,side%2?22:37,i%3?9:18,79)
+     c.fillStyle='#0d1920';c.fillRect(x,64,32,6)
+     c.fillStyle=i%3?'#59838e':'#e8be8f';c.fillRect(x,146,32,3);c.fillRect(x,155,32,1)
    }
  },256).image))
  cubeMap.colorSpace=T.SRGBColorSpace;cubeMap.needsUpdate=true
@@ -39,6 +40,11 @@
    if(!m.transparent){
      o.receiveShadow=true
      o.castShadow=o.parent.userData.architecture?m===hub.seam||o.userData.sunshade===true:o.parent!==hall&&o.parent!==scene&&Math.abs(o.getWorldPosition(V()).z)<10
+   }
+   if(m.userData.coating!==undefined){
+     m.envMap=cubeMap;m.reflectivity=m.userData.coating;m.combine=T.MixOperation
+     if(!m.transparent){m.map=brushing;m.bumpMap=brushing;m.bumpScale=.00023}
+     return
    }
    if(seen.has(m)||m.map)return
    seen.add(m)
@@ -328,7 +334,7 @@
    sandstorm.material.opacity=.7-cover*.47
  }
  const palettes={
-   now:[0x1b3645,0x8ba4ae,0xa4bec2,0x9bafb9,0xc74d23,0x677169,0x105567,0xffe5a6,0xb7cccf,0xe9e1c9,0x163444,0x3d5159,0x9eb6bc,0x7796a8],
+   now:[0x1b3645,0x8ba4ae,0xa4bec2,0x9bafb9,0xc74d23,0x677169,0x105567,0xffe5a6,0xb7cccf,0x788e93,0x163444,0x2e4350,0x7c949b,0x314c5a],
    future:[0x25345c,0x94c4e0,0xc5dfec,0x9fceef,0xdb395b,0x2b577f,0xe2e7ef,0xc8edfd,0xa3bdc5,0xcdd4d3,0x3a555f,0x9abcd4,0xb5c3cb,0x142447],
    solar:[0x27213c,0xa6a4af,0xb9cadd,0xcddef1,0xc32217,0x51445e,0xf1e9e2,0xffecdb,0xffefe1,0xd5c4bb,0x514255,0xf8e8df,0xf0c0a2,0xffbd7a],
    past:[0x212f36,0x897c65,0xac7547,0x977964,0xb64016,0x74452c,0x614637,0xffc174,0xc6d9eb,0xa2a4a1,0x293338,0x839799,0x829da7,0xabc4d4],
@@ -381,6 +387,16 @@
    const utility=future?0x9fdafa:dawn?0xffad8b:past?0xafe0ff:0xadd5ee
    stationFill.color.setHex(utility);bedFill.color.setHex(future?0x93ccff:past?0xf6faff:dawn?0xffb679:0xf0f9ff)
    astroFill.color.setHex(utility)
+   astroFill.position.set(1,4,-4)
+   if(era==='now'){
+     astroFill.position.set(5.8,4.2,3.96);astroFill.intensity=13
+     astroFill.color.setHex(0x89d7ef)
+     sun.intensity=1.74;sun.color.setHex(0xcad8e6)
+     hemi.intensity=.59;hemi.groundColor.setHex(0x263a4a)
+     bedFill.color.setHex(0xc4f4ff);bedFill.intensity=29
+     stationFill.intensity=14
+     scene.fog.density=.025;sunbeam.opacity=.166
+   }
    if(future){bedFill.intensity=37;astroFill.intensity=24;stationFill.intensity=31}
    if(solar){
      cover=(!inSolar()||S.shadeFit)?1:0;previous=clock

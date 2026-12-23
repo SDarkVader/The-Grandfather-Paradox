@@ -9,13 +9,12 @@ back:'M20 12H4M12 4l-8 8 8 8',closer:'M5 12h14m-7-7v14',farther:'M5 12h14',close
 wide:'M3 10V4h6M15 4h6v6m0 4v6h-6M9 20H3v-6M9 12h6'}
 function glyph(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
 for(let k of ['marks','sound','notes','back','close']){$(k).innerHTML=glyph(k);$(k).title=$(k).getAttribute('aria-label')}
-let keys={},stick=[0,0],walking=false,show=false,longTimer,showTimer,look=null,walkTo=null,muteChoice=window.storyHost?.sound===false
+let keys={},stick=[0,0],walking=false,longTimer,showTimer,look=null,walkTo=null,muteChoice=window.storyHost?.sound===false
 let audioTicket=0
 function speaker(){
  let yes=WorksSound.isActive?.()
  $('sound').innerHTML=glyph(yes?'sound':'mute');$('sound').setAttribute('aria-pressed',String(!!yes))
  $('sound').title=yes?'Mute workshop':'Enable sound'
- $('wake').hidden=yes||muteChoice
 }
 function wakeAudio(e){
  if(window.halted||muteChoice||e?.target===$('sound')||e?.target?.closest?.('#sound')||WorksSound.isActive?.())return
@@ -29,8 +28,8 @@ $('sound').onclick=()=>{
  window.storyHost?.onSound(!muteChoice)
  speaker()
 }
-$('wake').onclick=()=>{muteChoice=false;wakeAudio()}
 speaker()
+if(window.storyHost?.audioContext&&!muteChoice)wakeAudio()
 const vec=a=>V(...(typeof a==='function'?a():a)),ray=new T.Raycaster
 const project=v=>{let a=v.clone().project(cam);return new T.Vector2((1+a.x)*innerWidth/2,(1-a.y)*innerHeight/2)}
 const origin=c=>c.origin?vec(c.origin):c.objs[0].getWorldPosition(V())
@@ -46,7 +45,7 @@ function allowed(i){
  return i===window.archiveIndex||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.station===3?7.7:c.id==='enter'?3.8:5.9
+const range=c=>c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -68,7 +67,7 @@ function pick(x,y,hits){
    if(best||!h.object.material?.transparent){limit=h.distance;break}
  }
  if(wall)return
- let min=innerWidth<560?20:14
+ let min=innerWidth<980?23:17
  for(let c of controls)if(validControl(c)){
   let u=grip(c),r=u.distanceTo(eye)
   if(r>Math.min(limit+.48,range(c))||u.clone().project(cam).z>1)continue
@@ -79,29 +78,97 @@ function pick(x,y,hits){
 }
 function peekName(name){$('hover').textContent=name||'';$('hover').hidden=!name}
 function announce(s){peekName(s);clearTimeout(showTimer);showTimer=setTimeout(()=>peekName(),3400)}
-const markerPool=[]
-for(let c of controls){c.dot=document.createElement('i');c.dot.hidden=true;$('dots').append(c.dot)}
+// The eye gives one short sightline on request. Choose from things the
+// current load can move, independently of which parts were tried before.
+function sightline(){
+ const active=controls.filter(validControl)
+ const at=(...ids)=>ids.map(id=>active.find(c=>c.id===id)).find(Boolean)
+ const station=i=>active.find(c=>c.station===i)
+ const cue=c=>c&&grip(c)
+ if(S.boarded)return cue(at(S.burst?'reseat':S.beltL<.17?'beltL':S.beltR<.17?'beltR':S.glassDraw<.33?'draw':'clutch'))
+ if(S.era==='home')return cue(at('returnStrip','timeBrake'))
+ if(S.era==='past')return cue(at('enter','hammer','sluice','lampRaft'))
+ if(S.era==='future'){
+   if(S.evidence)return V(0,1.6,1)
+   if(!S.beamPower)return cue(station(window.opticsIndex))
+   if(inFlood()&&!S.futureDry)return cue(at(S.primed?'receiver':'throat','fieldL','fieldR'))
+   if(inSolar()&&!S.shadeFit)return cue(station(window.shadeIndex))
+   if(inSolar()&&!S.cellFit)return cue(at('magnet'))
+   return cue(station(window.archiveIndex))
+ }
+ if(S.coreFit)return cue(at('enter'))
+ if(assemblyOpen()){
+   const id=S.slugL<0?'slugL':S.slugR<0?'slugR':S.springSeat<0?'springPin':S.coolingPath<0?'jacketHose':S.slugL!==S.slugR?'slugL':'bedPress'
+   return cue(at(id)||station(window.assemblyIndex))
+ }
+ if(S.fabricated&&driven()){
+   if(S.hubTravel>=.957&&S.coreSpin<tau)return null
+   const id=S.cheekL<1||S.cheekR<1?Math.abs(sin(S.spindle))>.125?'spindle':S.cheekL<1?'cheekL':'cheekR':
+     S.sealA<1&&S.sealB>.81?'sealB':S.sealA<1?'sealA':S.sealB<1?'sealB':Math.abs(S.collar)>.11?'sleeve':
+     S.hubTravel<.957?'governor':'ram'
+   return cue(at(id)||station(coreIndex))
+ }
+ const work=[]
+ const offer=(c,spot)=>{if(c)work.push({c,spot:spot||grip(c)})}
+ if(!driven()){
+   if(S.trip&&head()<=2)offer(at('reset'))
+   else if(!S.trip&&pressureOK()&&speedOK()){
+     if(!S.feed)offer(at('feed'))
+   }else offer(at('weight1'),V(-4.29,1.56,-3.4))
+ }
+ if(!S.seatEarned)offer(S.locked?at('fan','lens'):at('bob','fork'))
+ if(!S.weight){
+   if(S.stage===5)offer(at('cage'))
+   else if(S.stage<3)offer(at(S.stage===1&&S.bx<-.28&&S.brake<.24?'catch':S.stage===1?'rail1':'rail0'))
+ }
+ if(!S.cast){
+   const opened=S.dieRear>=1.05&&S.dieFront<=-1.05
+   if(S.cured>=1&&opened)offer(at('casting'))
+   else if(S.bronze===0||S.cured>=1){
+    if(S.dieSlide>.012||S.cured>=1)offer(at(opened?'dieSlide':S.dieFront> -1.05?'dieFront':'dieRear'))
+    else if(S.dieRear>.11||S.dieFront<-.11)offer(at(S.dieRear>.11?'dieRear':'dieFront'))
+    else if(hot())offer(at('ladle'))
+   }else if(hot())offer(at('ladle'))
+ }
+ offer(at('counter'));offer(at('keel'))
+ if(!S.dock&&(S.keelFit||S.weightHung)){
+    const x=S.travel/2
+    offer(at(x<=.055?(S.cable>.032?'brakeLine':'clevis'):x>3.74&&S.cable<1.99?'hoistLine':x>1.38&&x<3.74&&S.cable>.75?'brakeLine':'traverse'))
+ }
+ if(S.dock&&!S.shellFit){
+    const side=S.boundShoe||(!S.stuck[1]&&(S.stuck[2]||S.height[1]/1.344<=S.height[2]/.792)?1:2)
+    offer(at(!S.stuck[0]?'fin1':S.stuck[1]&&S.stuck[2]?'fin4':'fin'+(side+1)))
+ }
+ if(S.shellFit&&S.weightHung)offer(at('canopy'))
+ if(S.seatEarned&&!S.seatFit)offer(at(S.canopyFit&&S.visor<1.33?'hatch':S.cs<1.25?'couch':'seatback'))
+ if(S.seatFit&&S.canopyFit&&S.visor>.04)offer(at('hatch'))
+ if(S.cast&&!S.ringTrue)offer(at(!S.ringFit?'ringRail':Math.abs(S.padL-.22)>.025?'padL':Math.abs(S.padR-.31)>.025?'padR':'spin'))
+ const score=({c,spot})=>spot.distanceTo(eye)-(focus===c.station?5:0)-2*cam.getWorldDirection(V()).dot(spot.clone().sub(eye).normalize())
+ return work.sort((a,b)=>score(a)-score(b))[0]?.spot
+}
+const cueMark=document.createElement('i')
+cueMark.hidden=true;$('dots').append(cueMark)
+let sight=null,until=0
+function dismissSight(){
+ sight=null;cueMark.hidden=true;$('marks').classList.remove('on')
+}
 function markerUpdate(){
- for(let c of controls)c.dot.hidden=true
- if(drag||jump||!$('info').hidden)return
- const near=[]
- for(let [j,c] of controls.entries())if(validControl(c)){
-   if(!show&&S.used[c.id]||c.id==='reset'&&!S.trip||c.id==='feed'&&!pressureOK()||c.id==='ladle'&&!hot()||
-     c.id==='receiver'&&!S.primed||c.id==='throat'&&S.primed||c.id==='clutch'&&S.glassDraw<.337||
-     c.id==='ram'&&S.coreSpin<tau||c.station===3&&!S.keelFit&&!S.weightHung)continue
-   const u=grip(c),dist=u.distanceTo(eye)
-   if(dist>range(c))continue
-   const q=u.project(cam)
-   if(Math.abs(q.x)>.94||Math.abs(q.y)>.84||q.z<0||q.z>1)continue
-   near.push({c,j,q,dist})
+ if(!sight)return
+ if(drag||jump||clock>until||!$('info').hidden){dismissSight();return}
+ const v=cam.worldToLocal(sight.clone()),q=sight.clone().project(cam)
+ const inside=v.z<0&&Math.abs(q.x)<.86&&Math.abs(q.y)<.69
+ const w=innerWidth,h=innerHeight
+ let x=q.x*w*.5,y=-q.y*h*.5,a=0
+ if(!inside){
+   if(v.z>=0){x=v.x>=0?1:-1;y=0}
+   const edge=Math.min(.421*w/Math.max(.001,Math.abs(x)),.297*h/Math.max(.001,Math.abs(y)))
+   a=Math.atan2(y,x);x*=edge;y*=edge
  }
- near.sort((a,b)=>a.dist-b.dist)
- for(let {c,j,q} of near.slice(0,show?9:3)){
-  let dot=c.dot,t=(.41*clock+j*.27)%1
-  if(!show&&t>.31)continue
-  dot.hidden=false;dot.style.left=(q.x+1)*50+'%';dot.style.top=(1-q.y)*50+'%'
-  dot.style.opacity=show?.78:Math.pow(sin(pi*t/.31),2)*.8
- }
+ cueMark.classList.toggle('offscreen',!inside)
+ cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
+ cueMark.style.opacity=cl((until-clock)*2,0,1)
+ cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
+ cueMark.hidden=false
 }
 function syncLens(){$('back').hidden=zoom<=1.005&&!look&&!S.boarded}
 function resetLook(){look=null;zoom=1;focus=-1;syncLens()}
@@ -117,7 +184,7 @@ function arrive(){
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
  if(assemblyOpen()){eye.set(0,1.68,cam.aspect<.6?7.28:6.56);yaw=0;pitch=-.04}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
- else if(S.era==='now'){eye.set(-5.79,1.68,1.41);yaw=-.242;pitch=.006}
+ else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
  else if(S.era==='home'){eye.set(0,1.68,5.65);yaw=0;pitch=.015}
  else{
@@ -134,8 +201,11 @@ function back(){
  resetLook()
 }
 $('back').onclick=back
-$('marks').onclick=()=>{show=!show;$('marks').classList.toggle('on',show);if(show)setTimeout(()=>{show=false;$('marks').classList.remove('on')},6500)}
-window.vision=()=>announce('A train, a second bell and an empty span.')
+$('marks').onclick=()=>{
+ if(sight){dismissSight();return}
+ sight=sightline();until=clock+2.65
+ if(sight){$('marks').classList.add('on');markerUpdate()}
+}
 $('notes').onclick=showNotebook
 $('close').onclick=()=>$('info').hidden=true
 let replacing=false
@@ -155,11 +225,11 @@ joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
 function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
-let pinch,lastHover=0
+let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
- walkTo=null;look=null
+ dismissSight();walkTo=null;look=null
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
@@ -184,10 +254,10 @@ canvas.onpointermove=e=>{
  if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
  if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),1,5);syncLens();return}
  let d=drag
- if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';if(show)peekName(c?.name)}return}
+ if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
- if(!d.c){yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
+ if(!d.c){if(!d.moved)return;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
  if(c.kind==='plane'){
@@ -204,30 +274,16 @@ canvas.onpointermove=e=>{
    d.prev=u
  }
 }
-// A long piece can run off a narrow screen mid-stroke. Keep the contact
-// point under the finger while looking along the travel at the screen edge.
+// Holding a long pull at a screen edge extends the stroke in part
+// coordinates. No change to camera position, orientation or magnification.
 function followContact(dt){
  const d=drag
- if(!dt||!d?.finger||!d.moved||pinch||walking||jump)return
+ if(!dt||!d?.direction||!d.finger||!d.moved||pinch||walking||jump)return
  const {x,y}=d.finger
- const axis=(v,w,from)=>{
-  const margin=Math.min(32,w*.068)
-  if(v<from-10)return -cl(1-v/margin,0,1)
-  if(v>from+10)return cl(1-(w-v)/margin,0,1)
-  return 0
- }
- let u=axis(x,innerWidth,d.x),v=axis(y,innerHeight,d.y)
- if(d.direction){u*=Math.abs(d.direction.x)/d.direction.length();v*=Math.abs(d.direction.y)/d.direction.length()}
- if(!u&&!v)return
- const heading=yaw,tilt=pitch
- yaw=cl(yaw-u*.89*dt/zoom,d.yaw-.86,d.yaw+.86)
- pitch=cl(cl(pitch-v*.89*dt/zoom,d.pitch-.75,d.pitch+.75),-1.41,1.41)
- if(heading===yaw&&tilt===pitch)return
- cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld()
- if(d.direction){
-   const scale=innerHeight*.5/Math.tan(cam.fov*pi/360)
-   d.x+=(yaw-heading)*scale*cos(pitch);d.y+=(pitch-tilt)*scale
- }
+ const edge=(v,w,start)=>v<start-12?-cl(1-v/22,0,1):v>start+12?cl(1-(w-v)/22,0,1):0
+ const along=(edge(x,innerWidth,d.x)*d.direction.x+edge(y,innerHeight,d.y)*d.direction.y)/d.direction.length()
+ if(!along)return
+ d.value+=along*dt*2.18
  canvas.onpointermove({clientX:x,clientY:y})
 }
 function remember(i){if(!S.seen)S.seen=[];if(!S.seen.includes(i))S.seen.push(i);focus=i}
@@ -241,17 +297,20 @@ function release(e){
    if(tap)c.tap?.()
    c.end?.()
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
-   if(tap&&c.kind!=='tap'&&c.kind!=='hold')aimAt(grip(c))
+   floorTap=null
    save()
  }else if(tap&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
-   if(o){if(d.h.distance<6.2)remember(o.userData.id);aimAt(d.h.point)}
+   if(o){floorTap=null;if(d.h.distance<8.4)remember(o.userData.id)}
    else if(!d.h){
     cast(d.x,d.y)
     if(ray.ray.direction.y<-.09){
      const hit=ray.ray.intersectPlane(new T.Plane(V(0,1,0),0),V())
-     if(hit)walkTo=hit
+     const now=performance.now()
+     if(hit&&floorTap&&now-floorTap.t<330&&Math.hypot(d.x-floorTap.x,d.y-floorTap.y)<24){
+       walkTo=hit;floorTap=null
+     }else floorTap={t:now,x:d.x,y:d.y}
     }
    }
  }
@@ -272,8 +331,13 @@ function valid(a,b){
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
  if((stations[coreIndex].visible||assemblyOpen())&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
- if(S.canopyFit&&S.visor>.8&&a>.27&&a<1.67&&b>1.7&&b<3.51)return false
- if(S.cast&&!S.ringTrue&&a> -4.12&&a<-.61&&b>1.76&&b<2.84)return false
+ // Each traveller occupies its own footprint as the hull closes.
+ const wing=a<0?1:2
+ const offset=(wing===1?1.344:.792)-S.height[wing]
+ if((Math.max(0,Math.abs(a)-offset)/2.58)**2+((b-(S.dock?1:-.89))/2.02)**2<1)return false
+ if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
+ if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
+ if(S.cast&&!S.ringTrue&&a> -4.12&&a<-.22&&b>2.73&&b<3.55)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.57||Math.hypot(a-S.travel*.5,b-1)<1.28))
 }
@@ -298,7 +362,7 @@ function walk(dt){
    }
  }
  walking=old.distanceTo(eye)>.0001
- if(walking){focus=-1;look=null;if(!S.boarded)zoom=Math.max(1,zoom-dt*4)}
+ if(walking){focus=-1;look=null}
  else if(dt>0)walkTo=null
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
  if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')

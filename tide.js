@@ -34,38 +34,256 @@
   let bump=0
   function stop(){if(!bump){sfx('strike',0,.76);bump=.29}}
   function clicks(x,y){if(Math.floor(3*x)!==Math.floor(3*y))sfx('ratchet',0,.35)}
-  // A shallow wind field and intersecting caustics leave depth cues at the
-  // floor joints. The high-water line remains on the pillars after drainage.
-  const ripples=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0}},
-    vertexShader:`
-      varying vec3 at; uniform float t;
-      void main(){
-        vec3 v=position;
-        v.z=.017*sin(v.x*2.3+t)*cos(v.y*1.8-t*.9)+.011*sin(v.x*2.2+v.y*3.+t*1.2);
-        at=(modelMatrix*vec4(v,1.)).xyz;
-        gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
-      }`,
+  // Wave vectors are shared between the displaced skin and the floating
+  // fragments. Z is horizontal in world space and positive towards the pump.
+  const swells=[
+    new T.Vector4(1.78,.93,0,.013),new T.Vector4(-1.36,2.53,0,.009),
+    new T.Vector4(3.57,-2.45,0,.006),new T.Vector4(2.14,6.01,0,.003)
+  ]
+  const wakes=Array.from({length:4},()=>new T.Vector4(0,0,-8,0))
+  const leaks=[new T.Vector2(-3.92,1.39),new T.Vector2(3.74,-2.34),new T.Vector2(-1.04,-5.81)]
+  let wakeIndex=0,stride=0,lastPosition=null,lastTransfer=null,current=0
+  const disturb=(x,z,amount)=>wakes[wakeIndex++%wakes.length].set(x,z,time,amount)
+  // One periodic texture carries short wave slopes, caustic ridges and foam.
+  // Long waves, displacement by the siphon and wading are evaluated live.
+  function capillaries(){
+    const n=128,pixels=new Uint8Array(n*n*4)
+    const pack=v=>Math.round(255*cl(v,0,1))
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const a=tau*i/n,b=tau*j/n,k=(j*n+i)*4
+      const p=sin(2*a+3*b+.67*sin(4*a-b)),q=cos(5*a-2*b+1.4*cos(3*b))
+      const r=sin(7*b+2*a+q*1.49),s=cos(8*a-5*b+p*1.91)
+      pixels[k]=pack(.5+.18*p+.16*q+.14*s+.048*cos(13*a+b))
+      pixels[k+1]=pack(.5+.14*p+.18*r-.08*s+.05*sin(7*b-12*a))
+      pixels[k+2]=pack(Math.exp(-11*(p+.7*q+.25*r)**2))
+      pixels[k+3]=pack(.45+.19*sin(4*b-3*a)+.24*s+.13*sin(13*b+7*a+r*3))
+    }
+    const texture=new T.DataTexture(pixels,n,n)
+    texture.wrapS=texture.wrapT=T.RepeatWrapping
+    texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter
+    texture.needsUpdate=true
+    return texture
+  }
+  const tideState=new T.Vector4(),rim=new T.Vector2()
+  const ripples=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{
+    t:{value:0},waves:{value:swells},impact:{value:wakes},jets:{value:leaks},
+    state:{value:tideState},rim:{value:rim},chop:{value:null}
+  },vertexShader:`
+    uniform float t;
+    uniform vec4 waves[4],impact[4],state;
+    uniform vec2 jets[3];
+    varying vec3 world;
+    varying vec2 slope;
+    varying float surge;
+    void main(){
+      world=(modelMatrix*vec4(position,1.)).xyz;
+      vec2 p=world.xz;
+      float wave=0.;
+      slope=vec2(0.);surge=0.;
+      for(int j=0;j<4;j++){
+        vec4 w=waves[j];
+        float a=dot(w.xy,p)-w.z;
+        wave+=sin(a)*w.w;
+        slope+=cos(a)*w.w*w.xy;
+        vec4 hit=impact[j];
+        vec2 v=p-hit.xy;
+        float age=t-hit.z,d=length(v),front=d-1.53*age;
+        float envelope=exp(-12.*front*front-1.43*age)*hit.w;
+        float crest=front*16.;
+        wave+=envelope*.014*sin(crest);
+        slope+=envelope*.21*cos(crest)*v/max(.02,d);
+        surge+=envelope;
+      }
+      vec2 intake=p-vec2(-4.34,6.52);
+      float distanceToPump=length(intake);
+      float pump=abs(state.y)*exp(-.71*distanceToPump);
+      float phase=distanceToPump*14.+t*7.*sign(state.y);
+      wave+=.021*pump*sin(phase);
+      slope+=.27*pump*cos(phase)*intake/max(.01,distanceToPump);
+      surge+=pump;
+      for(int i=0;i<3;i++){
+        vec2 v=p-jets[i];
+        float d=length(v),a=16.*d-t*(9.+float(i));
+        float power=exp(-2.46*d);
+        wave+=.009*power*sin(a);
+        slope+=.18*power*cos(a)*v/max(.01,d);
+        surge+=power;
+      }
+      world.y+=clamp(wave,-.039,.033)*state.x;
+      slope*=state.x;
+      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+    }`,
     fragmentShader:`
-      varying vec3 at;uniform float t;
-      void main(){
-       vec2 q=at.xz;
-       float a=sin(q.x*6.1+sin(q.y*3.+t)+.66*t)+sin(q.y*8.8+.81*t+sin(3.*q.x+t));
-       float line=1.-smoothstep(0.,.18,abs(a));
-       float sheen=max(0.,cos(q.x*2.45+sin(q.y*4.1+t)+a*.51));
-       float l=pow(sheen,7.)*.4+line*.3;
-       float bank=1.-smoothstep(0.,.073,abs(length(q-vec2(0.,1.))-2.16-.018*a));
-       vec3 c=mix(vec3(.012,.09,.124),vec3(.18,.52,.63),l+bank);
-       gl_FragColor=vec4(c,.61+.27*l);
-       #include <colorspace_fragment>
-      }`
-  })
-  const flood=mesh(sea,new T.PlaneGeometry(20.1,16.3,48,38),ripples,0,1,0)
+    uniform float t;
+    uniform vec4 state;
+    uniform vec2 rim,jets[3];
+    uniform sampler2D chop;
+    varying vec3 world;
+    varying vec2 slope;
+    varying float surge;
+    float ridge(float v,float w){return 1.-smoothstep(0.,w,abs(v));}
+    void main(){
+      vec2 p=world.xz;
+      vec3 eye=normalize(cameraPosition-world);
+      vec2 drain=p-vec2(-4.34,6.52);
+      float suction=state.y/(1.+dot(drain,drain));
+      vec2 drift=drain*abs(suction)*.33;
+      vec4 u=texture2D(chop,.223*p+vec2(.032,.057)*t+drift);
+      vec4 v=texture2D(chop,.42*p.yx+vec2(.046,-.024)*t+.046*u.xy);
+      vec4 smallWave=texture2D(chop,1.54*p+vec2(.075,-.094)*t+.017*v.xy);
+      vec2 shortWave=(u.xy-.5)*.174+(v.yx-.5)*.074+(smallWave.xy-.5)*.108;
+      vec2 pitch=slope+shortWave*state.x*(.8+surge*1.9);
+      vec3 n=normalize(vec3(-pitch.x,1.,-pitch.y));
+      float face=clamp(dot(eye,n),0.,1.);
+      float fresnel=.038+.962*pow(1.-face,4.);
+      vec3 sight=reflect(-eye,n);
+      // Project the refracted sight line onto the jointed deck and a
+      // second plane in the sunken circular foundation under the field.
+      vec3 ray=refract(-eye,n,.75);
+      vec2 floorRay=ray.xz/max(-ray.y,.36);
+      vec2 floorAt=p+floorRay*world.y;
+      vec2 dome=floorAt-vec2(0.,1.);
+      float radius=length(dome);
+      vec2 inner=dome+floorRay*.74;
+      vec2 joint=abs(fract(floorAt*vec2(.66,.85))-.5);
+      float grout=ridge(min(joint.x,joint.y),.007);
+      float web=mix(u.b,v.b,.33)*(.25+.8*smallWave.b);
+      vec3 base=vec3(.001,.064,.064)*(1.-.5*grout);
+      base+=vec3(.008,.079,.075)*web;
+      float windows=step(.55,fract(atan(inner.x,inner.y)*3.8197));
+      vec3 well=vec3(.001,.02,.031)+vec3(.002,.082,.074)*windows*ridge(length(inner)-1.63,.30);
+      well+=vec3(.035,.66,.59)*ridge(length(inner)-1.27,.055);
+      well+=vec3(.31,.117,.018)*ridge(length(inner)-1.75,.032)*windows;
+      base=mix(base,well,1.-smoothstep(1.98,2.05,radius));
+      base+=vec3(.046,.42,.37)*(ridge(radius-2.11,.031)+.37*ridge(radius-2.27,.021));
+      // Reflect the roof lantern and its luminous ribs along the perturbed
+      // normal. No extra scene pass or screen-sized reflection target.
+      vec2 ceiling=p+sight.xz*(7.56-world.y)/max(sight.y,.057);
+      vec2 roof=(ceiling-vec2(0.,-.82))*vec2(.244,.195);
+      float roofR=length(roof);
+      float skylight=1.-smoothstep(.43,1.54,roofR);
+      float ribs=ridge(roofR-1.,.048)+ridge(roofR-1.17,.021)+ridge(roofR-1.36,.03);
+      float slot=.5+.5*cos(atan(roof.y,roof.x)*22.);
+      vec3 mirror=vec3(.011,.064,.094)+vec3(.61,.88,.95)*skylight*(.19+.69*slot);
+      mirror+=vec3(.35,1.,.96)*ribs;
+      vec2 wall=p+sight.xz*min(21.,4.8/max(.19,sight.y));
+      float bars=ridge(fract((wall.x+wall.y*.3)*.191)-.5,.099);
+      float band=smoothstep(.12,.36,sight.y)*(1.-smoothstep(.48,.85,sight.y));
+      mirror+=vec3(.09,.45,.53)*bars*band;
+      mirror+=vec3(.10,.17,.32)*max(.0,sight.y);
+      vec3 beam=normalize(vec3(-.38,.58,.71));
+      float silver=pow(max(0.,dot(beam,sight)),85.);
+      float fleck=pow(max(0.,dot(sight,normalize(vec3(-.39,.39,.83)))),510.);
+      float rib=pow(max(0.,dot(sight,normalize(vec3(.55,.55,-.61)))),170.);
+      float halo=ridge(length(sight.xz)-.939,.006);
+      float breakUp=step(.88,u.a+smallWave.a);
+      float fire=pow(max(0.,dot(sight,normalize(vec3(.33,.31,.89)))),155.);
+      float warm=pow(max(0.,dot(sight,normalize(vec3(-.74,.34,-.59)))),94.);
+      vec3 lamps=vec3(1.,.364,.077)*(fire+warm)*(.63+.38*state.z)+vec3(.63,.92,1.)*(.76*silver+1.62*fleck+.84*rib+.51*halo*breakUp);
+      vec3 c=mix(base,mirror,.115+fresnel*.77)+lamps;
+      // Foam collects on the actual transfer feet, archive piers and edges.
+      vec2 post=vec2(abs(p.x+5.68)-1.34,p.y-6.74);
+      float edge=length(post)-.196;
+      edge=min(edge,length(vec2(abs(p.x+5.35)-1.32,p.y+4.28))-.23);
+      vec2 gate=(vec2(abs(p.x),p.y)-rim)*vec2(.68,1.);
+      edge=min(edge,length(gate)-.141);
+      edge=min(edge,min(10.02-abs(p.x),8.11-abs(p.y)));
+      for(int i=0;i<3;i++)edge=min(edge,length(p-jets[i])-.043);
+      float bank=max(.0,edge+.058*(smallWave.a-.5));
+      float foam=(.78*ridge(bank,.052)+.63*ridge(bank,.23)*smallWave.b+.53*ridge(bank-.147,.038)*v.a);
+      foam+=surge*(.044+.57*smallWave.b)*(.32+u.a);
+      c+=vec3(.51,.93,.95)*foam*state.x;
+      float alpha=clamp(.74+.16*fresnel+.17*foam,.0,.965)*smoothstep(.024,.224,state.w);
+      gl_FragColor=vec4(c,alpha);
+      #include <colorspace_fragment>
+    }`})
+  const flood=mesh(sea,new T.PlaneGeometry(20.1,16.3,149,120),ripples,0,1,0)
   flood.rotation.x=-pi/2
-  const wrecks=[]
+  flood.renderOrder=1
+  const drops=new T.BufferGeometry()
+  const runs=24,dropData=new T.BufferAttribute(new Float32Array(runs*6),3)
+  drops.setAttribute('position',dropData)
+  const trickles=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xb6efff,transparent:true,depthWrite:false,opacity:.54}))
+  trickles.frustumCulled=false
+  sea.add(trickles)
+  const fragments=[]
+  function waveHeight(x,z){
+    let y=0
+    for(const w of swells)y+=w.w*sin(w.x*x+w.y*z-w.z)
+    for(const e of wakes){
+      const age=time-e.z
+      if(age>2)continue
+      const q=Math.hypot(x-e.x,z-e.y)-1.53*age
+      y+=.014*e.w*Math.exp(-12*q*q-1.43*age)*sin(q*16)
+    }
+    for(let i=0;i<leaks.length;i++){
+      const d=Math.hypot(x-leaks[i].x,z-leaks[i].y)
+      if(d<1.8)y+=.009*Math.exp(-2.46*d)*sin(16*d-time*(9+i))
+    }
+    if(current){
+      const d=Math.hypot(x+4.34,z-6.52)
+      y+=.021*Math.abs(current)*Math.exp(-.71*d)*sin(14*d+time*7*Math.sign(current))
+    }
+    return cl(y,-.039,.033)*tideState.x
+  }
+  function clearFlow(){
+    lastPosition=lastTransfer=null;stride=current=0
+    for(const w of wakes)w.set(0,0,-8,0)
+  }
+  function tideTick(dt){
+    const level=surfaceLevel(),wet=level>.025
+    trickles.visible=flood.visible=wet
+    if(!wet){
+      if(lastPosition||fragments[0].part.position.y!==.029){
+        for(const {part,x,z} of fragments){
+          part.position.set(x,.029,z)
+          part.rotation.set(0,0,0)
+        }
+        clearFlow()
+      }
+      return
+    }
+    // Intersection of the double return ribbon with the free surface.
+    const angle=Math.acos(cl((level-1.91)/1.89,-1,1))
+    rim.set(1.27*sin(angle),1+.61*sin(2.45*angle))
+    if(!ripples.uniforms.chop.value)ripples.uniforms.chop.value=capillaries()
+    flood.position.y=level
+    ripples.uniforms.t.value=time
+    for(const w of swells)w.z=time*Math.sqrt(9.81*Math.hypot(w.x,w.y))
+    if(!lastPosition){lastPosition=eye.clone();lastTransfer=S.pastWater}
+    const delta=eye.distanceTo(lastPosition)
+    if(delta<1)stride+=delta
+    if(stride>.68){
+      disturb(eye.x,eye.z,1.13);stride=0
+    }
+    const transfer=S.pastWater-lastTransfer
+    if(Math.abs(transfer)>.024)disturb(-4.34,6.52,1.5)
+    current+=(cl(transfer/Math.max(.001,dt)*3,-1,1)-current)*(1-Math.exp(-dt*6))
+    lastPosition.copy(eye);lastTransfer=S.pastWater
+    tideState.set(cl(level*4,0,1),current,Number(!!S.incident?.hot),level)
+    for(let i=0;i<runs;i++){
+      const source=leaks[i%3],phase=(time*.84+i*.401)%1
+      const y=level+(7.31-level)*(1-phase*phase),a=2*i
+      const x=source.x+.027*sin(i*13+phase*4),z=source.y+.031*cos(i)
+      dropData.setXYZ(a,x,y,z);dropData.setXYZ(a+1,x+.004,y+.021+phase*.234,z)
+    }
+    dropData.needsUpdate=true
+    for(let i=0;i<fragments.length;i++){
+      const {part,x,z}=fragments[i]
+      const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz)
+      const push=Math.max(0,1-d/.75)/Math.max(.12,d)
+      part.position.x=x+(push*dx*.44+.068*sin(.95*time+i))*tideState.x
+      part.position.z=z+(push*dz*.44+.043*cos(1.12*time+i))*tideState.x
+      const a=part.position.x,b=part.position.z
+      part.position.y=Math.max(.029,level+.008+waveHeight(a,b))
+      part.rotation.z=(waveHeight(a+.23,b)-waveHeight(a-.23,b))/.46
+      part.rotation.x=(waveHeight(a,b-.23)-waveHeight(a,b+.23))/.46
+    }
+  }
   // Wafer-thin fragments of the fractured field above the flood.
   for(let i=0;i<12;i++){
     const f=group(sea,cos(1.9*i)*(2.6+i*.41),1,sin(1.9*i)*5.8)
-    wrecks.push(f)
+    fragments.push({part:f,x:f.position.x,z:f.position.z})
     mesh(f,new T.CylinderGeometry(.38,.404,.031,6),navy)
     for(let k=0;k<5;k++){
       const a=k*tau/6,b=(k+1)*tau/6
@@ -512,26 +730,20 @@
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
-    rewind(){blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
+    rewind(){clearFlow();blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
     status:()=>'',note:'A pinch isolates a column of water. Half a tank will prime the siphon and free the receiver. Water always seeks the lowest open vessel. In the old well a white line marks the lamp sill. An open sluice cannot support a crossing. The overflow drains back to the well.',
     tick(dt){
       const glimpse=previewing&&inFlood()
       p.visible=tomorrow()||yesterday()||glimpse;sea.visible=future.visible=tomorrow()||glimpse;past.visible=yesterday()
       future.position.set(-5.68-X,0,6.74-Z);future.rotation.y=pi
       if(oldFloor)oldFloor.visible=!past.visible&&S.era!=='home'
+      if(!sea.visible&&lastPosition)clearFlow()
       if(!p.visible)return
       time+=dt
       bump=Math.max(0,bump-dt)
       if(tomorrow()||glimpse){
-        const surface=surfaceLevel()
-        flood.visible=surface>.025;flood.position.y=surface;ripples.uniforms.t.value=time
-        wrecks.forEach((o,i)=>{
-          const min=.028
-          o.position.y=Math.max(min,surface+.048*sin(time*1.54+i*2))
-          o.rotation.z=.083*cos(i+time)*cl(surface-min,0,1)
-          o.rotation.x=.103*sin(time*1.4+i)*cl(surface-min,0,1)
-        })
         softTick(dt)
+        tideTick(dt)
       }else{
         diverter.rotation.z=S.sluice
         if(!drag||drag.c?.id!=='hammer')grasp=false
