@@ -387,7 +387,7 @@
       else if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:delay+165})
       else if(window.requestAnimationFrame)window.setTimeout(start,delay)
       else start()
-      return {gain:level.gain,speed:src.playbackRate,pan:pan?.pan}
+      return {gain:level.gain,speed:src.playbackRate,pan:pan?.pan,buffer:()=>src.buffer}
     }
     const air=loop(-1,1.67,a=>{
       band(a,0,5,241,.98,.91);band(a,0,5,585,2,.34);band(a,0,5,2910,.4,.039)
@@ -528,6 +528,90 @@
       surge:.324,cushion:.412,mirror:.406,step:.232,wade:.271,snow:.243,glassDeck:.226,dust:.245,
       leaf:.339,skin:.375,gust:.316,cooling:.35}
     const materials=['mass','brass','iron','timber','iron','rail']
+    // Inside Transit the listener travels past the mechanism. Keep these
+    // close reflections independent of the stationary workshop emitter.
+    // Reuse the machine beds. Only the short contacts need new samples.
+    let stopPass,flint,collet
+    function stopTransit(){stopPass?.()}
+    function transit(strength){
+      stopTransit()
+      if(!strength||period!=='now'||document.hidden)return
+      flint??=bake(ctx,.17,a=>{
+        tap(a,0,.68,3790)
+        band(a,.003,.139,1667,3.4,.43,.007,.023)
+        metal(a,.004,852,.049,.058,[1,1.37,2.96,4.31])
+        tap(a,.018,.2,4811)
+      })
+      collet??=bake(ctx,.44,a=>{
+        band(a,0,.256,217,.84,1.46,.003,.049)
+        tap(a,.004,.57,1472)
+        metal(a,.011,165,.101,.139,[1,1.29,2.61,5.76,8.29])
+        tap(a,.046,.22,2141)
+      })
+      const start=ctx.currentTime,channel=bus(strength),send=bus(.28),active=new Set()
+      channel.connect(mix)
+      channel.connect(send).connect(roomSend)
+      const cut=stopPass=()=>{
+        stopPass=null
+        channel.gain.setTargetAtTime(0,ctx.currentTime,.016)
+        for(const src of active)src.stop(ctx.currentTime+.096)
+      }
+      // Each knot gives time, level, relative speed, stereo position and
+      // time constant. Starting/stopping on the audio clock avoids frame jitter.
+      function layer(buffer,knots){
+        const src=ctx.createBufferSource(),level=bus(0)
+        const pan=ctx.createStereoPanner?.()||bus()
+        src.buffer=buffer
+        src.loop=knots.length>1
+        src.connect(level).connect(pan).connect(channel)
+        active.add(src)
+        src.onended=()=>{
+          active.delete(src)
+          src.disconnect();level.disconnect();pan.disconnect()
+          if(active.size)return
+          channel.disconnect();send.disconnect()
+          if(stopPass===cut)stopPass=null
+        }
+        const [t,amp,speed,x]=knots[0]
+        if(!src.loop)level.gain.value=amp
+        src.playbackRate.value=speed
+        if(pan.pan)pan.pan.value=x
+        for(const [time,g,r,p,s] of knots){
+          if(!src.loop)break
+          level.gain.setTargetAtTime(g,start+time,s)
+          src.playbackRate.setTargetAtTime(r,start+time,s)
+          pan.pan?.setTargetAtTime(p,start+time,s)
+        }
+        src.start(start+t)
+        if(src.loop)src.stop(start+knots.at(-1)[0]+.64)
+      }
+      // The two curved racks have different tooth counts and radii.
+      for(let j=0;j<2;j++)for(let i=0;i<(j?10:14);i++){
+        const u=i/(j?9:13),x=j?.09+.57*u:-.67+.61*u
+        const t=.61+j*.92+.793*Math.pow(u,1.26)+noise()*.005
+        layer(flint,[[t,(i%4?.087:.142)*(1-.22*u),.87+.28*u+.072*noise(),x]])
+      }
+      layer(works.buffer()||air.buffer(),[
+        [.47,.135,1.38,-.58,.147],[1.14,.213,1.94,-.08,.32],[1.57,.109,1.39,.25,.14],
+        [2.01,.187,2.08,.53,.171],[2.39,0,.86,.31,.082]])
+      // Engagement of the sliding sleeve, two guides and upper bearing.
+      for(const impact of [[2.37,.31,.85,.51],[2.455,.19,1.16,.43],[3.12,.22,1.17,.28],
+        [3.78,.195,1.09,.18],[4.61,.336,.81,.13],[4.69,.155,1.27,.12],[8.28,.262,.77,0]])
+        layer(collet,[impact])
+      layer(hoist.buffer()||air.buffer(),[
+        [2.25,.168,.59,.55,.14],[2.73,.259,1.39,.36,.48],
+        [3.68,.182,1.73,.11,.41],[4.61,0,.63,.07,.077]])
+      // The outer race carries the low rumble. The lighter inner journals
+      // cross the listener from the other side before settling at the lamp.
+      layer(rotor.buffer()||air.buffer(),[
+        [4.29,.161,.637,.09,.273],[4.81,.295,1.49,-.22,.51],[5.94,.209,1.33,.33,.35],
+        [6.41,.266,1.42,-.3,.32],[7.15,.182,1.24,.24,.4],[7.68,.322,.74,0,.29],[8.26,0,.48,0,.117]])
+      layer(shimmer.buffer()||air.buffer(),[
+        [4.85,.062,.62,.32,.38],[5.48,.125,1.01,-.27,.51],[6.21,.096,1.13,.27,.37],
+        [6.91,.115,.98,-.21,.39],[7.87,.18,.92,.14,.278],[8.45,0,.91,0,.19]])
+      layer(air.buffer(),[
+        [7.87,.235,.81,-.08,.256],[8.27,.312,1.83,.04,.168],[8.65,0,.71,0,.129]])
+    }
     let flooding=0
     function voice(name,index){
       const wet=period==='future',ice=period==='past',sun=period==='solar'
@@ -559,6 +643,8 @@
       return name
     }
     function play(name,index,strength=1){
+      if(name==='transitStop')return stopTransit()
+      if(name==='transit')return transit(clamp(strength))
       const take=voice(name,index),volume=levels[take],amp=clamp(strength)
       if(!volume||!amp||document.hidden)return
       const now=ctx.currentTime,id=index+take
@@ -667,7 +753,10 @@
       ramp(rotor.gain,running?.166*spin+.056*pressure:0,.19)
       ramp(rotor.speed,.41+.613*spin*(state.proofRate||1)+.23*pressure,.41)
     }
-    return {ctx,play,update,setVolume:on=>ramp(master.gain,on?.79:0,on?.156:.016)}
+    return {ctx,play,update,stopTransit,setVolume(on){
+      if(!on)stopTransit()
+      ramp(master.gain,on?.79:0,on?.156:.016)
+    }}
   }
 
   let sound, enabled=false, timer
@@ -745,12 +834,14 @@
   document.addEventListener('visibilitychange',restore)
   window.addEventListener?.('pageshow',restore)
   window.addEventListener?.('focus',restore)
+  window.addEventListener?.('blur',()=>sound?.stopTransit())
   // Start only a quiet air loop on entry. Impact sounds require an action.
   window.WorksSound={
     isActive,unlock,mute,
     async toggle(){return isActive()?mute():unlock()},
     era(value){
       if(period===value)return
+      sound?.stopTransit()
       period=value
       if(isActive())sound.play(value==='home'?'horn':'arrival',-1,.49)
     },

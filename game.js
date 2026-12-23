@@ -241,7 +241,7 @@ function inspectField(i,p,c){
    return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
-function stopTransition(){sequence=look=null}
+function stopTransition(){transitPass.stop();sequence=look=null}
 function playAngles(steps){
  const from={yaw,pitch,zoom},frames=[]
  for(const [field,time,hold=0] of steps){
@@ -284,13 +284,14 @@ function reveal(i,event){
  if(!inspection)inspection={before:{yaw,pitch,zoom},station:i,field:event}
  if(event==='capture'){
    inspection.field='tide'
-   playAngles([['brake',.51,.65],['tide',.78]])
+   // The player's lens is already aimed at the mirror when the insert
+   // returns. A deliberate recheck at a completed bench can replay it.
+   transitPass.t=0;transitPass.active=true
+   sfx('transit',1,1)
+   playAngles([['tide',5.84]])
  }else if(event==='unfold'){
    inspection.field='catch'
    playAngles([['catch',.65]])
- }else if(event==='release'){
-   inspection.field='drive'
-   playAngles([['drive',.88]])
  }else if(event==='pour'){
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
  }else if(event==='unship'){
@@ -328,6 +329,7 @@ function arrive(){
  $('info').hidden=true
 }
 function back(){
+ if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
    sequence=null;look=inspection.before;inspection=null;focus=-1;syncLens();return
@@ -364,6 +366,13 @@ let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
+ if(transitPass.active){
+   stopTransition()
+   const to=frameVolume(transitFields.tide)
+   if(to)({yaw,pitch,zoom}=to)
+   view(0)
+   return
+ }
  const interrupting=!!(sequence||look)
  dismissSight();walkTo=null;stopTransition()
  if(interrupting&&inspection)inspection.field=null
@@ -526,6 +535,50 @@ function walk(dt){
  if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')
 }
 const basicFov=()=>Math.min(63,100/cam.aspect)
+// Camera knots in Transit rack coordinates. The view grazes the right
+// shoe, banks inboard over the rail and waits below the armillary.
+const transitRail=[
+ // seconds     lens centre       point of interest       vertical FOV, roll
+ [ .66,  1.47,1.985,2.242,  .06,1.94,.15, 40,-.028],
+ [1.12,  1.14,1.889,2.286,   .1,1.93,.16, 39,-.017],
+ [1.73,   .56,1.721,2.101,  .44,1.84,.14, 39, .007],
+ [2.34,   .81,1.666,1.294, 1.34,1.93,.12, 51, .064],
+ [2.87,  1.21,1.722, .818, 1.64,2.24,.16, 61, .095],
+ [3.35,  1.32,2.168, .696, 1.66,2.71,.18, 58, .065],
+ [3.88,  1.21,2.806, .939, 1.55,3.46,.17, 61,-.044],
+ [4.46,  1.19,3.516,1.347, 1.61,4.36,.31, 59,-.072],
+ [5.09,  1.02,3.881,2.182, 1.12,4.91,.37, 55,-.057],
+ [5.88,   .43,3.289,3.277,  .23,4.93,.41, 55,-.026],
+ [6.87,  .052,2.837,3.646,    0,4.94,.39, 52, .012],
+ [8.36, -.389,2.791,3.412,    0,4.94,.39, 53, .006],
+ [8.93, -.418,2.802,3.431,    0,4.94,.39, 53,    0],
+ [9.62, -.301,2.839,3.493,    0,3.13,.62, 62,    0],
+ [10.27, -.032,1.86,3.271,    0, .84,.98, 49,    0]]
+function railValue(t,k){
+ const q=transitRail,last=q.length-1
+ if(t<=q[0][0])return q[0][k]
+ if(t>=q[last][0])return q[last][k]
+ const j=q.findIndex(e=>e[0]>=t),a=q[j-1],b=q[j]
+ const p=q[Math.max(0,j-2)],n=q[Math.min(last,j+1)]
+ const dt=b[0]-a[0],u=(t-a[0])/dt
+ const m=j===1?0:dt*(b[k]-p[k])/(b[0]-p[0])
+ const v=j===last?0:dt*(n[k]-a[k])/(n[0]-a[0])
+ return a[k]+(b[k]-a[k])*easeLens(u)+u*(1-u)*((1-u)*m-u*v)
+}
+function travelLens(){
+ const t=transitPass.t
+ if(!transitPass.active)return
+ const knot=k=>railValue(t,k)
+ const point=k=>V(5.91-knot(k),knot(k+1),6.088-knot(k+2))
+ const a=easeLens(cl(t/.66,0,1))*(1-easeLens(cl((t-9.64)/1.08,0,1)))
+ const pos=cam.position.clone(),rot=cam.quaternion.clone()
+ cam.position.copy(point(1))
+ cam.lookAt(point(4))
+ cam.rotateZ(knot(8))
+ cam.position.lerp(pos,1-a);cam.quaternion.slerp(rot,1-a)
+ const fov=360/pi*Math.atan(Math.tan(knot(7)*pi/360)*Math.max(1,1.73/cam.aspect))
+ cam.fov+=a*(fov-cam.fov)
+}
 function view(dt){
  walk(dt)
  followContact(dt)
@@ -538,6 +591,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
+ travelLens()
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }

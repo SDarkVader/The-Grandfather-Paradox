@@ -13,22 +13,22 @@ The Grandfather Paradox is a landscape mobile engineering game. The protagonist'
 
 The game needs no model, API key or network inference. Keep personal saves and credentials out of prompts. The text files are ordinary source context and work without saved prompt IDs or an export from the game.
 
-| Fork and trunnions arrested | Handle released by the second port |
+| On the right guide | The clutch completes its turn |
 | --- | --- |
-| ![All four rings and the arrested fork](screenshots/transit-brake.jpg) | ![Folded-out grip on the back of the mirror](screenshots/transit-grip.jpg) |
+| ![Right carriage and pulse](screenshots/transit-shoe.jpg) | ![The four carriers above the cradle](screenshots/transit-zenith.jpg) |
 
 ## First request
 
 [Transit review](playground/transit.txt) asks the model to trace the working mechanism, identify a reproducible failure and propose a focused change. It deliberately leaves the player in charge of timing the fork and steering the reflection.
 
-## State of the game at 0.8.0
+## State of the game at 0.8.1
 
-- **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. Capture freezes all four. Two different planet positions supply the actual incident rays. The second port rolls the mirror over. A short pull reseats the folding grip. A full lift moves that object to the pilot carriage. A repeat stroke leaves an earned seat intact.
+- **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. A successful fork stroke stores the angles. A pulse crosses the scale, travels up the right guide and releases one cycle of the clutch. The four carriers settle at the captured angles. Two different planet positions supply the actual incident rays. The second port rolls the mirror over. A short pull reseats the folding grip. A full lift moves that object to the pilot carriage. A repeat stroke leaves an earned seat intact.
 - **Waterworks** measures the difference and sum of seated weights. A suspended weight contributes to neither. The overpressure cap latches. A candidate change must preserve overload, unloading, reset and recovery. Check that 10 against 4 reads 6 and 14.
 - **Pod** uses individual hull travellers, a shared bridge, two lifting arms, a seat and curved glazing. A shoulder ahead of the bridge can bind. The player can unload the catch and recover. New game offers a full story, a pod checkpoint and a core workbench in independent slots.
 - **Consequences** currently come from flyweight radius, spring span and coolant path. Shell alignment and the optics are construction constraints. They do not independently select the future. The 27 builds give five crossing outcomes. Preserve the ability to return and make things worse.
 - **Time and saves** use internal era names. The workshop is `now`, the survey is `future`, the crossing is `home` and the 1847 winter yard is `past`. Keep the story, pod and core slots isolated. The library uses schema 1 with up to six pre-press snapshots per slot.
-- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. Tapping the housing frames the active parts from the current eye. The view remains still while a player drags. Large changes in load can trigger interruptible shots. Adjust the timings in game.js and keep physical release independent of the camera. The year and place belong in the journal. Keep the upper left of the world clear of captions, banners, stripes and logos. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
+- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. Tapping the housing frames the active parts from the current eye. The view remains still while a player drags. Large changes in load can trigger interruptible shots. Only the successful Transit transfer travels away from the current view. Edit the rack coordinates and timings in `game.js`, the impulse and mechanical phase in `orrery.js` and the contact layers in `audio.js`. Preserve the player position and the ability to skip the pass without steering the mirror. Ordinary pickups have no shot. The year and place belong in the journal. Keep the upper left of the world clear of captions, banners, stripes and logos. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
 
 ## Refresh a source packet after a change
 

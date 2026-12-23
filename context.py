@@ -44,7 +44,8 @@ if __name__ == '__main__':
         (args.pack / 'Developer.txt').write_text(read('playground/developer.txt'), encoding='utf-8')
         (args.pack / 'Start here.md').write_text(read('PLAYGROUND.md'), encoding='utf-8')
         for name in ['API.md', 'playground/developer.txt', 'playground/transit.txt',
-                     'screenshots/transit-drive.jpg', 'screenshots/transit-brake.jpg', 'screenshots/transit-grip.jpg', 'screenshots/field-journal.jpg',
+                     'screenshots/transit-drive.jpg', 'screenshots/transit-charge.jpg',
+                     'screenshots/transit-shoe.jpg', 'screenshots/transit-zenith.jpg', 'screenshots/transit-grip.jpg', 'screenshots/field-journal.jpg',
                      'screenshots/hull.jpg', 'screenshots/pod.jpg', 'screenshots/waterworks.jpg']:
             (args.pack / name).parent.mkdir(exist_ok=True)
             copyfile(base / name, args.pack / name)

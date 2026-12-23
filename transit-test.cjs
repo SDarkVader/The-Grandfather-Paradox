@@ -11,7 +11,7 @@ async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
   const viewport={width:882,height:360}
-  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:process.env.MERIDIAN_FRAMES?1.5:1})
+  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:Number(process.env.MERIDIAN_DPR||1)})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))})
@@ -123,8 +123,18 @@ async function main(){
   await down('fork');await up()
   await wait(16,'brake')
   assert(await page.evaluate(()=>S.locked&&!S.seatEarned))
-  await wait(7,'light')
-  await wait(19,'mirror')
+  const hold=await page.evaluate(()=>[S.sun,S.luna])
+  const stages=[[26,'light'],[38,'crest'],[46,'bend'],[56,'contact'],
+     [65,'beside'],[74,'shaft'],[84,'bearing'],[92,'axle'],[102,'handoff'],
+     [115,'rise'],[130,'carriers'],[145,'noon'],[158,'zenith'],[172,'ray'],
+     [184,'down'],[202,'mirror']]
+  let at=16
+  for(const [next,name] of stages){
+    await wait(next-at,name);at=next
+    assert.deepEqual((await pose()).slice(0,3),start.slice(0,3))
+    assert.deepEqual(await page.evaluate(()=>[S.sun,S.luna]),hold)
+  }
+  assert(await page.evaluate(()=>!transitPass.active&&cam.position.distanceTo(eye)<.0001))
   await pull('lens',1,10)
   await wait(6,'first')
   assert.equal(await page.evaluate(()=>S.receiverCount),1)
@@ -135,8 +145,10 @@ async function main(){
   await wait(10,'reverse')
   assert.equal(await page.evaluate(()=>S.receiverCount),2)
   await wait(18,'grip')
+  const still=await pose()
   await pull('seatGrip',.31,11)
   await wait(26,'earned')
+  assert.deepEqual(await pose(),still)
   assert(await page.evaluate(()=>S.seatEarned&&!S.locked))
   assert.deepEqual((await pose()).slice(0,3),start.slice(0,3))
   if(cueLog)fs.writeFileSync(cueLog,JSON.stringify(await page.evaluate(()=>contacts)))
@@ -145,9 +157,21 @@ async function main(){
     return seat.objs.includes(window.carriageHandle.parent)
   })
   assert(handleInstalled,'Released handle missing from seat')
+  await page.evaluate(()=>back())
+  await advance(.82)
+  await down('bob');await up();await advance(.65)
   await pull('bob',1,8)
   assert(await page.evaluate(()=>S.seatEarned&&S.recheck&&!S.receiverCount))
-  assert.deepEqual(await page.evaluate(()=>fingers),Array(8).fill(true))
+  // Replaying from a completed station must still offer the shot. A
+  // tap in flight cannot also steer the mirror or claim a receiver.
+  await advance(16/18)
+  await down('fork');await up();await advance(3.51)
+  assert(await page.evaluate(()=>transitPass.active&&S.seatEarned))
+  await finger('touchStart',[viewport.width/2,viewport.height/2]);await up()
+  await advance(.13)
+  assert(await page.evaluate(()=>!transitPass.active&&!S.receiverCount&&S.tideX===0&&S.tideY===0&&
+    cam.position.distanceTo(eye)<.0001&&validControl(controls.find(c=>c.id==='lens'))))
+  assert.deepEqual(await page.evaluate(()=>fingers),Array(11).fill(true))
   assert.deepEqual(errors,[])
   console.log('PASS Transit, capture, two ports, folding grip, fixed eye, repeat stroke')
  }finally{await browser.close()}

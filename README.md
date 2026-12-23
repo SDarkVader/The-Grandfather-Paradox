@@ -48,11 +48,17 @@ If one shoulder binds, look underneath the shell. The two shoes share a bridge. 
 
 At Waterworks, lift a weight and watch both needles before you put it down. At Transit, follow the long pendulum's eccentric up to the outer carrier. The second shaft moves when the hammers meet. The fork can catch both shutters or rebound. The mirror stays bolted to its cradle until the mechanism frees its pivots.
 
-| The working stroke | The arrest |
+| The working stroke | The charge |
 | --- | --- |
-| ![The fork and both driving arcs from one standing position](screenshots/transit-drive.jpg) | ![The intercepted light source and the fork below it](screenshots/transit-brake.jpg) |
+| ![The fork and both driving arcs from one standing position](screenshots/transit-drive.jpg) | ![Amber on the copper grip and a discharge in the right scale](screenshots/transit-charge.jpg) |
 
-Tap the Transit nameplate to frame the pendulums and fork. Tap the upper rings for a closer look at the clock train. The view holds still through a stroke. When the fork catches both shutters, watch where the light lands.
+Tap the Transit nameplate to frame the pendulums and fork. Tap the upper rings for a closer look at the clock train. The view holds still through a stroke. If the fork catches both shutters, the energy sweeps the scales and the view travels beside the right contact. Look up through the turning rings. The reflected light leads back to the mirror.
+
+| Inside the guide | The armillary |
+| --- | --- |
+| ![Twin rollers crossing the right guide](screenshots/transit-shoe.jpg) | ![The turning armillary under the skylight](screenshots/transit-zenith.jpg) |
+
+Tap the scene once to skip the ride. You return to your original footing with the mirror in reach. Skipping leaves the two reflections for you to solve. Ordinary pickups and placements keep the view still.
 
 <details>
 <summary>What happens to the seat grip</summary>

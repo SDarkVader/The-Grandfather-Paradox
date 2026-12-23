@@ -31,10 +31,11 @@ class FakeContext{
   return {duration:length/sr,getChannelData:i=>a[i]}
  }
  createBufferSource(){
-  return node({start(){
+  return node({start(time=0){
+   this.started=time
    assert(this.buffer&&this.outputs.length)
    sources.push(this)
-  },playbackRate:param(1)})
+  },stop(time=0){this.stopped=time},playbackRate:param(1)})
  }
  async resume(){
   // Mobile pointer down can leave resume pending until a trusted touch end.
@@ -98,6 +99,19 @@ async function test(){
  console.time('Deferred beds')
  while(scheduled.length)scheduled.shift()()
  console.timeEnd('Deferred beds')
+ const firstPass=sources.length
+ a.play('transit',1)
+ const voices=sources.slice(firstPass)
+ assert(voices.length>4&&voices.every(connected),'Transfer layers must reach the mix')
+ assert(voices.some(v=>v.started>ctx.currentTime+4),'Missing upper bearing contact')
+ assert(voices.some(v=>v.loop&&v.stopped>ctx.currentTime+8),'Missing race tail')
+ ctx.currentTime+=2.75
+ a.play('transitStop',1)
+ assert(voices.every(v=>v.stopped>=ctx.currentTime&&v.stopped<ctx.currentTime+.12),
+   'Skipping the rail pass left a scheduled voice behind')
+ assert(!sources[0].stopped,'Cancelling a shot stopped the room')
+ console.log('Transfer contact, race tail and interruption verified')
+
  for(const name of ['keeper','seal']){
   refresh()
   a.play(name,4)
@@ -107,7 +121,7 @@ async function test(){
   refresh();a.play(name,4)
   assert.equal(first.buffer,sources.at(-1).buffer)
  }
- const loops=sources.filter(o=>o.loop)
+ const loops=sources.filter(o=>o.loop&&o.stopped===undefined)
  assert.equal(loops.length,16)
  for(const src of loops)assert(connected(src))
  // Source -> startup fade -> live level. Order follows loop definitions.

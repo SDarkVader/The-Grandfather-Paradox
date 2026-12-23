@@ -1,4 +1,5 @@
 "use strict";
+const transitPass={active:false,t:0,stop:null}
 {
 init({sun:0,luna:0,fork:0,seatEarned:false,locked:false})
 const world=(x,y,z)=>[x,y,z-6.2]
@@ -186,14 +187,14 @@ function globe(i){
 // Each open ring is its own rigid body. Axes intersect at the lamp.
 // The outer two run on coaxial shafts. A pair of cross journals carries
 // the inner two, so a change of inclination also moves the light source.
-const radius=[.427,.779,1.137,1.511],bodies=[]
+const radius=[.427,.779,1.137,1.511],bodies=[],plates=[]
 for(let i=3;i>=0;i--){
  const g=orbits[i]=group(i>1?head:orbits[i+1]),r=radius[i]
  const size=[.111,.141,.14,.168][i],a=[-.84,2.39,-2.42,-.67][i]
  g.name=['Ember','Ocean','Ice','Crown'][i]+' carrier'
  const gap=Math.asin((size*.955)/r)
  // Curved fork cut around the planet. End caps clamp its two polar pins.
- const travel=group(g);travel.rotation.z=a
+ const plate=plates[i]=group(g),travel=group(plate);travel.rotation.z=a
  const metal=i%2?gold:nickel
  arc(travel,i%2?bronze:steel,0,0,0,r,.039,.042,gap,tau-2*gap)
  for(const s of [-1,1]){
@@ -214,7 +215,7 @@ for(let i=3;i>=0;i--){
    if(Math.abs(t-pi)<.22||Math.min(t,tau-t)<gap+.04)continue
    box(travel,j%6?ink:cream,r*cos(t),r*sin(t),.026,j%6?.019:.036,j%6?.008:.018,.004).rotation.z=t
  }
- const b=bodies[i]=group(g,r*cos(a),r*sin(a),0)
+ const b=bodies[i]=group(plate,r*cos(a),r*sin(a),0)
  b.rotation.z=a
  mesh(b,new T.SphereGeometry(size,40,24),globe(i),0,0,0)
  if(i===3){
@@ -236,8 +237,9 @@ for(let i=3;i>=0;i--){
      cyl(g,bronze,0,s*.154,0,.044,.056)
    }
  }
- // Do not batch child gimbals into a parent. Each stays independently articulated.
- consolidate(g)
+ // The rolling scale turns in its bearing independently of the fixed pins.
+ consolidate(plate);g.remove(plate)
+ consolidate(g);g.add(plate)
 }
 // Enamel plate fixed to the front sill, below the full throw.
 const enamel=tex((c,n)=>{
@@ -621,7 +623,6 @@ bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1
 function finishTransit(){
  S.locked=S.recheck=false
  fall=0;liftBar=0
- reveal(1,'release')
  sfx('seal',1,.76)
 }
 function reversePlate(dt){
@@ -690,6 +691,194 @@ const lightPipes=[.009,.034].map((r,i)=>[0,1].map(()=>cyl(rays,i?haloMat:shaftLi
 // A shutter sweeps the shaft of light down the stopped instrument.
 // The moving terminus is the ray itself, not a screen-space hint.
 let brakeTime=S.locked?2:0
+// Transit closes a mechanical contact. The pulse is drawn on the actual
+// divided scale, up the two insulated risers and across the split axle.
+const leads=[],shuttles=[],rollers=[],discharge=group(rack)
+// A momentary amber filament under the live handle dies as the shoe
+// takes the load. Keep the copper visible through the spill.
+const filaments=group(carrier[0],0,-length[0]-.147,.233)
+const warmth=new T.MeshBasicMaterial({color:0xffb558,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+for(let j=-3;j<3;j++)cyl(filaments,warmth,(j+.5)*.032,0,0,.055,.009,'x')
+glow(filaments,0,0,.062,.54,0xff6325)
+const amber=filaments.children.at(-1)
+amber.scale.y=.315
+const phos=flat(0xb6ffff),palladium=mat(0xadc2c7,86)
+function luminousRail(parent,points,radius,shade){
+ const path=new T.CatmullRomCurve3(points.map(a=>V(...a)))
+ const n=132
+ const ink=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{progress:{value:0},amplitude:{value:0}},
+   vertexShader:`varying float u;
+    void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying float u;uniform float progress,amplitude;
+    void main(){
+      float h=progress-u;
+      float hot=smoothstep(-.009,.003,h);
+      float v=exp(-max(0.,h)*26.);
+      gl_FragColor=vec4(mix(vec3(.04,.69,.93),vec3(.85,1.,1.),v),amplitude*hot*(.23+.77*v));
+    }`
+ })
+ const tube=mesh(parent,new T.TubeGeometry(path,n,radius,7),ink,0,0,0)
+ tube.renderOrder=3
+ const bead=group(parent)
+ ball(bead,phos,0,0,0,radius*1.8)
+ const flares=[]
+ for(const [r,m] of [[.58,shade],[.22,0xe8ffff],[.82,shade]]){
+   glow(bead,0,0,.009,r,m)
+   const sprite=bead.children.at(-1)
+   if(r>.8)sprite.scale.y=.058
+   flares.push(sprite)
+ }
+ const tails=[]
+ for(let k=0;k<9;k++){
+   const spark=mesh(bead,new T.OctahedronGeometry(1),phos,0,0,0)
+   tails.push(spark)
+ }
+ return (phase,alpha,t)=>{
+   const p=cl(phase,0,1)
+   ink.uniforms.progress.value=p;ink.uniforms.amplitude.value=alpha
+   tube.visible=phase>0&&alpha>.01
+   bead.visible=phase>0&&phase<1
+   if(!bead.visible)return
+   path.getPointAt(p,bead.position)
+   const intensity=Math.min(1,Math.sin(p*pi)*11)*(.87+.11*sin(82*t))
+   flares.forEach((g,j)=>g.material.opacity=intensity*(j===2?.51:1))
+   for(let k=0;k<tails.length;k++){
+     const a=k*2.4+Math.sin(t*9+k),q=(t*4.8+k*.447)%1
+     const len=(.045+k*.011)*q
+     const spark=tails[k]
+     spark.position.set(len*cos(a),len*sin(a),q*.09)
+     spark.scale.set(.003,.051,.003).multiplyScalar((1-q)*intensity)
+     spark.rotation.z=a-pi/2
+   }
+ }
+}
+for(let i=0;i<2;i++){
+ const side=i?1:-1,r=length[i]+(i?.232:.123)
+ const arclight=[]
+ for(let j=0;j<=50;j++){
+   const a=i?-.211+1.03*j/50:.821-1.64*j/50
+   arclight.push([ax[i]+r*sin(a),pivotY-r*cos(a),.047])
+ }
+ const [x,y,z]=arclight.at(-1),lane=side*1.676
+ const track=[[x,y,z],[lane,y+.109,.104],[lane,2.18,.14],[lane,2.72,.14],[lane,3.175,.14],
+  [side*1.54,3.41,.157],[side*1.54,3.82,.197],[side*1.606,4.314,.292],
+  [side*1.747,4.695,.424],[side*1.752,frameY,.552],[side*1.521,frameY,.422]]
+ // Recessed porcelain chase with a silver ribbon and captive sliding shoe.
+ const bed=group(rack)
+ const insulator=track.map(([x,y,z])=>[x,y,z-.049])
+ pipe(bed,ink,insulator,.055)
+ for(let s of [-1,1])pipe(bed,palladium,insulator.map(([x,y,z])=>[x+s*.044,y,z+.014]),.012)
+ for(const h of [2.143,2.398,2.996,3.134]){
+   box(bed,porcelain,lane,h,.081,.174,.063,.185)
+   box(bed,bronze,lane,h,.168,.115,.026,.032)
+ }
+ for(const h of [3.47,3.53,3.61,3.69,3.77]){
+   cyl(bed,nickel,side*1.54,h,.14,.074,.012)
+ }
+ for(const h of [2.12,3.09]){
+   box(bed,ink,lane-side*.099,h,.092,.108,.08,.091)
+   nut(bed,lane-side*.113,h,.162,.032,nickel)
+ }
+ consolidate(bed)
+ const w=group(rack,lane,2.07,.148)
+ for(let j of [-1,1]){
+   box(w,nickel,j*.09,0,-.019,.046,.225,.224)
+   cyl(w,bronze,0,j*.092,.098,.029,.198,'x')
+   for(let s of [-1,1])cyl(w,ink,.078*s,j*.09,.098,.038,.029,'x')
+ }
+ box(w,porcelain,0,0,.069,.197,.153,.052)
+ box(w,bronze,0,0,.102,.128,.09,.019)
+ for(let j of [-1,1])box(w,turquoise,j*.023,0,.115,.061,.015,.014).rotation.z=-j*.72
+ // The ivory pin stripe around each independent bearing makes its
+ // rotation readable from beside the carriage.
+ for(const side of [-1,1]){
+   box(w,palladium,.119*side,.02,.015,.016,.188,.074)
+   for(const end of [-1,1]){
+     const tyre=group(w,side*.119,end*.09,.074)
+     cyl(tyre,ink,0,0,0,.053,.036,'x')
+     cyl(tyre,bronze,side*.019,0,0,.046,.016,'x')
+     cyl(tyre,nickel,side*.032,0,0,.033,.011,'x')
+     box(tyre,porcelain,side*.039,0,0,.006,.014,.058)
+     consolidate(tyre);tyre.removeFromParent()
+     rollers.push({tyre,w,end,side})
+   }
+ }
+ consolidate(w)
+ for(const link of rollers)if(link.w===w)w.add(link.tyre)
+ glow(w,0,0,.156,.525,0x46e9ff)
+ shuttles.push(w)
+ leads.push([luminousRail(discharge,arclight,.018,0x4edfff),luminousRail(discharge,track,.021,0x47eaff)])
+}
+// Narrow light shafts from the lamp have a soft falloff at both ends.
+// Their mouths stay on the journal even as the view crosses under it.
+const column=group(discharge,0,frameY,frameZ)
+const veil=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+ uniforms:{energy:{value:0},time:{value:0}},
+ vertexShader:`varying vec2 q;
+ void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 q;uniform float energy,time;
+ void main(){
+   float x=q.x*6.283185;
+   float lace=.3+.20*sin(x*12.+time)+.1*cos(x*29.-time*2.)+.16*cos(x*7.+time*.5);
+   float a=energy*pow(q.y,1.68)*smoothstep(.0,.06,q.y)*(.08+.31*lace);
+   gl_FragColor=vec4(mix(vec3(.14,.69,.98),vec3(1.,.83,.45),q.y),a);
+ }`
+})
+mesh(column,new T.CylinderGeometry(.084,1.007,3.51,64,1,true),veil,0,-1.755,0)
+glow(column,0,0,.143,2.05,0xffd28b)
+const radiant=column.children.at(-1)
+glow(column,0,0,.137,3.63,0x87eaff)
+const streak=column.children.at(-1);streak.scale.y=.133
+const timeEase=(t,start,span)=>smooth((t-start)/span)
+function conduct(t){
+ const running=t>0
+ discharge.visible=running
+ filaments.visible=running
+ const hotGrip=timeEase(t,.42,.67)*(1-timeEase(t,1.45,1.01))
+ amber.material.opacity=.86*hotGrip;warmth.opacity=.87*hotGrip
+ if(!running){
+   for(const o of shuttles){o.position.y=2.065;o.children.at(-1).visible=false}
+   return
+ }
+ const p=timeEase(t,.76,1.68),q=timeEase(t,2.19,2.96)
+ const flux=.96*(1-timeEase(t,4.89,.82))
+ for(let i=0;i<2;i++){
+   leads[i][0](p,flux,t)
+   leads[i][1](q,flux,t)
+   const spark=shuttles[i].children.at(-1)
+   spark.visible=t>2.37&&t<4.28
+   spark.material.opacity=.86*timeEase(t,2.37,.56)*(1-timeEase(t,3.52,.76))*(.78+.22*sin(38*t))
+   shuttles[i].position.y=2.065+.918*timeEase(t,2.62,1.02)*(1-timeEase(t,5.13,1.24))
+ }
+ for(const {tyre,w} of rollers)tyre.rotation.x=(w.position.y-2.065)/.053
+ const rotation=timeEase(t,4.68,3.63),tail=timeEase(t,5.02,3.4)
+ // The sliding shoe closes a single-turn clutch on each outer spindle.
+ // Inner carriers co-rotate with their parents and return to the captured
+ // phase so the optical solution is identical after a skip or a reload.
+ orbits[3].rotation.x+=rotation*tau
+ orbits[2].rotation.x-=tail*tau
+ orbits[1].rotation.y+=tail*tau
+ orbits[0].rotation.x-=rotation*tau*2
+ for(let i=0;i<4;i++)plates[i].rotation.z=(i%2?1:-1)*tau*(i===3?tail:rotation)
+ const arc=timeEase(t,4.63,.65)*(1-timeEase(t,9.25,.75))
+ const focus=timeEase(t,7.42,.98)*(1-timeEase(t,9.01,.9))
+ veil.uniforms.energy.value=arc*(.82+.77*focus)
+ veil.uniforms.time.value=t*1.46
+ radiant.material.opacity=.46*arc+.45*focus
+ streak.material.opacity=.22*arc+.71*focus
+}
+
+transitPass.stop=()=>{
+ if(!transitPass.active)return
+ transitPass.active=false
+ sfx('transitStop',1)
+ brakeTime=2;withdraw=1
+ for(const plate of plates)plate.rotation.z=0
+ conduct(0)
+}
 const pinchPlates=[]
 for(const side of [-1,1]){
  const holder=group(head,side*1.763,0,0)
@@ -766,7 +955,7 @@ function optics(dt){
  if(!S.receiverCount&&S.tideFold>0)S.tideFold=Math.max(0,S.tideFold-dt*1.04)
  foldBaffle()
  const prev=brakeTime
- brakeTime=S.locked?Math.min(2,brakeTime+dt):0
+ brakeTime=transitPass.active?cl(transitPass.t-8.11,0,2):S.locked?Math.min(2,brakeTime+dt):0
  const squeeze=smooth((brakeTime-.38)/.34)
  if(prev<.72&&brakeTime>=.72)sfx('ratchet',1,.48)
  for(const {end,shoe} of pinchPlates)shoe.position.y=end*.132*(1-squeeze)
@@ -812,6 +1001,11 @@ tick(dt){
  if(!S.locked)rev+=dt*(S.receiverCount===2?.55:.19)
  orbits[1].rotation.y=1.29-rev*.64
  orbits[0].rotation.x=1.01+rev*1.68
+ if(transitPass.active){
+   transitPass.t+=dt
+   if(transitPass.t>=10.72)transitPass.active=false
+ }
+ conduct(transitPass.active?transitPass.t:0)
  optics(dt)
  gate.position.y+=((hot()?3.81:2.48)-gate.position.y)*(1-Math.exp(-dt*3))
  flames.intensity=hot()?31+4*sin(clock*21):6+sin(clock*9)
