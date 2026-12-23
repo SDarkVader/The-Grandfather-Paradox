@@ -1,0 +1,268 @@
+const el=id=>document.getElementById(id)
+const paths={
+ x:'M5 5l14 14M5 19 19 5',down:'M5 9l7 7 7-7',next:'M9 5l7 7-7 7',plus:'M12 4v16M4 12h16',
+ play:'M6 4v16l13-8z',check:'M4 12l5 5 11-11',
+ settings:'M9 2h6l.7 3 2.1 1.2 3-.9 2 4-2.1 2v2l2 2-2.2 4-2.9-.9-2.1 1.2-.6 2.5H9l-.7-2.6-2.1-1.2-2.9.8-2.1-4 2.1-1.9v-2.4l-2-1.9 2.2-4 2.8 1 2.1-1.2z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ archive:'M3 8h18V4H3zM5 8v12h14V8M10 12h4',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ branch:'M10 4l2-2 2 2-2 2zM12 6v4M5 16v-3l7-3 7 3v3M5 16l3 3-3 3-3-3zM19 16l3 3-3 3-3-3z',
+ refresh:'M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6',
+ light:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+ sound:'M4 9h4l6-5v16l-6-5H4zM17 8q4 4 0 8m2-11q7 7 0 14',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
+ book:'M3 4q5-1 9 2q4-3 9-2v15q-5-1-9 2q-4-3-9-2ZM12 6v15',
+ tool:'M6 6h12v12H6zM2 9h4m-4 6h4M18 9h4m-4 6h4M9 2v4m6-4v4M9 18v4m6-4v4M10 10h4v4h-4z',
+ user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0Z'
+}
+const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+(name==='play'?'style="fill:currentColor"':'')+'><path d="'+paths[name]+'"/></svg>'
+document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon))
+const panel=el('panel'),content=el('contents')
+let frame=null,session=null,noticeTimer,paused=false,installed=null,waiting=null
+function showWarning(){
+ el('warning').hidden=!storageWarning
+ el('warning').textContent=storageWarning
+}
+function notify(message){
+ clearTimeout(noticeTimer)
+ const n=el('notice');n.textContent=message;n.hidden=false
+ if(panel.open)panel.append(n);else document.body.append(n)
+ noticeTimer=setTimeout(()=>n.hidden=true,3700)
+}
+function render(){
+ directControls()
+ const p=current(),slot=playing()
+ el('avatar').textContent=Array.from(p.name)[0].toUpperCase()
+ el('player').textContent=p.name
+ el('play').lastElementChild.textContent=slot?'Continue story':'New game'
+ el('resumeNote').hidden=el('new').hidden=!slot
+ el('resumeNote').textContent=slot?describe(slot.state)+'  ·  '+slot.name:''
+ el('upgrade').hidden=!waiting||!!frame
+ showWarning()
+}
+function node(tag,cls,text){
+ const n=document.createElement(tag);if(cls)n.className=cls
+ if(text!=null)n.textContent=text
+ return n
+}
+function add(n){content.append(n);return n}
+const note=text=>add(node('p','',text))
+const label=text=>add(node('small','label',text))
+function button(text,action,cls='',parent=content){
+ const n=node('button',cls,text);n.type='button';n.onclick=action;parent.append(n);return n
+}
+function row(key,title,body,action,selected=false){
+ const n=button('',action,'row'+(selected?' selected':''))
+ n.innerHTML='<i>'+icon(key)+'</i><span></span><i>'+icon(selected?'check':'next')+'</i>'
+ n.children[1].append(node('strong','',title),node('em','',body));return n
+}
+function screen(name,kicker='Meridian Works'){
+ el('notice').hidden=true
+ el('heading').textContent=name;el('kicker').textContent=kicker
+ content.replaceChildren()
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0
+ el('dismiss').focus({preventScroll:true})
+}
+function ask(title,placeholder,value,submit,action,back){
+ screen(title,current().name)
+ const form=add(node('form')),input=node('input')
+ input.placeholder=placeholder;input.setAttribute('aria-label',placeholder)
+ input.value=value;input.maxLength=32;input.required=true
+ const b=node('button','primary',submit)
+ form.append(input,b)
+ form.onsubmit=e=>{e.preventDefault();if(input.value.trim())action(input.value.trim())}
+ if(back)button('Back',back)
+ input.focus();input.select()
+}
+function profiles(){
+ screen('Profiles','On this device')
+ for(let p of library.profiles){
+  row('user',p.name,p.slots.length+' saved '+(p.slots.length===1?'game':'games'),()=>{
+   library.active=p.id;persist();render();panel.close()
+  },current()===p)
+ }
+ button('Create profile',()=>ask('New profile','Player name','','Create profile',name=>{
+  const p=makeProfile(name);library.profiles.push(p);library.active=p.id;persist();panel.close();render()
+ },profiles),'primary')
+ button('Rename current profile',()=>ask('Rename profile','Player name',current().name,'Rename',name=>{
+  current().name=name;persist();render();profiles()
+ },profiles))
+
+}
+function start(slot){
+ const p=current()
+ if(!p.slots.includes(slot))p.slots.unshift(slot)
+ p.active=slot.id;persist();render();launch()
+}
+function newGame(){
+ screen('New game',current().name)
+ note('My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.')
+ const p=current(),next=p.slots.length+1
+ row('book','Begin the story','1890 · Build the carriage and its core from scratch.',()=>start(makeSlot('Story '+next,'story')))
+ row('tool','Start at the workbench','Test the time loop with a finished carriage and an empty bearing bed.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
+ note('Each start creates a new save. Your other timelines stay intact.')
+}
+const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+function saves(){
+ const p=current()
+ screen('Save games',p.name)
+ if(!p.slots.length)note('Your first save begins when you start a game.')
+ for(const s of [...p.slots].sort((a,b)=>b.time-a.time)){
+  row(s.mode==='core'?'tool':'book',s.name,describe(s.state)+' · '+date(s.time),()=>details(s),s===playing())
+ }
+ button('New game',newGame,'primary')
+
+}
+function details(s){
+ screen(s.name,describe(s.state))
+ const report=s.state?.records||[]
+ note(date(s.time)+' · '+report.length+' archived '+(report.length===1?'crossing':'crossings')+(savedTrain(s.state)?' · Chapter cleared':''))
+ button('Continue story',()=>start(s),'primary')
+ button('Story map',()=>storyMap(s))
+ button('Branch from this save',()=>ask('New timeline','Name','Branch '+(current().slots.length+1),'Open branch',name=>{
+  start({...copy(s),name,id:uid(),time:Date.now()})
+ },()=>details(s)))
+ button('Rename',()=>ask('Rename save','Name',s.name,'Save name',name=>{
+  s.name=name;persist();render();details(s)
+ },()=>details(s)))
+ button('Delete save',()=>{
+  screen('Delete save?',s.name)
+  note('This will remove this timeline and its rewind points. Other saves will stay intact.')
+  button('Cancel',()=>details(s),'primary')
+  button('Delete this timeline',()=>{
+   const p=current();p.slots=p.slots.filter(v=>v!==s)
+   if(p.active===s.id)p.active=p.slots[0]?.id||null
+   persist();render();saves()
+  })
+ })
+ button('All saves',saves)
+}
+function storyMap(slot){
+ const s=slot?.state||{}
+ screen('Story map',slot?.name||'Chapter I · The Last Crossing')
+ if(slot)note(describe(s)+' · Passage '+((s.cycle||0)+1))
+ else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
+ const route=add(node('div','map'))
+ const step=(name,met,parent=route)=>{
+  const n=node('div','node'+(met?' met':''),name)
+  n.setAttribute('aria-label',name+(met?', reached':', ahead'));parent.append(n)
+ }
+ step('1890  /  Meridian Works',!!slot)
+ const branches=node('div','fork');route.append(branches)
+ for(const [name,met] of workshop(s))step(name,met,branches)
+ step('Carriage assembled',s.canopyFit&&s.ringTrue&&s.keelFit&&s.seatFit&&s.shellFit)
+ step('Core fitted',s.coreFit||s.cycle)
+ step('2140  /  Survey station',s.era==='future'||s.records?.length)
+ const signals=[['Siphon','pump','wet'],['Solar shield','heat','hot'],['Beam relay','signal','late']].filter(([n,k,key])=>s.calibrated?.[k]||s.incident?.[key])
+ if(signals.length){
+  const forks=node('div','fork');route.append(forks)
+  for(const [title,k,key] of signals)step(title,s.calibrated?.[k]||({wet:s.futureDry,hot:s.cellFit,late:s.beamPower})[key],forks)
+ }
+ step('Recover the crossing record',s.records?.length)
+ step('Now  /  Meridian Viaduct',s.records?.some(r=>r.witnessed)||s.era==='home')
+ if(s.pastFixed||s.era==='past')step('1847  /  Foundation well',true)
+ step('Bring her home',savedTrain(s))
+ if(s.records?.length){
+  label('Crossing history')
+  for(const r of s.records.slice().reverse()){
+   note('Passage '+(r.cycle+1)+' · '+(r.witnessed?outcomes[r.outcome]:'Record recovered'))
+  }
+ }
+ if(slot?.marks.length){
+  label('Revisit a build')
+  note('Return to the moment before the press closed. Each choice below opens a new timeline and keeps this one intact.')
+  for(const point of slot.marks.slice().reverse()){
+   const title='Passage '+(point.cycle+1)
+   const desc=[['Inner','Middle','Outer'][point.massRadius],['Long','Medium','Short'][point.springSeat],['Bypass','Single','Double'][point.coolingPath]].join(' · ')
+   row('branch',title,desc,()=>start(makeSlot('Branch '+(current().slots.length+1),slot.mode,copy(point))))
+  }
+ }
+ button(slot?'Continue story':'New game',()=>slot?start(slot):newGame,'primary')
+}
+function directControls(){
+ for(const [id,on,path,tip] of [
+  ['motion',library.motion,library.motion?'M8 5v14M16 5v14':paths.play,'title motion'],
+  ['volume',library.sound,library.sound?paths.sound:'M4 9h4l6-5v16l-6-5H4zM17 9l6 6m0-6-6 6','game sound']]){
+  const control=el(id)
+  control.innerHTML='<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
+  control.setAttribute('aria-pressed',String(on))
+  control.title=(on?'Disable ':'Enable ')+tip
+ }
+}
+function pauseGame(){
+ if(!frame||paused)return
+ paused=true;frame.contentWindow.haltGame(true)
+ pauseMenu()
+}
+function pauseMenu(){
+ screen('Paused',current().name+' · '+playing().name)
+ note(describe(playing().state))
+ note(storageWarning||'Saved on this device at '+date(playing().time))
+ button('Resume',()=>panel.close(),'primary')
+ button('Save a copy',()=>ask('Save a copy','Save name','Checkpoint '+(current().slots.length+1),'Save game',name=>{
+  const duplicate={...copy(playing()),id:uid(),name,time:Date.now()}
+  current().slots.unshift(duplicate)
+  persist();pauseMenu();notify(storageWarning||'Saved '+name)
+ },pauseMenu))
+
+ if(waiting)button('Save & update',acceptUpdate)
+ button('Save & exit to title',()=>{
+  if(!persist()){notify(storageWarning);return}
+  leave()
+ })
+}
+function leave(){
+ if(!frame)return
+ frame.contentWindow.haltGame?.(true)
+ const old=frame;session=null;frame=null;paused=false
+ old.remove();panel.close();el('loading').hidden=true
+ el('landing').hidden=false;render();lights(true)
+}
+function launch(){
+ if(frame)return
+ panel.close();el('loading').hidden=false;el('landing').hidden=true
+ el('upgrade').hidden=true
+ const slot=playing(),id=uid()
+ frame=node('iframe');frame.title='Meridian Works · The Last Crossing'
+ frame.allow='autoplay; fullscreen'
+ lights()
+ session={id, state:copy(slot.state||{}),sound:library.sound,
+  save(state){if(session?.id===id&&playing()===slot)saveFrame(state)},
+  onSound(value){if(session?.id===id){library.sound=value;persist()}},
+  pause:pauseGame,
+  ready(){
+   if(session?.id!==id)return
+   el('loading').hidden=true;frame.focus()
+  }}
+ window.Meridian=session
+ frame.srcdoc=GAME
+ document.body.append(frame)
+}
+panel.addEventListener('close',()=>{
+ if(paused&&frame){
+  paused=false;frame.contentWindow.haltGame(false);frame.focus()
+ }
+})
+el('abort').onclick=leave
+el('dismiss').onclick=()=>panel.close()
+el('profile').onclick=profiles
+el('new').onclick=newGame
+el('play').onclick=()=>playing()?launch():newGame()
+el('volume').onclick=()=>{
+ library.sound=!library.sound;persist();directControls()
+}
+el('motion').onclick=()=>{
+ library.motion=!library.motion;persist();lights(true);directControls()
+}
+el('saves').onclick=saves
+el('story').onclick=()=>storyMap(playing())
+el('install').onclick=installPage
+el('updates').onclick=checkUpdate
+el('upgrade').onclick=updatePage
+openLibrary()
+const lights=illuminate()
+render()
+window.addEventListener('storage',e=>{
+ if(e.key!==ledgerKey||e.newValue===rev)return
+ if(frame||panel.open||storageWarning){storageWarning='Another tab is using this profile. Reload to use its latest save.';showWarning()}
+ else{openLibrary();render();lights(true)}
+})

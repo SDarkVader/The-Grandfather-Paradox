@@ -1,4 +1,4 @@
-"""Build both self-contained HTML editions without fetching any dependencies."""
+"""Pack the Pages game and both direct-play editions without fetching any dependencies."""
 from pathlib import Path
 import json
 import re
@@ -10,7 +10,7 @@ out.mkdir(exist_ok=True)
 def inline(match):
     return '<script>\n' + (root / match[1]).read_text(encoding='utf-8') + '\n</script>'
 
-source = (root / 'index.html').read_text(encoding='utf-8')
+source = (root / 'game.html').read_text(encoding='utf-8')
 page = re.sub(r'<script src="([^"]+)"></script>', inline, source)
 page += '<!--' + (root / 'THREE-LICENSE.txt').read_text(encoding='utf-8') + '-->'
 (out / 'Meridian-V.html').write_text(page, encoding='utf-8')
@@ -21,3 +21,34 @@ assert all(bench[k] == -1 for k in ['massRadius', 'springSeat', 'coolingPath'])
 state = json.dumps(bench, separators=(',', ':')).replace('<', r'\u003c')
 quick = page.replace('<body>', '<body><script>window.workbench=' + state + '</script>', 1)
 (out / 'Meridian-V-Core.html').write_text(quick, encoding='utf-8')
+
+# The launcher and live game ship atomically as one offline-capable document.
+# No external script URL can go stale during an interrupted deployment.
+from base64 import b64encode
+from title.wordmark import plate
+from hashlib import sha256
+title = root / 'title'
+
+def read(path):
+    return (title / path).read_text(encoding='utf-8')
+
+def blob(path):
+    return b64encode((title / path).read_bytes()).decode('ascii')
+
+parent = '<script>window.storyHost=parent.Meridian;window.workbench=window.storyHost.state</script>'
+game = page.replace('<body>', '<body>'+parent, 1)
+version = json.loads((root / 'package.json').read_text())['version']
+parts = {
+    'ICON': blob('touch.png'), 'PAINT': blob('crossing.webp'), 'FONT': blob('space-grotesk.woff2'), 'UIFONT': blob('dm-sans.woff2'), 'PLATE': plate(),
+    'BENCH': state, 'GAME': json.dumps(game,ensure_ascii=False).replace('<',r'\u003c'),
+    'CSS': read('menu.css'), 'VERSION':version, 'LICENSE':(read('OFL.txt')+read('DM-OFL.txt')).replace('--','- -'),
+    'CODE':'\n'.join(read(s+'.js') for s in ['ledger','light','menu','offline'])
+}
+doc = read('menu.html')
+for k,v in parts.items():
+    doc = doc.replace('@'+k+'@', v)
+worker = read('worker.js')
+digest = sha256((doc+worker+(root / 'app.webmanifest').read_text()+blob('icon192.png')+blob('icon512.png')).encode()).hexdigest()[:12]
+for name,data in [('index.html',doc),('sw.js',worker)]:
+    (root / name).write_text(data.replace('@RELEASE@',digest),encoding='utf-8')
+print('Meridian', version, digest)

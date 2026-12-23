@@ -1,12 +1,26 @@
-# Meridian Works V · Engineering notes
+# Meridian Works · Engineering notes
 
 **Spoilers ahead.** This document describes the mechanisms, consequences and test harness for The Last Crossing.
 
 ## Running and packing
 
-The game runs from classic scripts loaded in the order listed in [index.html](index.html). Three.js is vendored. The runtime has no network dependency. `python3 pack.py` inlines the scripts and Three.js license into both HTML files in `dist/`. The Core edition injects [bench.json](bench.json), a checkpoint after carriage construction, before game initialization. Both editions use the same simulation. To reproduce the checkpoint and testing images see the checks below.
+The launcher source is in `title/`. Edit the title composition in `menu.html`, controls in `menu.js`, local storage in `ledger.js`, animation in `light.js` and cut lettering in `wordmark.py`. The Three.js runtime loads the classic scripts listed in [game.html](game.html). `python3 pack.py` inlines the game, fonts, compressed scenery and licenses into `index.html`, emits `sw.js` and refreshes the two direct-play files under `dist/`. Serve the repository root. There is no CDN or API dependency at play time.
 
-The main browser entry point is [game.js](game.js). [engine.js](engine.js) owns the mutable save object `S`. Calls to `init(defaults)` preserve existing fields. Normal saves use `meridian.v.01` and the workbench edition uses `meridian.v.01.bench`. Persistence depends on browser storage permissions and origin. Private sessions and some local file viewers can discard progress.
+### Saving and continuing
+
+The title page hosts the running game in a same-origin `srcdoc` frame. It starts the child with a snapshot and receives the full `S` state plus player pose through the per-session host. A stale frame cannot save over another slot. The pause control stops simulation and sound. On a cold load the camera restores to a valid saved position, with the pilot harness released, power at rest and transient gestures reset. Pending timed actions may have to be repeated. The game persists on pointer release, backgrounding and roughly every two seconds during play.
+
+The device key is `grandfather.meridian.library.1` with schema version 1. The root stores active profile ID, sound, motion and profiles. Each profile owns its active slot and a list of independent saves. Each save has a stable ID, name, mode, modification time, game state and up to six pre-press snapshots. A new branch copies the selected state and leaves the source save unchanged. Profiles and slots can coexist without sharing evidence. Storage writes check the previous revision and read back the new value. A conflict or failed write is reported. Game releases use an independent build identifier. Future changes to mandatory fields require a migration before validation in `openLibrary()`.
+
+Standalone V saves under `meridian.v.01` and `meridian.v.01.bench` on the same origin are copied into the initial profile when compatible. New workbench runs use [bench.json](bench.json). An installed app and a browser may have separate origins or storage partitions.
+
+### Build and deploy
+
+GitHub Pages serves `main` at `/(root)` over HTTPS. Keep `.nojekyll` and relative URLs. The release identifier covers the packed document, manifest, icons and worker source. The service worker checks the release identifier before caching the new document. A waiting update is offered on the menu and pause screen. The current page keeps running until the player chooses to reload or closes all tabs. Only this app's old caches are removed on activation. Browser saves live separately.
+
+1. Edit the sources, bump the display version in `package.json` for a release and run `npm run check`.
+2. Review the changes, including generated `index.html`, `sw.js` and both `dist/` files. Commit them together to `main`.
+3. After GitHub Pages deploys the commit, run `npm run test:live` to check the HTTPS version in a clean browser context. Publication may lag the Git push.
 
 ## From a hand movement to a crossing
 
@@ -39,8 +53,7 @@ Use a recent Node.js with npm and Python 3. The capture scripts target Linux wit
 
 ```sh
 npm install
-npm test
-npm run build
+npm run check
 npm run shots
 ```
 
@@ -49,3 +62,7 @@ npm run shots
 - To repeat a collision, cascade and safe crossing in one journal, run `node simulate.cjs --quick 111 120 021`.
 - `npm run shots` captures scripted save states, repacks the game and runs [check.cjs](check.cjs) in headless Chromium. It samples the live audio mix before, during and after mute, checks walking and fixed-position focus, drags the brake and return strip and seats a flyweight at portrait size. It uses controlled frame steps for reproducible images. These checks do not measure real-device performance.
 - The README images are the captures `/tmp/mwv-{bed,breach,solar,glass,crossing}.jpg` copied to `screenshots/` as `core-1890.jpg`, `breach-2140.jpg`, `shield-2140.jpg`, `archive-2140.jpg` and `crossing-2026.jpg`, respectively.
+
+
+- `save-test.cjs` round-trips checkpoints from three real simulated crossings, covering legacy migration, concurrent writes, repeat journeys and the safe crossing.
+- `npm run test:browser` uses a disposable local HTTP server on the Pages subpath and a touch-enabled Chromium context. It switches between two releases, then tests offline restart, branching, profile isolation, restoration and launching the downloaded bytes without network access. The title animates normally. After the first WebGL frame, the test drives game time explicitly. `npm run test:live` uses the deployed site and skips the simulated release switch.

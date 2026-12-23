@@ -9,7 +9,7 @@ back:'M20 12H4M12 4l-8 8 8 8',closer:'M5 12h14m-7-7v14',farther:'M5 12h14',close
 wide:'M3 10V4h6M15 4h6v6m0 4v6h-6M9 20H3v-6M9 12h6'}
 function glyph(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
 for(let k of ['marks','sound','notes','back','close']){$(k).innerHTML=glyph(k);$(k).title=$(k).getAttribute('aria-label')}
-let keys={},stick=[0,0],walking=false,show=false,longTimer,showTimer,look=null,walkTo=null,muteChoice=false
+let keys={},stick=[0,0],walking=false,show=false,longTimer,showTimer,look=null,walkTo=null,muteChoice=window.storyHost?.sound===false
 let audioTicket=0
 function speaker(){
  let yes=WorksSound.isActive?.()
@@ -18,7 +18,7 @@ function speaker(){
  $('wake').hidden=yes||muteChoice
 }
 function wakeAudio(e){
- if(muteChoice||e?.target===$('sound')||e?.target?.closest?.('#sound')||WorksSound.isActive?.())return
+ if(window.halted||muteChoice||e?.target===$('sound')||e?.target?.closest?.('#sound')||WorksSound.isActive?.())return
  const ticket=++audioTicket
  WorksSound.unlock?.().then(()=>{if(ticket===audioTicket)speaker()}).catch(speaker)
 }
@@ -26,6 +26,7 @@ for(let k of ['pointerdown','pointerup','keydown','touchend'])document.addEventL
 $('sound').onclick=()=>{
  if(WorksSound.isActive()){audioTicket++;muteChoice=true;WorksSound.mute()}
  else {muteChoice=false;wakeAudio()}
+ window.storyHost?.onSound(!muteChoice)
  speaker()
 }
 $('wake').onclick=()=>{muteChoice=false;wakeAudio()}
@@ -144,7 +145,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{keys[e.code]=1;if(e.key==='Escape')back();if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&zoom<=1.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -331,6 +332,7 @@ function adapt(dt){
 }
 let last=performance.now(),lastSave=0,lastThroat=S.throat
 function frame(now){
+ if(window.halted){last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
  for(let spec of specs)spec.tick(dt)
@@ -344,4 +346,26 @@ function frame(now){
 }
 window.onpagehide=()=>{if(!replacing)save()}
 S.boarded=false;S.run=false;S.throttle=S.beltL=S.beltR=S.glassDraw=S.rpm=S.dwell=0
-zone();arrive();frame(last)
+zone();arrive()
+if(window.storyHost){
+ const host=window.storyHost
+ document.body.classList.add('hosted')
+ $('reset').hidden=true
+ $('pause').hidden=false
+ $('pause').onclick=()=>host.pause()
+ const q=S.pose
+ if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
+  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,1,5)
+ }
+ window.haltGame=on=>{
+  if(on){
+   window.halted=true;walkTo=null;window.onblur();WorksSound.mute?.()
+  }else{
+   last=performance.now();window.halted=false;wakeAudio();speaker()
+  }
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
+ save()
+}
+frame(last)
+window.storyHost?.ready()

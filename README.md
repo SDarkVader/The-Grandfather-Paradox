@@ -1,18 +1,28 @@
 # The Grandfather Paradox
-## Meridian Works V · The Last Crossing
+## Meridian Works · The Last Crossing
 
 > My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.
 
 The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140 the crossing exists only in a survey archive. Recover its last recording, travel back to three seconds before the accident and watch what your engine did. You can take what you learn back to the workbench.
 
-### Play
+**[Play The Grandfather Paradox](https://sdarkvader.github.io/The-Grandfather-Paradox/)**
 
-Choose an edition, then use **Download raw file** on GitHub and open the saved HTML in a WebGL-enabled browser. Both files include the game, Three.js and the sound engine. No server is required to play a downloaded edition.
+[![Meridian Works title screen](screenshots/title.jpg)](https://sdarkvader.github.io/The-Grandfather-Paradox/)
 
-- **[Start at the bearing bed](dist/Meridian-V-Core.html)** to try the time loop first. The carriage is built. Every core part is still on the bench.
-- **[Start in the workshop](dist/Meridian-V.html)** for the full chapter. Work the waterworks, foundry, ball race and transit instrument to build the carriage before fitting the engine.
+### Play on your phone
 
-Each edition keeps its own journal and progress where the browser allows local storage. On phones that preview HTML as text, serve the repository as a static site and open it in the browser. Landscape gives the most room for two-handed work.
+Open the game in Safari or Chrome. Choose **New game → Begin the story** for the complete workshop. **Start at the workbench** opens the same chapter with the carriage assembled. Each start occupies its own save.
+
+- **Continue story** resumes the active timeline. The game automatically saves on interactions, while playing and when the app goes into the background. Use the player name in the header to create or switch local profiles.
+- **Pause → Save a copy** keeps an extra checkpoint. **Save games** lets you revisit, rename, branch or remove timelines. The story map lets you return to one of the last six bearing presses in that timeline. The original result stays in its own save.
+- **Install & download** explains home-screen installation and offers a single-file HTML copy. On iOS use Safari's Share menu. On Android use Chrome’s Install app or Add to Home screen. Open the installed game while online once and wait for **Offline ready**.
+- **Updates** arrive through the same URL. Return to the title screen and choose **Update ready**. Tap the build number to check manually. A release never reloads the running puzzle mid-gesture.
+
+Progress is local to the browser or installed app. Use the same one each time. Clearing site data or using private browsing can remove saves. Separate browsers, phones and file copies do not share a profile. The game has no accounts or server-side player database.
+
+### Offline copies
+
+The title screen's **Download game** link saves the entire current game as an HTML file. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
 
 ### 1890 · Build
 
@@ -44,14 +54,16 @@ Draw down the striped brake. A short pull lets you examine the approach and rewi
 | Look around | Drag empty space | |
 | Inspect in place | Tap machinery, pinch or scroll to zoom | F to focus or back out, Esc to step back |
 | Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
-| Find grips, change audio, read or restart | Eye, speaker and journal in the upper right | |
+| Find grips, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
 
-Sound starts on the first gesture. Use the journal for observations and comparisons. Restarting a chapter clears that edition's progress.
+Sound starts on the first gesture. Use the journal for observations and comparisons.
 
 ### Development
 
 This is a playable browser prototype. The mechanical model uses tuned response curves. The 3D scenery, moving parts and audio are generated at runtime. Gameplay captures above come from the current build using repeatable test states.
 
-Serve the source from the repository root with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000/). Run `python3 pack.py` to rebuild both standalone editions. See [engineering notes and tests](API.md) for implementation details and **puzzle spoilers**.
+Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
 
-Three.js r160 is bundled under its [MIT license](THREE-LICENSE.txt).
+For the next development session, start with [the project handover](PLAYGROUND.md).
+
+Three.js r160 uses the [MIT license](THREE-LICENSE.txt). [Space Grotesk](title/OFL.txt) and [DM Sans](title/DM-OFL.txt) use the SIL Open Font License.

@@ -1,12 +1,15 @@
 {
   "name": "meridian-works",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A mechanical time-travel puzzle built with Three.js",
   "scripts": {
     "build": "python3 pack.py",
-    "test": "node audio-test.cjs && node matrix.cjs",
-    "shots": "node capture.cjs --quick 200 && node capture.cjs 111 120 021 && python3 pack.py && node check.cjs"
+    "test": "node audio-test.cjs && node matrix.cjs && node save-test.cjs",
+    "shots": "node capture.cjs --quick 200 && node capture.cjs 111 120 021 && python3 pack.py && node check.cjs",
+    "test:browser": "node e2e.cjs",
+    "test:live": "node e2e.cjs --live",
+    "check": "npm run build && npm test && npm run test:browser"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100",

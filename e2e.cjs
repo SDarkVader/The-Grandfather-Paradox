@@ -1,0 +1,143 @@
+// Test the real Pages subdirectory, WebGL game frame and offline cache.
+// Local runs simulate an old release, then publish the new one at the same URL.
+const http=require('node:http'),fs=require('node:fs'),assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const root=__dirname+'/',read=name=>fs.readFileSync(root+name)
+const actual=read('index.html').toString().match(/data-release="(.*?)"/)[1]
+const folder='/The-Grandfather-Paradox/'
+let previous=true
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost')
+ const name=url.pathname.slice(folder.length)||'index.html'
+ if(!url.pathname.startsWith(folder)||!['index.html','sw.js','app.webmanifest','title/icon512.png','title/icon192.png','title/touch.png'].includes(name)){
+  res.writeHead(404);return res.end()
+ }
+ const type=name.endsWith('.js')?'text/javascript':name.endsWith('png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'text/html'
+ res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'})
+ const data=read(name)
+ res.end(previous&&!name.endsWith('png')?data.toString().replaceAll(actual,'priorrelease'):data)
+})
+async function main(){
+ const live=process.argv.includes('--live')
+ if(!live)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const url=live?'https://sdarkvader.github.io'+folder:'http://127.0.0.1:'+server.address().port+folder
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true})
+ const errors=[]
+ p.on('pageerror',e=>{console.log('error',e.message);errors.push(e.message)})
+ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,100))})
+ p.setDefaultTimeout(35000)
+ const text=t=>p.getByText(t,{exact:true})
+ const tap=async q=>p.locator(q).tap()
+ const save=()=>p.evaluate(()=>playing())
+ const paused=async()=>{await p.frameLocator('iframe').locator('#pause').tap({force:true});await text('Resume').waitFor({timeout:4300})}
+ const exit=async()=>{await text('Save & exit to title').tap();await p.locator('iframe').waitFor({state:'detached'})}
+ const enter=async()=>{
+  await p.locator('iframe').waitFor({state:'attached'})
+  await p.locator('#loading').waitFor({state:'hidden'})
+  const child=p.frames()[1]
+  await child.waitForFunction('typeof S!=="undefined" && !!window.haltGame')
+  return child
+ }
+ const capture=async name=>{
+  if(process.env.MERIDIAN_SHOTS)await p.screenshot({path:process.env.MERIDIAN_SHOTS+'/'+name+'.jpg',quality:94})
+ }
+ try{
+  // Let the game draw its actual first frame. Advance later frames explicitly
+  // during synthetic operations, as in check.cjs, to avoid GPU-speed races.
+  await p.addInitScript(()=>{if(window!==window.top)window.requestAnimationFrame=()=>0})
+  await p.goto(url)
+  console.log('Opened',p.url(),await p.title(),await p.locator('html').getAttribute('data-release'))
+  assert.equal(await p.locator('html').getAttribute('data-release'),live?actual:'priorrelease')
+  await text('Offline ready').waitFor()
+  await p.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'))
+  assert.equal(await p.locator('#warning').isVisible(),false)
+  await capture('title-phone')
+  for(const [width,height] of [[844,390],[1440,900],[375,667],[390,844]]){
+   await p.setViewportSize({width,height})
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.body.scrollHeight<=innerHeight+1))
+   if(width===1440){await p.waitForTimeout(250);await capture('title-desktop')}
+  }
+  await tap('#profile');await text('Create profile').tap()
+  await p.locator('form input').fill('Rowan');await p.locator('form button').tap()
+  await tap('#play');await text('Begin the story').tap()
+  let g=await enter()
+  assert.equal((await save()).state.canopyFit,false)
+  await g.evaluate('keys.KeyW=1;walk(.12);keys.KeyW=0;save()')
+  const pose=(await save()).state.pose
+  await paused()
+  await text('Save a copy').tap()
+  await p.locator('form input').fill('Before the tide');await p.locator('form button').tap()
+  await exit()
+  await tap('#new');await text('Start at the workbench').tap()
+  g=await enter()
+  assert.equal((await save()).state.slugL,-1)
+  const [a,b]=await g.evaluate('(()=>{const c=controls.find(c=>c.id==="slugL"),q=grip(c);return [project(q),project(q.clone().add(V(.468,-.313,0)))].map(v=>v.toArray())})()')
+  const cdp=await p.context().newCDPSession(p)
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+  await touch('touchStart',...a)
+  for(let i=1;i<=7;i++)await touch('touchMove',a[0]+(b[0]-a[0])*i/7,a[1]+(b[1]-a[1])*i/7)
+  await touch('touchEnd')
+  assert.equal((await save()).state.slugL,1)
+  await p.waitForTimeout(420);await paused();await exit()
+  console.log('Profile, full story, copy, workbench and touchscreen placement passed')
+  if(!live){
+   previous=false
+   await tap('#updates')
+   await p.waitForFunction(()=>!!waiting)
+   if(!(await p.locator('#panel').isVisible()))await tap('#upgrade')
+   await text('Reload updated game').tap()
+   await p.waitForFunction(id=>document.documentElement.dataset.release===id,actual)
+   console.log('Service worker switched releases')
+  }
+  await p.context().setOffline(true)
+  await p.reload()
+  await text('Offline ready').waitFor()
+  assert.equal(await p.locator('#player').innerText(),'Rowan')
+  assert.equal(await p.locator('#warning').isVisible(),false)
+  await tap('#play');g=await enter()
+  assert.equal(await g.evaluate('S.slugL'),1)
+  console.log('Offline cold start with exact part placement passed')
+  await g.evaluate(`renderer.render=(sc)=>sc.updateMatrixWorld(true);window.advance=function(t=.033){for(let i=0;i<t*30;i++)frame(last+1000/30)};window.verify=(v,m)=>{if(!v)throw Error(m)}`)
+  const stand=read('pointer-tests.js').toString().split('function stand')[1].split('function aimFor')[0]
+  await g.evaluate('(()=>{function stand'+stand+read('assembly-test.js')+';assembleCore(1,1,1,false)})()')
+  await p.waitForTimeout(420);await paused();await exit()
+  assert.equal((await save()).marks.length,1)
+  await tap('#story')
+  await text('Passage 1').tap();g=await enter()
+  assert.deepEqual(await g.evaluate('[S.fabricated,S.massRadius,S.coolingPath,S.springSeat]'),[false,1,1,1])
+  await p.waitForTimeout(420);await paused();await exit()
+  await tap('#saves');await text('Workbench 3').tap()
+  await text('Continue story').last().tap()
+  g=await enter();assert.equal(await g.evaluate('S.fabricated'),true)
+  await p.waitForTimeout(420);await paused();await exit()
+  await tap('#saves');await text('Before the tide').tap();await text('Continue story').last().tap()
+  g=await enter();assert.equal(await g.evaluate('eye.z'),pose.z)
+  await p.waitForTimeout(420);await paused();await exit()
+  console.log('Rewound a proof press, checked original timeline, restored workshop position')
+  await tap('#profile');await text('Player 1').tap()
+  assert.equal(await p.locator('#new').isVisible(),false)
+  await tap('#profile');await text('Rowan').tap()
+  assert.equal(await p.locator('#new').isVisible(),true)
+  await tap('#install')
+  const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#contents a[download]').tap()])
+  const file=fs.readFileSync(await download.path())
+  assert.deepEqual(file,read('index.html'))
+  // Re-open the exact downloaded bytes with the network still offline.
+  await p.goto('about:blank')
+  await p.setContent(file.toString('utf8'))
+  await tap('#play')
+  await text('Begin the story').tap()
+  g=await enter()
+  assert.equal(await g.evaluate('S.era'),'now')
+  assert.equal(await g.evaluate('!!renderer.getContext()'),true)
+  await p.context().setOffline(false)
+  console.log('Isolated profiles and offline HTML download verified',file.length)
+  assert.deepEqual(errors,[])
+ }catch(e){
+  await capture('failure-ui')
+  console.log('Screen',await p.locator('body').innerText({timeout:2000}).then(a=>a.slice(0,550)).catch(()=>'-'))
+  throw e
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e.stack);process.exitCode=1}).finally(()=>server.close())

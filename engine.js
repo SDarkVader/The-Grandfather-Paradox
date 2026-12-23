@@ -2,10 +2,16 @@
 const startingAssembly=window.workbench||null
 const storageKey='meridian.v.01'+(startingAssembly?'.bench':'')
 let S=startingAssembly?JSON.parse(JSON.stringify(startingAssembly)):{}
-try{S=JSON.parse(localStorage.getItem(storageKey))||S}catch{}
+if(!window.storyHost)try{S=JSON.parse(localStorage.getItem(storageKey))||S}catch{}
 function init(opts){for(let [k,v] of Object.entries(opts))if(!(k in S))S[k]=v}
 init({cast:false,run:false,travel:10,era:"now",trace:[],coreFit:false,scout:false,used:{}})
-function save(){if(typeof replacing!=='undefined'&&replacing)return;try{localStorage.setItem(storageKey,JSON.stringify(S))}catch{}}
+function save(){if(typeof replacing!=='undefined'&&replacing)return;
+ if(window.storyHost){
+  const pose={x:eye.x,z:eye.z,yaw,pitch,zoom,era:S.era}
+  window.storyHost.save({...S,pose})
+  return
+ }
+ try{localStorage.setItem(storageKey,JSON.stringify(S))}catch{}}
 let focus=-1,sub=0,clock=0,angle=0,eye=V(0,2.54,7.5),yaw=0,pitch=.015,az=0,el=0,zoom=1,pan=V(),drag=null,grips=false,active='',muted=false,started=false
 let specs=[],controls=[],soundState={pour:0,wind:0},timer
 function station(i,props){specs[i]=props}
