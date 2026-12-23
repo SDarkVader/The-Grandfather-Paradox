@@ -1,0 +1,131 @@
+"use strict";
+// Each wing has a clear working apron. Reverse the south fixtures in space,
+// including world-space constraints, without changing their internal mechanics.
+const partitions=[]
+{
+ function faceSouth(i,x,z,filter=()=>true,move=stations[i]){
+   const g=stations[i],prev=g.position.clone()
+   const transform=(a,position=true)=>{
+     let q=typeof a==='function'?a():a
+     return [(position?prev.x+x:0)-q[0],q[1],(position?prev.z+z:0)-q[2],...q.slice(3)]
+   }
+   for(const c of controls.filter(t=>t.station===i&&filter(t))){
+     for(const k of ['origin','hit'])if(c[k]){let h=c[k];c[k]=()=>transform(h)}
+     c.axis=transform(c.axis||[0,0,1],false)
+     if(c.move){let f=c.move;c.move=v=>f(V(-v.x,v.y,-v.z))}
+   }
+   if(move===g){move.position.set(x,prev.y,z);move.rotation.y=pi}
+ }
+ faceSouth(5,-5.99,7.17)
+ faceSouth(window.opticsIndex,5.35,6.74)
+ faceSouth(1,5.91,7.15)
+ faceSouth(6,-5.68,6.74,t=>['fieldR','fieldL','throat','receiver'].includes(t.id),null)
+ const eraRoom=group(scene),divider=group(eraRoom)
+ const coal=mat(0x101f29),milk=mat(0xc0c8bc),linen=mat(0x747975)
+ function wall(x,z,angle,w,h,code,title,color,desk=false){
+   const side=group(eraRoom,x,0,z);side.rotation.y=angle
+   const accent=mat(color)
+   // A continuous backing blocks unrelated mechanical silhouettes.
+   box(side,coal,0,h*.5,0,w,h,.13)
+   box(side,accent,0,h*.5,.073,w-.15,h-.18,.035)
+   for(let s of [-1,1]){
+     box(side,iron,s*(w*.5-.07),h*.5,.123,.136,h,.19)
+     box(side,milk,s*(w*.5-.173),h*.5,.112,.018,h-.36,.031)
+   }
+   const legend=tex((c,n)=>{
+     c.fillStyle='#142731';c.fillRect(0,0,n,n)
+     c.scale(1,6);c.fillStyle='#c6e2df';c.fillRect(13,7,59,68)
+     c.fillStyle='#172526';c.font='bold 35px sans-serif';c.fillText(code,22,55,45)
+     c.fillStyle='#e4ece2';c.font='bold 38px sans-serif';c.fillText(title,98,55,387)
+   },512)
+   const board=mesh(side,new T.PlaneGeometry(2.6,.427),new T.MeshBasicMaterial({map:legend}),0,h-.38,.159)
+   box(side,black,0,h+.027,.157,w+.074,.097,.356)
+   for(let j=-2;j<=2;j++)box(side,steel,j*w/6,h*.39,.099,.022,h*.66,.048)
+   batch(side)
+ }
+ wall(-6.15,-7.38,0,6.2,5.37,'01','WATERWORKS',0x11454d)
+ wall(6.07,-7.38,0,6.28,5.37,'02','CASTING  BAY',0x583123)
+ wall(-5.99,8.02,pi,5.77,4.81,'03','BALL  RACE',0x3a443f)
+ wall(5.91,8.02,pi,5.73,5.74,'04','TRANSIT',0x213153)
+ // Small side cheeks separate the four corners without dividing the walkways.
+ for(const [x,z,w] of [[-3.12,-5.84,3.08],[3.12,-5.84,3.08],[-3.09,7.15,1.68],[3.03,7.15,1.68]]){
+   const cheek=group(eraRoom,x,2.045,z)
+   box(cheek,coal,0,0,0,.115,4.09,w)
+   box(cheek,steel,0,0,-Math.sign(z)*w*.5,.158,4.16,.084)
+   box(cheek,milk,0,.34,-Math.sign(z)*(w*.5+.045),.139,1.08,.012)
+   cheek.userData.baffle=true
+   cheek.userData.intersects=(a,b)=>Math.abs(a-x)<.26&&Math.abs(b-z)<w/2+.16
+   partitions.push(cheek)
+ }
+ for(let i of [-1,1]){
+   for(let k=0;k<2;k++)box(divider,milk,i*(3.05+.096*k),.034,0,.019,.02,11.04)
+   for(let j of [-1,1]){
+     box(divider,steel,i*5.95,.027,3.32*j,5.51,.024,.086)
+     for(let k=0;k<6;k++)box(divider,milk,i*(3.4+.134*k),.048,3.32*j,.052,.026,.204).rotation.y=.53
+   }
+ }
+ batch(divider)
+ // The metal craft that crossed in 1890 is held inside the field in 2140.
+ // Its return throat is a sculpted double skin. It opens only after repair.
+ const returnGate=group(scene,0,0,1),routes=group(scene)
+ const graphite=mat(0x091420),pearl=mat(0xe9f7ff),cerulean=flat(0x96ecff)
+ const dark=mat(0x23384c),memory=group(returnGate,0,1.55,0)
+ const panels=[]
+ function ribbon(g,side,a,b,r,t,m){
+   const v=[],faces=[]
+   for(let k=0;k<=60;k++){
+     let u=k/60,q=a+u*(b-a),bulge=sin(pi*u)**.58
+     for(let j of [-1,1]){
+       let x=(r+j*t*(.08+.92*bulge))*sin(q)
+       v.push(side*x,1.91+(1.89+j*t*bulge)*cos(q),.61*sin(2.45*q)+j*.086*bulge)
+     }
+     let l=2*k;if(k)faces.push(l-2,l-1,l,l-1,l+1,l)
+   }
+   const geom=new T.BufferGeometry()
+   geom.setAttribute('position',new T.Float32BufferAttribute(v,3));geom.setIndex(faces);geom.computeVertexNormals()
+   m.side=T.DoubleSide;mesh(g,geom,m)
+ }
+ for(let side of [-1,1]){
+   const panel=group(returnGate);panels.push(panel)
+   ribbon(panel,side,.055,pi,1.27,.194,pearl)
+   ribbon(panel,side,.28,pi-.07,1.45,.053,dark)
+   ribbon(panel,side,.033,pi-.13,1.051,.021,cerulean)
+   ribbon(panel,side,.71,pi-.41,1.62,.064,graphite)
+ }
+ for(let r of [.91,1.02,1.48])ring(returnGate,r===1.02?cerulean:pearl,0,.029,0,r,.015,'y')
+ const heart=mesh(memory,new T.IcosahedronGeometry(.31,1),dark)
+ const lattice=mesh(memory,new T.IcosahedronGeometry(.324,1),new T.MeshBasicMaterial({color:0xc7f3ff,wireframe:true}))
+ for(let j=0;j<3;j++)ring(memory,j===1?pearl:cerulean,0,0,0,.423+j*.078,j===1?.026:.009).rotation.set(.72*j,.51*j,.52)
+ glow(memory,0,.05,.25,1.66,0x5ae9ff)
+ const trail=flat(0x64ecff),strand=group(routes)
+ // A moving light travels from the aperture to the damaged circuit.
+ const railMat=mat(0x2e4652),conduit=group(strand)
+ for(let i of [-1,1])box(conduit,railMat,i*.042,0,.5,.018,.012,1)
+ box(conduit,trail,0,.002,.5,.039,.012,1)
+ const pulse=Array.from({length:7},(_,i)=>ball(strand,cerulean,0,0,0,.038-.003*i))
+ let open=0
+ window.tickHall=dt=>{
+   const ancient=S.era==='now'
+   eraRoom.visible=ancient
+   for(let o of partitions)o.visible=ancient
+   returnGate.visible=S.era==='future'
+   routes.visible=returnGate.visible&&!restored()
+   if(!returnGate.visible){open=0;return}
+   open+=(Number(restored())-open)*(1-Math.exp(-3.6*dt))
+   const surface=surfaceLevel()
+   if(routes.visible){
+     const [,x,z]=destination(),len=Math.hypot(x,z-1)
+     strand.position.set(0,surface+.04,1)
+     strand.rotation.y=Math.atan2(x,z-1)
+     conduit.position.z=1.12
+     conduit.scale.z=len-2.14
+     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+clock*.56-j*.014)%1)))
+   }
+   trail.color.setHex(inSolar()?0xffbb61:0x43f9ff)
+   cerulean.color.setHex(restored()?0xb0ffae:inSolar()?0xff964a:0x73eaff)
+   panels.forEach((p,i)=>p.position.x=(i?1:-1)*open*.8)
+   memory.position.y=1.6+surface*.35+.081*sin(clock*1.53)
+   memory.rotation.set(clock*.15,clock*.425,clock*.245)
+   memory.scale.setScalar(1-open)
+ }
+}

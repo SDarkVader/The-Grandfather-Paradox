@@ -1,0 +1,228 @@
+function advance(t=.033){for(let i=0;i<t*30;i++)frame(last+1000/30)}
+function stand(x,z,a,b,c,mag=1){
+ eye.set(x,1.68,z)
+ const d=V(a,b,c).sub(eye)
+ if(!valid(x,z))throw Error('Invalid floor location '+[x,z])
+ yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));look=null;zoom=mag;advance()
+}
+function aimFor(c){
+ const i=c.station,id=c.id
+ const data={
+  0:[-4.27,-.17,-4.27,1.87,-3.55],
+  1:[5.86,2.33,5.84,2.24,6],
+  2:[6.29,-.82,6.32,1.18,-3.26],
+  3:[S.travel/2,5.12,S.travel/2,2.12,1.74],
+  4:[-.27,5.38,0,1.7,1.74],
+  5:[-6,2.71,-6,2.25,6.9],
+  6:S.era==='future'?[-5.68,2.29,-5.84,1.84,6.47]:[-5.78,1.86,-5.78,.4,-2.25],
+  7:[0,6.44,0,1.09,3.497,1.12],
+  8:[-.04,3.55,0,1.71,2.29,1.65],
+  9:[5.34,1.62,5.35,2.98,6.74],
+  10:[5.34,1.06,5.35,2.65,-3.47],
+  11:[-5.52,2.1,-5.52,2.2,6.67]
+ }
+ if(id==='reset')data[0][3]=3.9
+ if(id==='lens')data[1][2]=4.45
+ if(id.startsWith('die'))data[2]=[6.55,-1.96,6.63,1.01,-3.38,1.42]
+ if(id==='ladle')data[2]=[5.1,-.83,5.1,1.93,-2.7]
+ if(id==='traverse')data[3]=[Math.max(0,S.travel*.5-.79),5.16,S.travel*.5,5.11,2.16]
+ if(id==='clevis')data[3]=[.83,4.45,.9,1.01,1.88]
+ if(id==='counter')data[4]=[-2.61,3.59,-1.62,1.41,.59]
+ if(['spin','padL','padR','ringRail'].includes(id))data[4]=[-2.2,4.88,-2.36,1.14,2.2]
+ if(id==='keel')data[4]=[-3.04,4.61,-2.04,.36,1.34]
+ if(id==='canopy')data[4][3]=3.93
+ if(id==='hatch')data[4]=[.29,5.66,.37,1.94,2.31]
+ if(id==='couch'||id==='seatback')data[4]=[-.64,3.92,0,1.15,1.81]
+ if(id==='enter')data[4]=[-.04,3.55,0,1.68,1.81]
+ if(id==='hammer')data[6][3]=1.17
+ if(id==='lampRaft'||id==='sluice')data[6][3]=-.39
+ stand(...data[i])
+ // Bring the grip into view from the same spot on a narrow screen.
+ let screen=project(grip(c))
+ if(screen.x<42||screen.x>innerWidth-42||screen.y<65||screen.y>innerHeight-80){
+   let d=grip(c).sub(eye)
+   yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
+   advance()
+ }
+}
+function testMove(id,value,viewIndex=0){
+ let c=controls.find(t=>t.id===id)
+ aimFor(c)
+ let a=grip(c),center=project(origin(c))
+ let p=project(a)
+ let bounds=new T.Box3;for(let obj of c.objs)bounds.expandByObject(obj)
+ let ok=q=>q.x>1&&q.y>30&&q.x<innerWidth-1&&q.y<innerHeight-65&&pick(q.x,q.y)===c&&(c.kind!=='turn'||q.distanceTo(center)>15)
+ if(!ok(p)){
+ let list=[],min=V(Infinity,Infinity,0),max=V(-Infinity,-Infinity,0)
+ for(let x of [bounds.min.x,bounds.max.x])for(let y of [bounds.min.y,bounds.max.y])for(let z of [bounds.min.z,bounds.max.z]){
+ let v=project(V(x,y,z));min.x=Math.min(min.x,v.x);min.y=Math.min(min.y,v.y);max.x=Math.max(max.x,v.x);max.y=Math.max(max.y,v.y)}
+ for(let i=0;i<16;i++)for(let j=0;j<16;j++)list.push(new T.Vector2(min.x+(i+.5)/16*(max.x-min.x),min.y+(j+.5)/16*(max.y-min.y)))
+ list.sort((x,y)=>x.distanceTo(p)-y.distanceTo(p))
+ let pt=list.find(ok)
+ if(!pt){console.log('CANT GRAB',id,p,focus,sub);throw Error(id)}
+ p=pt
+ }
+ function event(p){return {clientX:p.x,clientY:p.y,pointerId:1,button:0}}
+ canvas.onpointerdown(event(p))
+ let d=drag,goal=p
+ if(c.kind==='hold'){advance(value)}else if(c.kind==='turn'){
+ let v=angleVec(d,p.x,p.y).multiplyScalar(.26)
+ let steps=Math.ceil(Math.abs(value-d.value)/.15)
+ let start=d.value
+ for(let i=1;i<=steps;i++){let u=v.clone().applyAxisAngle(d.axis,(value-start)*i/steps)
+ goal=project(d.center.clone().add(u));canvas.onpointermove(event(goal))}
+ }else if(c.kind==='plane'){
+ goal=project(d.startPoint.clone().add(V(...value)));canvas.onpointermove(event(goal))
+ }else if(c.kind==='pull'){
+ goal=p.clone().addScaledVector(d.direction,value-d.value)
+ if(['cage','fin1','fin2','fin3','fin4','draw','traverse','keel','ringRail','dieSlide'].includes(id)&&
+    (goal.x<0||goal.y<0||goal.x>innerWidth||goal.y>innerHeight)){
+   const eye0=eye.clone(),delta=goal.clone().sub(p)
+   const xLimit=delta.x>0?innerWidth-4:4,yLimit=delta.y>0?innerHeight-4:4
+   goal=p.clone().addScaledVector(delta,Math.min(1,delta.x?(xLimit-p.x)/delta.x:1,delta.y?(yLimit-p.y)/delta.y:1))
+   canvas.onpointermove(event(goal))
+   for(let k=0;k<27&&Math.abs(c.get()-value)>.028;k++)advance()
+   verify(eye.distanceTo(eye0)<.00001,'Walking during contact')
+   console.log('Edge pull',id,c.get())
+ }else canvas.onpointermove(event(goal))
+ }
+ canvas.onpointerup(event(goal))
+ advance()
+ console.log(id, c.get?.(),value)
+}
+function verify(value,msg){if(!value)throw Error(msg)}
+let m=testMove
+function doOrrery(){
+ m('fork',0,1);verify(!S.locked,'Empty fork')
+ m('bob',[.98,.38,0],1);advance(.85);m('fork',0,1);advance(.8);verify(S.seatEarned,'seat')
+ if(alt){m('lens',.44);advance(.1);verify(!previewing&&S.era==='now'&&S.seatEarned,'Mirror stays local')}
+}
+if(!quick){
+if(alt)doOrrery()
+m('rail0',-.2);advance(6.5);verify(S.stage===5,'An unprepared transfer should send the ball to the return lift')
+m('rail0',0);m('cage',2.63);verify(S.stage===0,'The brass cage must return the ball')
+
+m('rail1',.2);m('rail0',-.2);advance(4);console.log('Catch',S.stage,S.bx);advance(2);verify(S.stage===1&&Math.abs(S.bx+.338)<.05,'Spring stop did not hold ball');m('rail0',.2);m('catch',.41);advance(6.4);console.log('Exit',S.stage);verify(S.weight,'race')
+
+m('weight3',[-.6,1.24,0],1);m('weight5',[-1.56,1.24,0],1);verify(S.trip,'trip');m('weight5',[0,-1.24,0],1);m('weight2',[1.08,1.24,0],1);m('reset',.33,0);verify(!S.trip,'reset');m('weight5',[-1.56,1.24,0],1);advance(.7);m('feed',-1.34,1);advance(2.2);verify(S.keelEarned&&hot(),'keel heat')
+if(!alt)doOrrery()
+m('dieSlide',0,1);verify(S.dieSlide>.58,'Closed cam dogs should block travel')
+m('ladle',-.9);advance(2);m('ladle',0);advance(2);verify(S.bronze===0,'Open seam should spoil a charge')
+m('dieRear',1.48,1);m('dieFront',-1.48,1);m('dieSlide',-.05,1);m('dieRear',0,1);m('dieFront',0,1)
+m('ladle',-1.38);advance(.8);m('ladle',0);advance(2);verify(S.bronze===0,'Sprue must flood')
+m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must shorten the stream');m('ladle',-1.32);advance(4);m('ladle',0);advance(4)
+m('dieRear',1.48,1);m('dieFront',-1.48,1);m('casting',.6)
+verify(S.cast&&!S.feed,'ring slip')
+m('weight5',[0,-1.24,0],1);m('weight2',[-1.2,0,0],1);m('weight3',[1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7);m('feed',-1.34,1);advance(2.2);verify(driven(),'retune')
+advance()
+if(alt)m('keel',3.35,1);else {m('counter',1.6);verify(S.weightHung,'weight blocked')}
+m('traverse',0);verify(S.travel>9,"obstruction")
+for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1);advance(2);verify(S.dock,"delivery")
+m('fin3',1.7,3);verify(!S.stuck[2]&&S.height[2]>0,'gap missing')
+m('fin3',0,3)
+for(let i=1;i<=4;i++)m('fin'+i,2.1,3)
+verify(S.shellFit,'shell')
+if(alt)m('counter',1.6);m('canopy',1.08);verify(S.canopyFit,'canopy')
+m('hatch',0,4);verify(S.visor>.3,'empty seat failure')
+m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit,'seat')
+m('hatch',0,4);verify(S.visor===0,'hatch')
+if(!alt)m('keel',3.35,1);verify(S.keelFit,'keel')
+m('ringRail',1.87,3);m('spin',7.5,3);verify(!S.ringTrue,'false true')
+m('padL',.22,3);m('padR',.31,3);m('spin',S.spin+7.5,3);verify(S.ringTrue,'true')
+}
+function snap(name){globalThis.capture?.(name,S)}
+verify(assemblyOpen(),'No open bearing bed')
+snap('bench')
+function pilot(){
+ m('enter');m('draw',.36);verify(!S.glassDraw,'Belt must hold first')
+ m('beltL',.19);m('beltR',.19);m('draw',.36)
+ m('clutch',4.15);verify(S.burst,'Overload');m('reseat',.092);advance(1.9)
+ m('clutch',2.86);advance(.47)
+ for(let i=0;i<6&&!jump&&S.era==='now';i++){m('clutch',.22);advance(.32)}
+ advance(3);console.log('Era',S.era)
+}
+
+function build(code){
+ const [r,s,h]=code.split('').map(Number)
+ assembleCore(r,s,h,!S.cycle)
+ advance(1)
+ snap('head')
+ if(!S.cycle){
+ m('cheekL',.71);verify(S.cheekL!==1,'Unindexed pin must stop winding')
+m('spindle',0);m('cheekL',.72);m('cheekR',.72)
+m('sealB',.38);m('sealA',.38);verify(S.sealA!==1,'Wrong lip order')
+m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
+ }
+ verify(S.fabricated&&!S.coreFit,'Casing seat')
+ m('governor',.97);advance(1.93);snap('proof');m('ram',.55);advance(3.34)
+ verify(S.coreFit,'Core fit')
+ if(!S.cycle)pilot()
+ verify(S.era==='future','2140')
+ verify(S.incident.parts.join('')===code,'Wrong parts')
+ verify(S.incident.outcome===predictBuild(r,s,h).outcome,'Build changed at departure')
+ snap('site')
+}
+function walkHome(){stand(0,4.24,0,1.66,1);keys.KeyW=1;advance(1);keys.KeyW=0;advance(2.33)}
+function investigate(){
+ if(!S.beamPower){
+ m('splitter',pi/4);m('opticA',pi/4);m('opticB',pi/4);advance(.6);verify(!S.beamPower,'Missed receiver')
+m('lift1',[1.245,0,0]);m('lift2',[1.695,0,0]);advance(.67);verify(!S.beamPower,'Stop block')
+m('splitter',pi/6);m('opticA',pi/6);m('opticB',pi/6);advance(.7);verify(S.beamPower,'Focus')
+
+ }
+ if(inFlood()&&!S.futureDry){
+ if(!S.primed){
+ m('fieldR',0);m('throat',.78);m('fieldL',0);m('fieldR',1.15);m('throat',0);advance(.6);verify(S.primed&&!S.futureDry,'Priming')
+m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
+
+ m('receiver',1.26)
+ }
+ advance(4.2);verify(S.futureDry,'Transfer')
+ }
+ if(inSolar()&&!S.cellFit){
+ testCell()
+  m('weave',[1.5,.1,0]);verify(!S.stitch,'fold must catch the shuttle')
+ for(let i=1;i<=5;i++){let [x,y]=S.pleats[i];m('pleat'+i,[(i-3)*.78-x,-y,0])}
+ for(let i=1;i<=6;i++){let [x,y]=S.pleats[i], [u,v]=S.pleats[i-1];m('weave',[x-u,y-v+(i===6?0:i%2?.22:-.22),0])}
+ advance(.54);verify(S.shadeFit,'shade')
+
+ snap('fluid')
+ testCell();verify(S.cellFit,'cell')
+ }
+ verify(window.salvaged()&&!restored(),'An investigation is required')
+ snap('archive')
+ testArchive()
+ verify(restored(),'Record missing')
+ snap('record')
+ walkHome()
+ verify(S.era==='home','Now')
+ snap('now')
+ testPresent()
+ verify(S.records.at(-1).witnessed,'Observed outcome missing')
+ snap('observed')
+}
+function returnBed(){
+ const n=S.cycle
+ if(S.incident.hot&&S.incident.wet&&!S.pastFixed){
+ advance(.43);pierStroke('returnStrip',.393);advance(2.33)
+ verify(S.era==='past','Foundation')
+ snap('ice')
+ m('hammer',.36);advance(.5);verify(!S.iceSplit,'Glancing impact')
+m('hammer',1.03);advance(.7);verify(S.iceSplit,'Drop')
+m('sluice',1.57);advance(8);verify(!S.basinLevel,'Overspill')
+m('sluice',1.57);advance(4.76);m('sluice',0);advance(.12);m('lampRaft',1.08);m('sluice',0);advance(3);verify(S.pastFixed,'Ice')
+
+ m('enter');advance(2.1)
+ }else testRebuild()
+ verify(S.era==='now'&&S.cycle===n+1&&S.records.length===n+1,'Prior notebook lost')
+ verify(!S.incident&&!S.fabricated&&!S.evidence&&assemblyOpen(),'Old incident retained')
+ verify(S.massRadius===S.records.at(-1).parts[0],'Previous parts removed')
+ snap('refit')
+}
+const trips=cases.length?cases:['111','120','021']
+for(const code of trips){
+ build(code);investigate()
+ console.log('PASS',innerWidth,innerHeight,code,S.outcome,JSON.stringify(S.calibrated))
+ returnBed()
+}
+console.log('RETURNED',S.records.length,innerWidth,innerHeight,alt)

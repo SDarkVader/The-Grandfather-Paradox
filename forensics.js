@@ -1,0 +1,338 @@
+"use strict";
+// A surviving survey of the viaduct and a warped glass negative share the
+// same two-point baseline. Three independent receivers recorded the event.
+{
+ const id=stations.length,X=-5.35,Y=2.56,Z=-4.1,p=group(scene,X,Y,Z)
+ p.visible=false;p.userData.id=id;window.archiveIndex=id
+ stations.push(p);names.push('Fracture archive')
+ init({negative:null})
+ const ink=mat(0x111827),silver=mat(0xc1d5dc,110),opal=mat(0xf3f1df,68),blue=mat(0x294659,92)
+ const iceLight=flat(0xb8f8ff),amber=flat(0xffad46),coral=flat(0xff5940),cool=flat(0x51ffd7),violet=flat(0xaa97fd)
+ const body=group(p),datum=group(p,0,0,.018),glassTwin=group(p),field=group(p)
+ function shell(parent,m,x,y,z,w,h,d,r){
+   const a=w*.5,b=h*.5,q=new T.Shape()
+   q.moveTo(-a,-b+r);q.quadraticCurveTo(-a,-b,-a+r,-b);q.lineTo(a-r,-b)
+   q.quadraticCurveTo(a,-b,a,-b+r);q.lineTo(a,b-r);q.quadraticCurveTo(a,b,a-r,b)
+   q.lineTo(-a+r,b);q.quadraticCurveTo(-a,b,-a,b-r);q.closePath()
+   return mesh(parent,new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:true,bevelSize:.009,bevelThickness:.009,bevelSegments:2,curveSegments:7}),m,x,y,z)
+ }
+ function strokes(parent,m,pts,r=.013){
+   return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>V(...a))),32,r,7,false),m)
+ }
+ // Cantilevered porcelain back shell on a pair of rolled, split spines.
+ shell(body,blue,0,.044,-.57,4.32,3.04,.26,.61)
+ shell(body,opal,0,.044,-.313,4.39,3.17,.14,.57)
+ shell(body,ink,0,.044,-.17,4.22,3.02,.127,.53)
+ for(const s of [-1,1]){
+   const foot=group(body,s*1.32,-Y+.11,-.16)
+   shell(foot,blue,0,0,-.29,1.07,.189,.63,.085)
+   shell(foot,silver,0,.14,-.21,.777,.132,.489,.06)
+   for(let i=0;i<2;i++){
+     let q=group(body);q.scale.x=s
+     strokes(q,i?blue:silver,[[1.22+i*.231,-2.34,-.15],[1.38+i*.18,-1.69,-.19],[1.93+i*.153,-1.27,-.245],[2.192+i*.109,-.25,-.17],[2.17+i*.086,.66,-.26],[1.74,1.42,-.38]],i?.079:.116)
+     if(!i)strokes(q,iceLight,[[1.19,-2.29,-.036],[1.38,-1.69,-.073],[1.93,-1.27,-.129],[2.192,-.25,-.054],[2.17,.66,-.144],[1.74,1.42,-.264]],.012)
+   }
+   for(let j=0;j<7;j++){
+     const k=(j-3)*.214
+     const tab=box(body,j===0?iceLight:silver,(2.186-k*k*.164)*s,k,-.203,.305,.034,.30)
+     tab.rotation.z=-s*k*.29
+   }
+   box(body,blue,s*1.48,-1.129,-.023,.57,.025,.035)
+   for(let i=0;i<8;i++)box(body,i===0?iceLight:blue,s*(1.26+i*.065),-1.059,-.021,.014,i%3===0?.092:.043,.039)
+ }
+ const back=tex((c,n)=>{
+   const g=c.createRadialGradient(526,436,0,494,489,641)
+   g.addColorStop(0,'#173555');g.addColorStop(.73,'#111c30');g.addColorStop(1,'#060d1d')
+   c.fillStyle=g;c.fillRect(0,0,n,n)
+   for(let j=0;j<72;j++){
+     c.fillStyle=j%6?'#9bd1ff12':'#9bd1ff34'
+     c.fillRect(0,j*n/72,n,1.2);c.fillRect(j*n/72,0,1.2,n)
+   }
+   c.strokeStyle='#a1f7ff46';c.lineWidth=2
+   for(let j=0;j<=42;j++){
+     c.beginPath();c.moveTo(j*n/42,n*.78);c.lineTo(n/2+(j/42-.5)*n*4,n);c.stroke()
+   }
+   for(let j=0;j<12;j++)c.fillRect(0,n*(.78+.22*(j/12)**1.73),n,2)
+ },1024)
+ back.repeat.set(1/4.05,1/2.88);back.offset.set(.5,.5)
+ shell(body,new T.MeshBasicMaterial({map:back}),0,.044,-.043,4.04,2.84,.02,.43)
+ const statusPanel=group(p,0,1.281,.122)
+ shell(statusPanel,ink,0,0,-.104,3.148,.338,.095,.166)
+ const statusMap=tex(()=>{},1024),ctx=statusMap.image.getContext('2d')
+ mesh(statusPanel,new T.PlaneGeometry(2.97,.29),new T.MeshBasicMaterial({map:statusMap}),0,0,.01)
+ const lamp=box(statusPanel,violet,-1.433,0,.031,.029,.119,.024)
+ const lightWell=light(X,Y+.25,Z+1.11,0x9cebff,0,4.5)
+ let previous=''
+ function legend(text,colour,detail){
+   if(previous===text+detail)return
+   previous=text+detail
+   ctx.setTransform(1,0,0,10.24,0,0);ctx.clearRect(0,0,1024,100)
+   ctx.fillStyle='#0a1522';ctx.fillRect(0,0,1024,100)
+   ctx.fillStyle=colour;ctx.textAlign='left';ctx.font='bold 53px sans-serif'
+   ctx.fillText(text,53,68,545);ctx.font='bold 38px monospace';ctx.textAlign='right';ctx.fillStyle='#d6f2ff'
+   ctx.fillText(detail,974,64,350);statusMap.needsUpdate=true
+ }
+ // The survey is a relief model cast in a single slab. The second layer is
+ // translucent. Slightly displaced copies produce long diverging lines.
+ const stone=flat(0x436576),sites=flat(0x75939c),trace=flat(0xffb334)
+ const layer=group(glassTwin),contrast=flat(0x8dd1ed)
+ function viaduct(root,ghost){
+   const archM=ghost?trace:stone,fine=ghost?trace:contrast,span=ghost?trace:sites
+   function piece(m,x,y,z,w,h,d=.021){return box(root,m,x,y,z,w,h,d)}
+   function edge(a,b,w,m=fine){
+     const dx=b[0]-a[0],dy=b[1]-a[1]
+     piece(m,(a[0]+b[0])/2,(a[1]+b[1])/2,.084,Math.hypot(dx,dy)+.009,w).rotation.z=Math.atan2(dy,dx)
+   }
+   for(let j=0;j<3;j++){
+     const x=(j-1)*.924
+     for(let k=0;k<13;k++){
+       const a=pi*(k+.5)/13
+       piece(k===6?fine:archM,x+.462*cos(a),-.534+.462*sin(a),.052,.117,k===6?.149:.101,.096).rotation.z=a+pi/2
+     }
+   }
+   for(let j=0;j<4;j++){
+     const x=(j-1.5)*.924
+     piece(archM,x,-.667,.029,.132,.313,.067)
+     piece(span,x,-.537,.053,.187,.072,.089)
+     piece(fine,x,-.821,.041,.252,.042,.083)
+     piece(span,x,-.863,.028,.286,.049,.066)
+   }
+   piece(archM,0,.007,.032,3.144,.153,.115)
+   piece(fine,0,.061,.114,3.183,.018)
+   piece(fine,0,-.031,.114,3.183,.018)
+   for(let k=-14;k<=14;k++)piece(span,k*.105,.128,.041,.013,.14)
+   piece(fine,0,.186,.038,3.086,.018)
+   // Guard cabin and relays.
+   piece(archM,.865,.282,.037,.53,.382,.116)
+   for(let j=0;j<3;j++)piece(fine,.745+j*.125,.331,.117,.082,.133)
+   edge([.526,.443],[.886,.668],.064);edge([.886,.668],[1.201,.443],.064)
+   piece(span,1.052,.623,.046,.113,.23,.089)
+   // The semaphore is recognizable even at a large offset.
+   piece(fine,-.837,.418,.098,.049,.673)
+   piece(archM,-.837,.688,.044,.104,.162,.058)
+   edge([-.841,.542],[-1.198,.387],.077)
+   piece(fine,-.833,.796,.046,.126,.062)
+   for(let k=0;k<7;k++)piece(span,-.919,.246+k*.063,.101,.123,.018)
+   piece(span,-.98,.403,.076,.017,.49)
+   batch(root)
+ }
+ viaduct(datum,false);viaduct(layer,true)
+ const filmMaterial=new T.MeshBasicMaterial({transparent:true,color:0xffb956,opacity:.056,side:T.DoubleSide,depthWrite:false})
+ mesh(layer,new T.PlaneGeometry(3.23,1.861),filmMaterial)
+ for(let s of [-1,1])for(let i of [-1,1]){
+   box(layer,amber,1.482*s,.921*i,.112,.244,.019,.018)
+   box(layer,amber,1.592*s,.81*i,.112,.018,.23,.018)
+ }
+ glassTwin.position.z=.152
+ // Two opposed gimbals project a direct similarity onto the negative. The
+ // camera is free. The baseline rather than the viewing angle determines fit.
+ const B=1.59
+ const live=()=>S.era==='future'&&!!S.incident&&window.salvaged()&&!S.evidence
+ const N=()=>S.negative
+ const place=(x,y,z)=>[X+x,Y+y,Z+z]
+ const redress=()=>Math.max(...N().arms.map(([x,y],i)=>Math.hypot(x-(i?B:-B),y)))
+ const up=V(0,1,0),diff=V()
+ function fit(o,a,b){
+   diff.subVectors(b,a);o.scale.y=Math.max(.0001,diff.length())
+   o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(up,diff.normalize())
+ }
+ const constraints=[]
+ for(let i=0;i<2;i++){
+   const s=i?1:-1,lever=group(p),pad=group(lever)
+   shell(pad,ink,0,0,-.11,.317,.525,.126,.14)
+   shell(pad,silver,0,0,.021,.286,.463,.061,.129)
+   shell(pad,amber,0,0,.086,.197,.324,.036,.082)
+   for(let j=-1;j<=1;j++)box(pad,ink,0,.067*j,.131,.113,.021,.018)
+   const stems=[]
+   for(const k of [-1,1]){
+     const pin=V(1.977*s,k*.949,.122)
+     cyl(body,blue,...pin.toArray(),.136,.137,'z')
+     cyl(body,silver,pin.x,pin.y,.199,.087,.047,'z')
+     stems.push({k,pin,a:cyl(p,blue,0,0,0,.058,1),b:cyl(p,opal,0,0,0,.034,1),dot:ball(p,iceLight,0,0,0,.052)})
+   }
+   const anchor=()=>place(...N().arms[i],.466)
+   constraints.push({lever,stems,s})
+   let ox=0,oy=0
+   bind(lever,{id:i?'glassEast':'glassWest',station:id,name:i?'Eastern plate jaw':'Western plate jaw',kind:'plane',
+     axis:[0,0,1],hit:anchor,origin:anchor,enabled:()=>live()&&N()?.stage===0,
+     get:()=>N().arms[i][0]+N().arms[i][1],start(){[ox,oy]=N().arms[i]},
+     move(d){
+       N().arms[i]=[s*cl((ox+d.x)*s,1.011,1.816),cl(oy+d.y,-.782,.797)]
+     },
+     end(){
+       if(redress()>.112){sfx('click',2,.51);return}
+       N().arms=[[-B,0],[B,0]];N().stage=1;sfx('chime',2,.86)
+     }})
+ }
+ // The projected circles are constant time-of-flight surfaces. Every
+ // receiver uses a real distance to one common locus. A pair is ambiguous.
+ const sources=[[-1.177,-.655],[1.177,-.655],[.029,.911]]
+ const pins=sources.map(([x,y],i)=>{
+   let g=group(field,x,y,.19)
+   cyl(g,ink,0,0,0,.063,.04,'z')
+   const o=mesh(g,new T.OctahedronGeometry(.06),[iceLight,amber,violet][i],0,0,.031)
+   return o
+ })
+ const waves=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  uniforms:{t:{value:0},hits:{value:sources.map(([x,y])=>V(x,y,0))},fail:{value:0}},
+  vertexShader:`varying vec2 point;
+    void main(){point=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`
+    varying vec2 point;
+    uniform float t, fail; uniform vec3 hits[3];
+    void main(){
+      vec3 col=vec3(0.);
+      float o=0.;
+      for(int i=0;i<3;i++){
+        vec2 v=point-hits[i].xy;
+        float r=length(v),d=r-hits[i].z;
+        float w=abs(d);
+        float a=atan(v.y,v.x);
+        float ripple=fract(.62*t-.194*float(i));
+        float contour=1.-smoothstep(.007,.016,w);
+        float ping=(1.-smoothstep(.0,.026,abs(d+.276*(1.-ripple))))*.53*ripple;
+        float line=contour+.31*exp(-32.*w)+ping;
+        vec3 ink=i==0?vec3(.32,.943,1.):i==1?vec3(1.,.724,.246):vec3(.858,.51,1.);
+        col+=line*mix(ink,vec3(1.,.217,.126),fail);
+        o+=line;
+      }
+      float mask=1.-smoothstep(1.06,1.114,abs(point.y));
+      gl_FragColor=vec4(col,min(1.,o*1.33)*mask);
+    }`
+ })
+ mesh(field,new T.PlaneGeometry(3.574,2.26),waves,0,0,.173)
+ const probe=group(p),holder=group(p,0,-1.14,.26),reader=group(p)
+ shell(holder,ink,0,0,-.209,.967,.363,.178,.122)
+ shell(holder,blue,0,0,-.021,.803,.281,.071,.107)
+ shell(holder,ink,0,0,.054,.441,.177,.022,.063)
+ const mouths=[]
+ for(let s of [-1,1]){
+   const jaw=group(holder,s*.364,0,.104);mouths.push(jaw)
+   shell(jaw,silver,0,0,0,.22,.28,.129,.056)
+   box(jaw,iceLight,0,0,.131,.126,.03,.018)
+ }
+ const scan=group(probe)
+ ring(scan,ink,0,0,.001,.175,.043);ring(scan,opal,0,0,.039,.17,.029)
+ const rim=ring(scan,amber,0,0,.06,.145,.013)
+ const shard=mesh(scan,new T.OctahedronGeometry(.132),cool,0,0,.05,1,1.33,.57)
+ const cross=group(scan)
+ for(let j=0;j<4;j++){
+   const h=group(cross);h.rotation.z=pi*.5*j
+   box(h,iceLight,0,.101,.057,.014,.057,.021)
+ }
+ const probeLens=cyl(scan,new T.MeshBasicMaterial({transparent:true,color:0xbbeeff,opacity:.109,depthWrite:false}),0,0,.008,.141,.042,'z')
+ const hand=group(scan)
+ shell(hand,blue,0,-.208,-.026,.231,.183,.116,.054)
+ shell(hand,amber,0,-.212,.081,.178,.121,.021,.03)
+ const cable=Array.from({length:14},(_,j)=>cyl(reader,j%2?silver:blue,0,0,0,.02,1))
+ let slip=0,held=false,offset,deploy=.001
+ const cradle=[0,-1.055]
+ function newExposure(){
+   const {shock,heat,drift}=S.incident
+   // Misregistration comes from distortion of the two structural supports.
+   // Heat contracts the projected span, drift shears the negative in time.
+   return {cycle:S.cycle||0,stage:S.evidence?3:S.cycle>0?1:0,
+     arms:S.cycle>0?[[-B,0],[B,0]]:[[-B+cl(.337*heat,.19,.56),-cl(.348*shock,.191,.68)],[B-cl(.308*shock,.209,.555),cl(.342*drift,.204,.674)]],
+     sample:[...cradle]}
+ }
+ function locus(){
+   const {shock,heat,drift}=S.incident
+   const peak=Math.max(shock,heat,drift)
+   if(peak<=1)return [cl(.297*(heat-drift),-.172,.172),.039,3]
+   if(peak===shock)return [-.462+cl((heat-drift)*.124,-.089,.089),-.63+cl(.23*(shock-1),0,.168),0]
+   if(peak===heat)return [.839+cl((shock-drift)*.155,-.087,.087),.297+cl(.233*(heat-1),0,.168),1]
+   return [-.872+cl((heat-shock)*.139,-.09,.09),.526+cl(.156*(drift-1),0,.161),2]
+ }
+ const moved=()=>Math.hypot(N().sample[0],N().sample[1]-cradle[1])
+ function probeAnchor(){
+   const [x,y]=N().sample
+   return place(x,y,.324)
+ }
+ bind(probe,{id:'echoProbe',station:id,name:'Time-of-flight sampler',kind:'plane',axis:[0,0,1],hit:probeAnchor,origin:probeAnchor,
+   enabled:()=>live()&&N()?.stage>0&&N()?.stage<3,
+   get:()=>N().sample[0]+N().sample[1],
+   start(){held=true;offset=[...N().sample]},
+   move(d){
+     if(!held)return
+     N().sample=[cl(offset[0]+d.x,-1.371,1.371),cl(offset[1]+d.y,-1.055,.965)]
+   },
+   end(){
+     if(!held)return
+     held=false
+     if(N().stage===1&&moved()>.169){
+       const [x,y]=N().sample
+       const r=waves.uniforms.hits.value
+       if(r.every(v=>Math.abs(Math.hypot(x-v.x,y-v.y)-v.z)<.138)){
+         N().stage=2;N().sample=locus().slice(0,2);sfx('latch',2,.98)
+       }else{
+         N().sample=[...cradle];slip=.71;sfx('grind',2,.5)
+       }
+     }else if(N().stage===2&&moved()<.195){
+       N().sample=[...cradle];N().stage=3;sfx('chime',2,.96)
+       window.recordEvidence()
+     }
+   }})
+ batch(body,true)
+ const flash=group(probe)
+ glow(flash,0,0,.108,.817,0x74ffe1)
+ station(id,{
+   views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
+   note:'Two jaws carry the old glass survey. Its gold spans once lay exactly over the blue viaduct. Each returning wave records a different distance to the same event. Two traces can cross twice. Only the lower cradle can read a captured sample.',
+   rewind(){S.negative=null;slip=0;held=false;deploy=.001;previous=''},
+   tick(dt){
+     p.visible=S.era==='future'&&!!S.incident
+     lightWell.intensity=0
+     if(!p.visible)return
+     if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
+     const n=N(),stage=n.stage,ready=window.salvaged()
+     const [x,y,kind]=locus()
+     lightWell.intensity=ready?3.75:.64
+     slip=Math.max(0,slip-dt)
+     const before=n.arms[0],after=n.arms[1]
+     const dx=after[0]-before[0],dy=after[1]-before[1]
+     glassTwin.position.x=(before[0]+after[0])*.5;glassTwin.position.y=(before[1]+after[1])*.5
+     glassTwin.rotation.z=Math.atan2(dy,dx)
+     glassTwin.scale.setScalar(Math.hypot(dx,dy)/(2*B))
+     glassTwin.visible=ready&&stage===0
+     const movement=1-Math.exp(-dt*8)
+     deploy+=(Number(stage>0)-deploy)*movement
+     constraints.forEach(({lever,stems,s},i)=>{
+       const [x,y]=n.arms[i]
+       lever.position.set(x+deploy*.341*s,y,.335-deploy*.06)
+       lever.rotation.z=glassTwin.rotation.z
+       for(const {k,pin,a,b,dot} of stems){
+         const apex=lever.position.clone().add(V(0,k*.139,-.02))
+         dot.position.copy(pin).lerp(apex,.449)
+         fit(a,pin,dot.position);fit(b,dot.position,apex)
+       }
+     })
+     field.visible=stage===1||stage===2
+     waves.uniforms.t.value=clock;waves.uniforms.fail.value=slip/.71
+     for(let i=0;i<3;i++){
+       const v=waves.uniforms.hits.value[i];v.z=Math.hypot(x-v.x,y-v.y)
+       pins[i].rotation.y=clock*2.1+i
+     }
+     if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
+     else if(!stage)legend('VIADUCT   /   1890','#ffa63d','GLASS SURVEY')
+     else if(stage===1)legend('03.17   /   ECHO','#9befff','3 RECEIVERS')
+     else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','RETURN TO BASE')
+     else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
+     lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
+     mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy))
+     const [u,v]=n.sample
+     probe.visible=reader.visible=field.visible
+     probe.position.set(u,v,.314)
+     rim.material=slip?coral:stage===2?cool:amber
+     cross.visible=stage===1;flash.visible=shard.visible=stage===2
+     shard.rotation.y=clock*1.53
+     if(probe.visible){
+       let a=V(0,-1.14,.227)
+       for(let i=0;i<cable.length;i++){
+         const r=(i+1)/cable.length,b=V(u*r+.137*sin(pi*r),-1.14+(v+.956)*r,.227+.081*r)
+         fit(cable[i],a,b);a=b
+       }
+     }
+   }
+ })
+}

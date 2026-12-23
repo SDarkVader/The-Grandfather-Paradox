@@ -1,0 +1,97 @@
+"use strict";
+// 1890. Two eight-kilogram flyweights on a 1.25 kg m² hub. The
+// cantilever spring rate varies with inverse free span cubed. The next
+// three dimensionless response curves are tuned game models. They express
+// reaction load, accumulated relay heating and the delay of the signal.
+// The narrow last term is spring / flywheel resonance near the test speed.
+function stress(r,s,c){
+ const radius=[.18,.29,.40][r],span=[.47,.40,.33][s]
+ const inertia=1.25+16*radius**2, j=inertia/2.5956, k=(.40/span)**3
+ const shock=.81*Math.sqrt(j*k)*(.94+.062*c**2)
+ const heat=(.414+.42*j+.17*(k-1)**2)*(1+.08*c)/(.717+.37*c)
+ const drift=.384/j+.284/k+.084*c+.086*Math.sqrt(k)+.20/(1+22*(k/j-1)**2)
+ return {radius,span,inertia,shock,heat,drift,wet:shock>1,hot:heat>1,late:drift>1}
+}
+function predictBuild(m,s,c){
+ const a=stress(m,s,c)
+ const n=Number(a.wet)+Number(a.hot)+Number(a.late)
+ const outcome=n>1?'cascade':a.wet?'collapse':a.hot?'fire':a.late?'collision':'saved'
+ return {...a,outcome,parts:[m,s,c]}
+}
+function currentBuild(){return predictBuild(S.massRadius,S.springSeat,S.coolingPath)}
+const assemblyReady=()=>S.shellFit&&S.ringTrue&&S.seatFit&&S.keelFit&&S.canopyFit&&S.visor<.05&&!S.coreFit
+const assemblyOpen=()=>S.era==='now'&&assemblyReady()&&!S.fabricated
+const inSolar=()=>S.era==='future'&&!!S.incident?.hot
+const inFlood=()=>S.era==='future'&&!!S.incident?.wet
+const inSignal=()=>S.era==='future'&&!!S.incident?.late
+const dryHall=()=>S.era==='future'&&!inFlood()
+const restored=()=>S.era==='future'&&window.salvaged()&&S.evidence
+const surfaceLevel=()=>inFlood()?(1-S.pastWater)*Math.min(1.06,.59+.88*(S.incident.shock-1)):0
+const incidentNames={collapse:'Viaduct lost',fire:'Relay fire',collision:'Signal overrun',cascade:'Cascading failure',saved:'Train clear'}
+const componentNames=[['Inner','Mid','Outer'],['Long','Medium','Short'],['Bypass','Single','Double']]
+const buildName=a=>a.parts.map((n,j)=>componentNames[j][n]).join(' / ')
+const figure=n=>(n*100).toFixed(1)+'%'
+const futureInitial=()=>({
+ evidence:false,witnessed:false,pastWater:0,returnWater:0,futureDry:false,primed:false,receiver:0,throat:0,fieldL:1.14,fieldR:1.14,
+ beamPower:false,mirrorSeat:[0,4,5],mirrorTilt:[-pi/6,pi/2,-pi/4],
+ shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
+})
+init({cycle:0,records:[],incident:null,outcome:null,fabricated:false,calibrated:{},...futureInitial()})
+window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||S.futureDry)&&(!inSolar()||S.cellFit)
+window.finishAssembly=()=>{
+ if(!assemblyOpen()||![S.massRadius,S.springSeat,S.coolingPath].every(n=>Number.isInteger(n)&&n>=0&&n<=2))return
+ S.fabricated=true
+ S.trace.push({kind:'fabrication',cycle:S.cycle,parts:currentBuild().parts})
+ save()
+}
+function commitBuild(){
+ if(S.coreFit||!S.fabricated)return
+ S.incident=currentBuild()
+ S.outcome=S.incident.outcome
+ S.coreFit=true;S.coreStroke=.54
+ S.trace.push({kind:'engine',cycle:S.cycle,build:S.incident})
+ // Previously recovered instruments stay calibrated. The damage is still
+ // present in the archive and at the crossing until the actual build changes.
+ const cal=S.calibrated,a=S.incident
+ S.beamPower=!a.late||!!cal.signal
+ if(cal.signal){S.mirrorSeat=[0,1,2];S.mirrorTilt=[pi/6,pi/6,pi/6]}
+ if(cal.pump&&a.wet){S.primed=true;S.receiver=1}
+ if(cal.heat&&a.hot){
+   S.stitch=6;S.shadeFit=true;S.cellFit=true
+   S.pleats=Array.from({length:7},(_,i)=>[(i-3)*.78,0])
+ }
+ sfx('heavy',4)
+ save()
+}
+window.recordEvidence=()=>{
+ if(!window.salvaged()||S.evidence)return
+ S.evidence=true
+ const a=S.incident
+ const cal=S.calibrated
+ if(a.wet)cal.pump=true
+ if(a.hot)cal.heat=true
+ if(a.late)cal.signal=true
+ S.records.push({...a,cycle:S.cycle,witnessed:false})
+ S.trace.push({kind:'archive',cycle:S.cycle})
+ save()
+}
+window.observeNow=()=>{
+ if(S.era!=='home'||S.witnessed||!S.evidence)return
+ S.witnessed=true
+ const record=S.records[S.records.length-1]
+ record.witnessed=true
+ S.trace.push({kind:'crossing',cycle:S.cycle,outcome:S.outcome})
+ save()
+}
+window.rebuild=()=>{
+ if(S.era!=='home'||!S.witnessed||jump)return
+ // Water forced through a burnt return manifold has nowhere to go in
+ // 1890. Catch it at the original sluice before lifting the old engine.
+ eraShift(S.incident.hot&&S.incident.wet&&!S.pastFixed?'past':'now')
+}
+function backToWorks(){
+ S.cycle++
+ Object.assign(S,futureInitial(),{fabricated:false,coreFit:false,incident:null,outcome:null,visor:0,
+  coreStroke:0,hubTravel:0,coreSpin:0,burst:false,clipY:0,used:{},run:false})
+ for(const spec of specs)spec.rewind?.()
+}
