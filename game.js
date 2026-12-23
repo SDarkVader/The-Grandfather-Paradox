@@ -116,7 +116,7 @@ function sightline(){
      if(!S.feed)offer(at('feed'))
    }else offer(at('weight1'),V(-4.29,1.56,-3.4))
  }
- if(!S.seatEarned)offer(S.locked?at('fan','lens'):at('bob','fork'))
+ if(!S.seatEarned)offer(S.locked?at('seatGrip','fan','lens'):at('bob','fork'))
  if(!S.weight){
    if(S.stage===5)offer(at('cage'))
    else if(S.stage<3)offer(at(S.stage===1&&S.bx<-.28&&S.brake<.24?'catch':S.stage===1?'rail1':'rail0'))
@@ -170,8 +170,141 @@ function markerUpdate(){
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
  cueMark.hidden=false
 }
-function syncLens(){$('back').hidden=zoom<=1.005&&!look&&!S.boarded}
-function resetLook(){look=null;zoom=1;focus=-1;syncLens()}
+// A tap frames the swept volume, including the ends of the stroke. The
+// projection is recomputed from the player's eye. No dolly or floor warp.
+let inspection=null,sequence=null
+const easeLens=t=>t*t*(3-2*t)
+const wideLimit=()=>Math.tan(basicFov()*pi/360)/Math.tan(43*pi/180)
+function frameVolume(zone){
+ const [x,y,z,w,h,depth=0,fill=.86]=zone
+ const dx=x-eye.x,dz=z-eye.z
+ const baseYaw=Math.atan2(-dx,-dz)
+ if(Math.hypot(dx,dz)<.25)return null
+ let left=0,right=0
+ const points=[]
+ for(const s of [-1,1])for(const k of [-1,1])for(const f of [-1,1]){
+   const a=V(x+s*w/2,y+k*h/2,z+f*depth/2).sub(eye)
+   points.push(a)
+   const d=Math.atan2(-a.x,-a.z)-baseYaw,b=Math.atan2(sin(d),cos(d))
+   left=Math.min(left,b);right=Math.max(right,b)
+ }
+ const turn=baseYaw+(left+right)*.5
+ let low=Infinity,high=-Infinity
+ for(const a of points){
+   const forward=-a.x*sin(turn)-a.z*cos(turn)
+   const theta=Math.atan2(a.y,forward)
+   low=Math.min(low,theta);high=Math.max(high,theta)
+ }
+ const tilt=cl((high+low)*.5,-1.38,1.38)
+ let slope=.001
+ for(const a of points){
+   const f=-a.x*sin(turn)-a.z*cos(turn)
+   const dist=Math.max(.01,cos(tilt)*f+sin(tilt)*a.y)
+   slope=Math.max(slope,Math.abs(a.y*cos(tilt)-f*sin(tilt))/dist,
+     Math.abs(cos(turn)*a.x-sin(turn)*a.z)/(dist*cam.aspect))
+ }
+ return {yaw:turn,pitch:tilt,zoom:cl(fill*Math.tan(basicFov()*pi/360)/slope,wideLimit(),5)}
+}
+const transitFields={
+ drive:[5.91,2.26,5.72,3.56,2.36,.34,.865],
+ sky:[5.91,4.97,5.70,4.02,3.17,.35,.85],
+ brake:[5.91,3.91,5.72,3.94,5.61,.48,.884],
+ tide:[5.91,.65,5.62,3.08,1.07,1.10,.84],
+ catch:[5.91,.703,5.025,1.11,.89,.236,.92]
+}
+function inspectField(i,p,c){
+ if(i===1){
+   if(p.y>3.52)return 'sky'
+   if(S.locked)return S.receiverCount===2?'catch':'tide'
+   return 'drive'
+ }
+ if(i===0)return [-4.29,2.18,-3.53,3.07,3.74,.59,.886]
+ if(i===5)return [-5.99,2.46,6.88,4.79,3.12,.48]
+ if(i===2)return p.y<1.55?[6.51,1.29,-3.37,3.65,1.95,1.03]:[5.9,2.12,-3.57,5.03,3.62,.79]
+ if(i===3){
+   if(S.dock||c?.id==='clevis')return [0,1.53,2.01,6.02,3.19,1.73,.9]
+   return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
+ }
+ if(i===4&&c){
+   if(['ringRail','padR','padL','spin'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
+   if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
+   if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
+   if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
+   if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
+ }
+ if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
+ if(i===window.assemblyIndex)return [0,1.64,3.53,3.27,2.69,.44]
+ if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
+ if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
+ if(i===window.cellIndex||i===window.shadeIndex||i===window.archiveIndex||i===coreIndex){
+   const v=specs[i].views[0],a=stations[i].position
+   return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
+ }
+}
+function stopTransition(){sequence=look=null}
+function playAngles(steps){
+ const from={yaw,pitch,zoom},frames=[]
+ for(const [field,time,hold=0] of steps){
+   const to=frameVolume(typeof field==='string'?transitFields[field]:field)
+   if(!to)return
+   frames.push({to,time,hold})
+ }
+ look=null
+ sequence={frames,from,t:0}
+}
+function advanceAngles(dt){
+ const q=sequence
+ if(!q)return
+ const {to,time,hold}=q.frames[0]
+ q.t+=dt
+ const t=easeLens(cl(q.t/time,0,1)),a=q.from
+ yaw=a.yaw+t*Math.atan2(sin(to.yaw-a.yaw),cos(to.yaw-a.yaw))
+ pitch=a.pitch+(to.pitch-a.pitch)*t
+ zoom=a.zoom*Math.pow(to.zoom/a.zoom,t)
+ if(q.t>=time+hold){
+   q.t-=time+hold;q.from={yaw,pitch,zoom};q.frames.shift()
+   if(!q.frames.length)sequence=null
+ }
+}
+function inspect(i,p,c){
+ if(S.boarded||previewing||jump||!allowed(i))return
+ const field=inspectField(i,p,c)
+ if(!field)return
+ if(c&&inspection?.station===i&&JSON.stringify(inspection.field)===JSON.stringify(field))return
+ if(!inspection)inspection={before:{yaw,pitch,zoom}}
+ inspection.station=i;inspection.field=field
+ playAngles([[field,.43]])
+ syncLens()
+}
+// Cut on an actual change in load. These are composed holds, never
+// targets that track the hand. A new touch interrupts immediately.
+function reveal(i,event){
+ if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
+ if(inspection&&(inspection.station!==i||!inspection.field))return
+ if(!inspection)inspection={before:{yaw,pitch,zoom},station:i,field:event}
+ if(event==='capture'){
+   inspection.field='tide'
+   playAngles([['brake',.51,.65],['tide',.78]])
+ }else if(event==='unfold'){
+   inspection.field='catch'
+   playAngles([['catch',.65]])
+ }else if(event==='release'){
+   inspection.field='drive'
+   playAngles([['drive',.88]])
+ }else if(event==='pour'){
+   playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
+ }else if(event==='unship'){
+   playAngles([[[0,2.07,1.55,6.86,4.16,1.61,.89],.57,.65],
+     [[0,1.48,2.08,5.99,3.035,1.56,.9],.68]])
+ }else if(event==='gasket'){
+   playAngles([[[-.68,1.79,1.6,7.46,3.56,1.84,.91],.76]])
+ }else if(event==='pressure'){
+   playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
+     [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
+ }
+}
+function syncLens(){$('back').hidden=!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
+function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
  if(l<.2)return
@@ -196,6 +329,9 @@ function arrive(){
 }
 function back(){
  if(!$('info').hidden){$('info').hidden=true;return}
+ if(inspection&&!S.boarded){
+   sequence=null;look=inspection.before;inspection=null;focus=-1;syncLens();return
+ }
  if(S.boarded){S.boarded=false;S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0}
  resetLook()
 }
@@ -214,11 +350,11 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&zoom<=1.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointerdown=e=>{stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
@@ -228,11 +364,13 @@ let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
- dismissSight();walkTo=null;look=null
+ const interrupting=!!(sequence||look)
+ dismissSight();walkTo=null;stopTransition()
+ if(interrupting&&inspection)inspection.field=null
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
- let d=drag={x,y,yaw,pitch,h:h[0],c,button:e.button,moved:false}
+ let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
  if(!c)return
  clearTimeout(longTimer);longTimer=setTimeout(()=>{if(c.kind!=='hold'&&drag===d&&!d.moved){peekName(c.name);d.reading=true}},460)
  c.start?.()
@@ -251,12 +389,12 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY
  if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
- if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),1,5);syncLens();return}
+ if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),Math.min(1,pinch.zoom),5);syncLens();return}
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
- if(!d.c){if(!d.moved)return;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
+ if(!d.c){if(!d.moved)return;if(inspection)inspection.field=null;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
  if(c.kind==='plane'){
@@ -293,17 +431,33 @@ function release(e){
  let c=d.c,tap=!d.moved&&!d.reading&&e.type!=='pointercancel'
  if(c){
    remember(c.station)
+   if(inspection&&(inspection.station!==c.station||!inspection.field)&&(d.moved||c.tap)){
+     // A new grip establishes a fresh view after a manual interruption.
+     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
+   }
    if(tap)c.tap?.()
+   if(tap&&!d.interrupting&&!c.tap&&c.kind!=='hold'&&(!c.get||Math.abs(c.get()-d.original)<.001))
+     inspect(c.station,grip(c),c)
    c.end?.()
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
- }else if(tap&&d.button!==2){
+ }else if(tap&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
-   if(o){floorTap=null;if(d.h.distance<8.4)remember(o.userData.id)}
+   if(o){floorTap=null;if(d.h.distance<11.5){
+     remember(o.userData.id);inspect(o.userData.id,d.h.point)
+   }}
    else if(!d.h){
     cast(d.x,d.y)
+    // The open space inside a ring is also an inspection target. A
+    // casting ray that passed through it mustn't register as a floor tap.
+    if(S.era==='now'&&!S.boarded&&!S.coreFit&&ray.ray.direction.z>.12){
+      const p=ray.ray.intersectPlane(new T.Plane(V(0,0,1),-5.70),V())
+      if(p&&p.distanceTo(eye)<10&&Math.abs(p.x-5.91)<1.94&&p.y>.22&&p.y<6.58){
+        floorTap=null;remember(1);inspect(1,p);return
+      }
+    }
     if(ray.ray.direction.y<-.09){
      const hit=ray.ray.intersectPlane(new T.Plane(V(0,1,0),0),V())
      const now=performance.now()
@@ -315,7 +469,7 @@ function release(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=release
-canvas.onwheel=e=>{look=null;zoom=cl(zoom*Math.exp(-e.deltaY*.00165),1,5);syncLens()}
+canvas.onwheel=e=>{stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
@@ -327,6 +481,8 @@ function valid(a,b){
    return true
  }
  if(S.era==='past')return Math.hypot(a,b-1)>1.31&&!(a< -3.17&&a> -8.34&&b<.12&&b> -4.17)
+ // Leave working clearance for the ends of the trunnions and the raised mirror.
+ if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
  if((stations[coreIndex].visible||assemblyOpen())&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
@@ -361,7 +517,10 @@ function walk(dt){
    }
  }
  walking=old.distanceTo(eye)>.0001
- if(walking){focus=-1;look=null}
+ if(walking){
+   focus=-1;stopTransition()
+   if(inspection)inspection=null
+ }
  else if(dt>0)walkTo=null
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
  if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')
@@ -370,10 +529,11 @@ const basicFov=()=>Math.min(63,100/cam.aspect)
 function view(dt){
  walk(dt)
  followContact(dt)
+ advanceAngles(dt)
  if(look){
   const q=1-Math.exp(-dt*17)
-  yaw+=(look.yaw-yaw)*q;pitch+=(look.pitch-pitch)*q;zoom+=(look.zoom-zoom)*q
-  if(Math.abs(look.zoom-zoom)+Math.abs(look.pitch-pitch)+Math.abs(look.yaw-yaw)<.0005)look=null
+  yaw+=Math.atan2(sin(look.yaw-yaw),cos(look.yaw-yaw))*q;pitch+=(look.pitch-pitch)*q;zoom+=(look.zoom-zoom)*q
+  if(Math.abs(look.zoom-zoom)+Math.abs(look.pitch-pitch)+Math.abs(sin((look.yaw-yaw)*.5))<.0005){({yaw,pitch,zoom}=look);look=null}
  }
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
@@ -423,7 +583,7 @@ if(window.storyHost){
  $('pause').onclick=()=>host.pause()
  const q=S.pose
  if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
-  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,1,5)
+  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,wideLimit(),5);syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()

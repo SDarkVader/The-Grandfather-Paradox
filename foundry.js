@@ -171,6 +171,40 @@
   // on the right. Changing the draw range extends the arc without scaling metal.
   const lift=group(forge,X,Y+.057,Z)
   const bronze=mat(0xe5a53a,67)
+  // Raise the casting clear, tip it upright about the bail and lower
+  // it into the transfer bed. Reloading a completed process parks it.
+  let castingTime=S.cast?1:0,winch=cool()&&!S.cast?1:0
+  window.castOnRail=!!S.cast
+  // The trunnion at the end of the bail stays under the falls throughout
+  // the tip. The bridge runs to the open well beside the edge of the bed.
+  const railY=4.52,well=2.816,lineZ=Z+.565
+  const rail=group(forge,0,0,lineZ),truck=group(forge,X,railY,lineZ)
+  for(const side of [-1,1]){
+    box(rail,iron,1.503,railY,side*.112,3.173,.124,.046)
+    box(rail,steel,1.503,railY+.069,side*.112,3.173,.016,.072)
+    box(rail,brass,well,.624,side*.192,1.34,.096,.059)
+    box(rail,black,well,.565,side*.137,1.34,.043,.114)
+    for(let j=-4;j<=4;j++)box(rail,steel,well+j*.14,.677,side*.195,.011,.011,.046)
+    cyl(rail,steel,side>0?3.031:.046,railY+.695,0,.037,1.295)
+    box(rail,iron,side>0?3.031:.046,railY,0,.077,.217,.325)
+    box(truck,carbon,0,.011,side*.191,.412,.349,.044)
+    for(const end of [-1,1]){
+      cyl(truck,brass,end*.133,.148,side*.113,.077,.089,'z')
+      cyl(truck,steel,end*.133,.148,side*.179,.043,.114,'z')
+    }
+  }
+  const barrel=group(truck,0,-.058,0)
+  cyl(barrel,iron,0,0,0,.107,.384,'z')
+  cyl(barrel,brass,0,0,.217,.113,.052,'z')
+  box(barrel,black,0,0,.249,.179,.025,.007)
+  const falls=[-1,1].map(side=>cyl(truck,steel,.104*side,0,0,.012,1))
+  const clasp=group(truck)
+  cyl(clasp,steel,0,.053,0,.043,.279,'x')
+  for(const side of [-1,1]){
+    box(clasp,carbon,.104*side,.024,0,.034,.166,.051)
+    cyl(clasp,brass,.104*side,0,0,.054,.041,'x')
+  }
+  if(typeof batch==='function'){batch(rail);batch(clasp)}
   const fronts=[]
   for(let side of [-1,1]){
     let a=group(lift);a.rotation.x=side*pi/2;a.rotation.z=pi
@@ -202,7 +236,7 @@
         S.cast=true;S.feed=false;sfx('grind',0,.86);sfx('chime',F,1)
         say('The casting clears the flask. The pressure belt slips onto its second track.')
       }
-    },end:()=>{if(!S.cast)S.extract=0}
+    },end:()=>{if(!S.cast)S.extract=0;else if(!castingTime)reveal(F,'pour')}
   })
   // A ballistic stream. Both ends are rebuilt in metre space as the wrist turns.
   const strandGeometry=new T.BufferGeometry(), strands=18, facets=6
@@ -496,9 +530,36 @@
     bath.position.y=.31-.34*S.bronze
     spoutHeat.visible=stream.visible=rate>0
     splash.visible=runner.visible=receiving
-    lift.visible=S.bronze>0&&!S.cast
+    if(S.cast&&castingTime<1&&drag?.c?.id!=='casting'){
+      const prev=castingTime
+      castingTime=Math.min(1,castingTime+dt*.39)
+      if(prev<.64&&castingTime>=.64)sfx('keeper',F,.69)
+      if(prev<1&&castingTime===1)sfx('heavy',F,.59)
+    }
+    lift.visible=S.bronze>0&&castingTime<1
     eye.visible=cool()
-    lift.position.y=Y+.057+S.extract
+    const travel=(start,duration)=>{
+      const t=cl((castingTime-start)/duration,0,1)
+      return t*t*(3-2*t)
+    }
+    const rise=travel(0,.27),tiltRing=travel(.09,.31),feedOut=travel(.35,.31)
+    const lower=travel(.66,.34)
+    lift.rotation.x=-tiltRing*pi/2
+    const ct=cos(lift.rotation.x),st=-sin(lift.rotation.x)
+    lift.position.x=X+(well-X)*feedOut
+    lift.position.z=lineZ-.565*ct+.227*st
+    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-3.36*lower
+    winch=cl(winch+dt*(cool()&&castingTime<1?1.48:-.88),0,1)
+    const endY=lift.position.y+.565*st+.227*ct
+    const slack=.232+(railY-endY-.232)*winch*winch*(3-2*winch)
+    truck.position.x=lift.position.x
+    clasp.position.y=-slack
+    barrel.rotation.z=-slack/.107
+    for(const line of falls){
+      line.position.y=-(slack+.056)*.5
+      line.scale.y=slack-.18
+    }
+    window.castOnRail=castingTime===1
     // Cold metal retains a warm brass finish. Its colour changes continuously.
     bronze.emissive.setRGB((1-S.cured)*1.25,(1-S.cured)*.29,(1-S.cured)*.012)
     for(const arc of fronts)arc.geometry.setDrawRange(0,Math.floor(S.bronze*80)*60)

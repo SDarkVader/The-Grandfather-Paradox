@@ -5,7 +5,7 @@ from shutil import copyfile
 
 base = Path(__file__).resolve().parent
 groups = {
-    'transit': 'orrery.js hall.js layout.js game.js engine.js pointer-tests.js',
+    'transit': 'orrery.js hall.js layout.js game.js engine.js rigging.js pointer-tests.js transit-test.cjs',
     'water': 'water.js water-test.cjs pump-test.cjs game.js',
     'pod': 'pod.js pod-lift.js pod-seat.js pod-hall.js rigging.js pointer-tests.js',
     'sound': 'audio.js audio-test.cjs listen.cjs game.js title/menu.js',
@@ -44,7 +44,7 @@ if __name__ == '__main__':
         (args.pack / 'Developer.txt').write_text(read('playground/developer.txt'), encoding='utf-8')
         (args.pack / 'Start here.md').write_text(read('PLAYGROUND.md'), encoding='utf-8')
         for name in ['API.md', 'playground/developer.txt', 'playground/transit.txt',
-                     'screenshots/transit.jpg', 'screenshots/transfer.jpg', 'screenshots/field-journal.jpg',
+                     'screenshots/transit-drive.jpg', 'screenshots/transit-brake.jpg', 'screenshots/transit-grip.jpg', 'screenshots/field-journal.jpg',
                      'screenshots/hull.jpg', 'screenshots/pod.jpg', 'screenshots/waterworks.jpg']:
             (args.pack / name).parent.mkdir(exist_ok=True)
             copyfile(base / name, args.pack / name)

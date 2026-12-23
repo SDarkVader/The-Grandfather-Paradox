@@ -86,7 +86,7 @@ header button:active{transform:translateY(2px)}
 <path d="M-35 15H35M-32 22V19H32V22M-30 25Q-24 13 -18 25V33M-17 27A8 8 0 0 1 -1 27V39M1 39V27A8 8 0 0 1 17 27V33M18 33V25Q24 13 30 25"/>
 </svg><small id=edition></small><h1>Field journal</h1>
 <p id=log></p>
-<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tapping a part leaves your view where it is. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. This browser saves your work when local storage is available.</p></details>
+<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tap the frame of a mechanism to see its full travel from where you stand. Touch the scene to stop a transition. Drag a part directly to work it. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. This browser saves your work when local storage is available.</p></details>
 <section id=reports></section><section id=entries></section><button id=reset>Restart chapter</button></aside><div id=flash></div>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -1366,7 +1366,7 @@ bind(lever,{id:'feed',station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1
  if(throwAngle<-.92&&!S.feed){
  if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;sfx('heavy',0,.83)}
  else {throwAngle=0;say(S.trip?'The relief cap is up.':'The governor knocks the fork back.')}
- }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46)}})
+ }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46);else if(!S.keelEarned&&S.stroke<.88)reveal(0,'pressure')}})
 plaque(panel,'SHAFT',.621,-.852,.094,.48);plaque(panel,'IDLE',-.621,-.852,.094,.48)
 // A carburettor-style rack physically winds the accumulator and lifts the keel latch.
 const cylinderFrame=group(water,3.097,1.157,1.288)
@@ -1438,6 +1438,10 @@ const litPass=flat(0xaeffec),coral=mat(0xf25c36),dead=mat(0x241e1a)
 const pivotY=2.61,ax=[-.665,.665],length=[1.127,.805],r=.752
 const rack=group(orr,0,0,1.062),carrier=[],pallet=[],push=[],windows=[]
 const angle=[0,0],velocity=[0,0], opening=[.194,.247]
+// Completed timelines and both construction starts retain the seat. The
+// old build left the fork down forever with both receivers illuminated.
+init({skyPhase:0,tideX:0,tideY:0,receiverCount:0,recheck:false})
+if(S.seatEarned&&!S.recheck){S.locked=false;S.receiverCount=2;S.tideFold=.52}
 const light=(i)=>S.locked||angle[i]>opening[i]
 const fits=()=>light(0)&&light(1)
 // The instrument has four depths. The orbital yoke and bearing columns
@@ -1844,6 +1848,9 @@ bind(carrier[0],{id:'bob',station:1,name:'Driving bob',kind:'plane',views:[0,1],
  },
  move:v=>{
    const proposed=Math.atan2(drawX+v.x,Math.max(.15,drawY-v.y))
+   if(S.seatEarned&&S.receiverCount===2&&proposed<-.15){
+     S.recheck=true;S.receiverCount=0;S.tideX=S.tideY=0
+   }
    angle[0]=cl(proposed,-.812,.015)
  },
  end:()=>{held=false;if(angle[0]<-.22)sfx('click',1,.69)}
@@ -1861,13 +1868,14 @@ let carry=0,pass=false
 function step(dt){
  // Once through both shutters the fork arrests the shafts as well as
  // the light. The seat release lets the clock train run on again.
- if(S.locked&&!S.seatEarned){
+ if(S.locked){
+   S.fork=Math.min(.372,S.fork+1.78*dt)
    angle[0]=S.sun;angle[1]=S.luna;velocity.fill(0)
    return
  }
  for(let i=0;i<2;i++){
    if(i===0&&held)continue
-   let q=angle[i],v=velocity[i],damp=S.locked?3.6:i&&held?8:.278
+   let q=angle[i],v=velocity[i],damp=S.receiverCount===2?4:i&&held?8:.278
    v-=dt*(9.81/length[i]*sin(q)+damp*v)
    angle[i]=q+v*dt
    velocity[i]=v
@@ -1885,13 +1893,14 @@ function step(dt){
  }
  if(!S.locked&&fits()&&!pass)sfx('click',1,.95)
  pass=fits()
+ if(!fall&&S.fork>0)S.fork=Math.max(0,S.fork-.87*dt)
  if(!S.locked&&fall){
    fall+=dt*(bounced?-7.7:9.81);S.fork+=fall*dt
    if(!bounced&&S.fork>=.107){
      if(fits()&&!held){
        S.locked=true;S.skyPhase=rev
        S.sun=angle[0];S.luna=angle[1]
-       S.fork=.372;fall=0;save()
+       fall=0;save();reveal(1,'capture')
        sfx('latch',1);sfx('chime',1,.89)
      }else{
        S.fork=.107;fall=-1.31;bounced=true;recoil=.19;sfx('strike',1,.39)
@@ -1927,12 +1936,12 @@ function beat(dt){
 }
 // Transit has one optical bench. The pendulum fork physically draws back
 // two stops. The silvered face remains mounted on its trunnions throughout.
-init({skyPhase:0,tideX:0,tideY:0,receiverCount:0})
+
 const mount=group(orr,0,.593,1.08)
 const mirrorAt=V(0,.645,2.022), faceZ=1.224
 const yoke=group(orr,...mirrorAt.toArray()),mirror=group(yoke)
 const receivers=[],clamps=[],zAxis=V(0,0,1),beamColor=[0xffac53,0x59f5ff]
-const lensOpen=()=>S.locked&&!S.seatEarned
+const lensOpen=()=>S.locked&&S.receiverCount<2
 box(mount,rubber,0,0,-.114,3.52,.905,.257)
 for(const s of [-1,1]){
  box(mount,bronze,0,.434*s,.032,3.56,.04,.07)
@@ -1963,7 +1972,7 @@ for(const s of [-1,1]){
  const bolt=group(orr,s*1.092,j?.426:.792,faceZ+.043)
  box(bolt,nickel,s*.347,0,0,.414,.046,.039)
  box(bolt,bronze,s*.296,0,.029,.051,.103,.036)
- receivers[j]={target,bolt,field,illum}
+ receivers[j]={target,bolt,field,illum,travel:S.receiverCount>j?1:0}
 }
 for(let j=0;j<14;j++){
  const x=(j+.5)*.111
@@ -1990,6 +1999,79 @@ rim(mirror,optic,0,0,.026,.244,.008)
 cyl(mirror,rubber,0,0,.032,.098,.03,'z')
 cyl(mirror,optic,0,0,.057,.074,.033,'z')
 rim(mirror,bronze,0,0,.045,.099,.01)
+// The seat has one removable cross-grip. Fold its two knuckles into
+// recesses in the reverse of the mirror. The same object goes on the sled.
+const reverse=group(mirror,0,0,-.043)
+reverse.rotation.x=pi
+const seatBar=window.carriageHandle=group(reverse,0,0,.094)
+const knees=[],dogs=[]
+cyl(reverse,ink,0,0,0,.288,.037,'z')
+rim(reverse,nickel,0,0,.023,.264,.009)
+rim(reverse,bronze,0,0,.026,.245,.007)
+for(let s of [-1,1]){
+ const lock=group(reverse,.186*s,0,.051)
+ box(lock,bronze,0,0,0,.082,.074,.045)
+ cyl(lock,nickel,0,0,.023,.027,.031,'z')
+ box(lock,ink,0,0,.041,.034,.006,.01)
+ dogs.push(lock)
+ box(reverse,steel,s*.114,-.014,.043,.045,.256,.042)
+ box(reverse,bronze,s*.114,-.143,.065,.051,.042,.069)
+ for(let j of [-1,1])box(reverse,turquoise,s*.114+j*.023,.183,.034,.069,.012,.012).rotation.z=-j*.73
+ const link=group(seatBar,s*.094,0,0)
+ knees.push(link)
+ cyl(link,ink,.105*s,0,0,.051,.204,'x')
+ cyl(link,coral,.105*s,0,0,.052,.172,'x')
+ for(let j=0;j<7;j++)cyl(link,gripPaint,s*(.04+j*.022),0,0,.053,.006,'x')
+ cyl(link,nickel,.211*s,0,0,.059,.038,'x')
+ cyl(link,bronze,.234*s,0,0,.038,.024,'x')
+ cyl(link,steel,0,0,0,.054,.126,'z')
+ cyl(link,nickel,0,0,.063,.038,.022,'z')
+ nut(link,0,0,.076,.024,bronze)
+ consolidate(link)
+}
+cyl(seatBar,bronze,0,0,0,.045,.20,'x')
+cyl(seatBar,ink,0,0,0,.053,.113,'x')
+for(let j of [-1,1])box(seatBar,litPass,j*.022,0,.054,.064,.011,.012).rotation.z=-j*.69
+let liftBar=0,flip=S.locked&&S.receiverCount===2?1:0,openingBar=flip
+const gripAt=()=>world(0,.645+liftBar,2.16+.109*openingBar)
+const spread=t=>{for(let i=0;i<2;i++)knees[i].rotation.z=(i?1:-1)*(1-t)*pi/2}
+const smooth=t=>{t=cl(t,0,1);return t*t*(3-2*t)}
+const tipped=new T.Quaternion().setFromAxisAngle(V(1,0,0),pi)
+const restFace=new T.Quaternion().setFromAxisAngle(V(1,0,0),-.116)
+const lastFace=restFace.clone()
+bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1,0],
+ hit:gripAt,origin:gripAt,enabled:()=>!S.seatEarned&&S.receiverCount===2&&openingBar===1,
+ get:()=>liftBar,set:n=>{liftBar=cl(n,0,.325)},
+ end:()=>{
+   if(liftBar<.245)return
+   S.seatEarned=S.scout=true
+   finishTransit()
+ }})
+function finishTransit(){
+ S.locked=S.recheck=false
+ fall=0;liftBar=0
+ reveal(1,'release')
+ sfx('seal',1,.76)
+}
+function reversePlate(dt){
+ const open=S.locked&&S.receiverCount===2
+ const prev=flip
+ flip=cl(flip+dt*(open?.85:-1.53),0,1)
+ openingBar=smooth((flip-.68)/.32)
+ if(!S.seatEarned){
+   if(drag?.c?.id!=='seatGrip')liftBar=Math.max(0,liftBar-1.49*dt)
+   seatBar.position.set(0,liftBar,.094+.109*openingBar)
+ }
+ spread(S.seatEarned?1:openingBar)
+ for(const lock of dogs)lock.position.x=Math.sign(lock.position.x)*(.186+.065*smooth(flip/.21))
+ if(flip>0){
+   // Retract the pins, return the trunnions to square, then turn the casting.
+   mirror.quaternion.copy(lastFace).slerp(restFace,smooth(flip/.19))
+   mirror.quaternion.slerp(tipped,smooth((flip-.19)/.51))
+   if(prev<.69&&flip>=.69)sfx('ratchet',1,.53)
+   if(prev<1&&flip===1)sfx('keeper',1,.8)
+ }else if(!rays.visible)mirror.quaternion.copy(restFace)
+}
 // Four rigid facets share a fixed outer hinge. The first tide bolt
 // crosses the free edge. The leaves can stack only after it withdraws.
 init({tideFold:S.seatEarned?.52:0})
@@ -2029,11 +2111,33 @@ function foldBaffle(){
    leaf.rotation.y=j%2?angle:-angle
  }
  edge.position.x=4*dx
- stopPin.position.x=S.receiverCount||S.seatEarned?.829:.653
+ stopPin.position.x=.653+receivers[0].travel*.176
 }
 const rays=group(orr),shaftLight=new T.MeshBasicMaterial({color:0xffd995,transparent:true,opacity:.84,depthWrite:false})
 const haloMat=shaftLight.clone();haloMat.opacity=.127
 const lightPipes=[.009,.034].map((r,i)=>[0,1].map(()=>cyl(rays,i?haloMat:shaftLight,0,0,0,r,1)))
+// A shutter sweeps the shaft of light down the stopped instrument.
+// The moving terminus is the ray itself, not a screen-space hint.
+let brakeTime=S.locked?2:0
+const pinchPlates=[]
+for(const side of [-1,1]){
+ const holder=group(head,side*1.763,0,0)
+ cyl(holder,bronze,0,0,0,.17,.084,'x')
+ for(const end of [-1,1]){
+   const shoe=group(holder)
+   const geo=new T.TorusGeometry(.188,.035,8,22,pi*.81)
+   geo.rotateZ(.095*pi);geo.rotateY(pi/2)
+   mesh(shoe,geo,nickel,0,0,0)
+   box(shoe,azur,0,.218,0,.154,.099,.147)
+   box(shoe,bronze,0,.226,.075,.103,.044,.012)
+   cyl(shoe,steel,0,.329,0,.023,.144)
+   shoe.rotation.z=end===1?0:pi
+   pinchPlates.push({end,shoe})
+   consolidate(shoe)
+ }
+}
+glow(bodies[0],0,0,.054,1.11,0xff9828)
+const corona=bodies[0].children.at(-1)
 const spot=group(rays)
 ball(spot,lit,0,0,0,.048)
 rim(spot,optic,0,0,0,.084,.009)
@@ -2065,7 +2169,7 @@ function beamTo(which,p,q){
  }
 }
 bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,0,1],origin:originPin,hit:originPin,
- get:()=>S.tideX,enabled:()=>lensOpen()&&withdraw>.98&&(!S.receiverCount||S.tideFold===full),
+ get:()=>S.tideX,enabled:()=>lensOpen()&&brakeTime>=1.5&&withdraw>.98&&(!S.receiverCount||S.tideFold===full),
  start:()=>{startX=S.tideX;startY=S.tideY},
  move:v=>{
    S.tideX=cl(startX+1.8*v.x,-1.58,1.58)
@@ -2079,7 +2183,8 @@ bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,
      S.receiverCount++
      sfx('keeper',1)
      if(S.receiverCount===2){
-       S.seatEarned=S.scout=true;sfx('heavy',1,.82)
+       if(S.seatEarned)finishTransit()
+       else {lastFace.copy(mirror.quaternion);sfx('heavy',1,.61);reveal(1,'unfold')}
      }
    }else if(j!==-1){
      // A return hit on the first shutter unloads its latch.
@@ -2087,27 +2192,39 @@ bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,
    }
  }})
 function optics(dt){
+ if(!S.receiverCount&&S.tideFold>0)S.tideFold=Math.max(0,S.tideFold-dt*1.04)
  foldBaffle()
- withdraw=cl(withdraw+dt*(S.locked?2.8:-2.8),0,1)
+ const prev=brakeTime
+ brakeTime=S.locked?Math.min(2,brakeTime+dt):0
+ const squeeze=smooth((brakeTime-.38)/.34)
+ if(prev<.72&&brakeTime>=.72)sfx('ratchet',1,.48)
+ for(const {end,shoe} of pinchPlates)shoe.position.y=end*.132*(1-squeeze)
+ corona.material.opacity=brakeTime>.51&&brakeTime<1.48?Math.sin(pi*(brakeTime-.51)/.97)*.86:0
+ withdraw=cl(withdraw+dt*(brakeTime>1.03?3.7:-2.8),0,1)
  clash=Math.max(0,clash-dt)
  for(const pin of clamps)pin.position.x=Math.sign(pin.position.x)*(.396+.164*withdraw)
  const live=lensOpen(),active=S.receiverCount===1?1:0
- rays.visible=live&&withdraw>.86&&(!S.receiverCount||S.tideFold===full)
+ rays.visible=live&&brakeTime>.77&&(!S.receiverCount||S.tideFold===full)
  for(const [j,r] of receivers.entries()){
-   const latched=S.seatEarned||S.receiverCount>j
+   const latched=S.receiverCount>j
+   r.travel=cl(r.travel+dt*(latched?4.2:-3.7),0,1)
    r.illum.color.setHex(latched?0x8af2d3:0x14222c)
-   r.bolt.position.x=Math.sign(r.target.position.x)*(1.092+(latched?.235:0))
+   r.bolt.position.x=Math.sign(r.target.position.x)*(1.092+.235*smooth(r.travel))
    r.field.color.setHex(clash?0xf84118:latched?0x8af2d3:beamColor[j])
  }
  optic.color.setHex(live?beamColor[active]:S.seatEarned?0x72fbe1:0x6d8994)
- if(!rays.visible){
-   mirror.rotation.set(-.116,0,0);return
- }
+ reversePlate(dt)
+ if(!rays.visible)return
  const {n,source,contact}=beam()
  mirror.quaternion.setFromUnitVectors(zAxis,n.negate())
+ if(brakeTime<1.3)mirror.quaternion.slerp(restFace,1-smooth((brakeTime-1.03)/.27))
  shaftLight.color.copy(optic.color);haloMat.color.copy(optic.color)
  spot.position.copy(contact);spot.position.z+=.061
- beamTo(0,source,mirrorAt);beamTo(1,mirrorAt,spot.position)
+ const sweep=smooth((brakeTime-.77)/.57)
+ beamTo(0,source,source.clone().lerp(mirrorAt,sweep))
+ spot.visible=sweep===1
+ for(const pair of lightPipes)pair[1].visible=spot.visible
+ if(spot.visible)beamTo(1,mirrorAt,mirrorAt.clone().lerp(spot.position,smooth((brakeTime-1.34)/.16)))
 }
 let rev=S.skyPhase
 let gate=group(forge,.37,2.48,1.185)
@@ -2117,11 +2234,11 @@ ring(gate,brass,0,0,.05,.606,.033)
 let plume=[]
 for(let j=0;j<38;j++)plume.push(ball(forge,j%2?fire:lit,0,0,0,.011+rnd()*.014))
 station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Tide mirror',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
-note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour.',
-status:()=>S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
+note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour. The seat runner’s handle folds into the back of the mirror.',
+status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)
- if(!S.locked||S.seatEarned)rev+=dt*(S.seatEarned?.55:.19)
+ if(!S.locked)rev+=dt*(S.receiverCount===2?.55:.19)
  orbits[1].rotation.y=1.29-rev*.64
  orbits[0].rotation.x=1.01+rev*1.68
  optics(dt)
@@ -2306,6 +2423,40 @@ tick(dt){
   // on the right. Changing the draw range extends the arc without scaling metal.
   const lift=group(forge,X,Y+.057,Z)
   const bronze=mat(0xe5a53a,67)
+  // Raise the casting clear, tip it upright about the bail and lower
+  // it into the transfer bed. Reloading a completed process parks it.
+  let castingTime=S.cast?1:0,winch=cool()&&!S.cast?1:0
+  window.castOnRail=!!S.cast
+  // The trunnion at the end of the bail stays under the falls throughout
+  // the tip. The bridge runs to the open well beside the edge of the bed.
+  const railY=4.52,well=2.816,lineZ=Z+.565
+  const rail=group(forge,0,0,lineZ),truck=group(forge,X,railY,lineZ)
+  for(const side of [-1,1]){
+    box(rail,iron,1.503,railY,side*.112,3.173,.124,.046)
+    box(rail,steel,1.503,railY+.069,side*.112,3.173,.016,.072)
+    box(rail,brass,well,.624,side*.192,1.34,.096,.059)
+    box(rail,black,well,.565,side*.137,1.34,.043,.114)
+    for(let j=-4;j<=4;j++)box(rail,steel,well+j*.14,.677,side*.195,.011,.011,.046)
+    cyl(rail,steel,side>0?3.031:.046,railY+.695,0,.037,1.295)
+    box(rail,iron,side>0?3.031:.046,railY,0,.077,.217,.325)
+    box(truck,carbon,0,.011,side*.191,.412,.349,.044)
+    for(const end of [-1,1]){
+      cyl(truck,brass,end*.133,.148,side*.113,.077,.089,'z')
+      cyl(truck,steel,end*.133,.148,side*.179,.043,.114,'z')
+    }
+  }
+  const barrel=group(truck,0,-.058,0)
+  cyl(barrel,iron,0,0,0,.107,.384,'z')
+  cyl(barrel,brass,0,0,.217,.113,.052,'z')
+  box(barrel,black,0,0,.249,.179,.025,.007)
+  const falls=[-1,1].map(side=>cyl(truck,steel,.104*side,0,0,.012,1))
+  const clasp=group(truck)
+  cyl(clasp,steel,0,.053,0,.043,.279,'x')
+  for(const side of [-1,1]){
+    box(clasp,carbon,.104*side,.024,0,.034,.166,.051)
+    cyl(clasp,brass,.104*side,0,0,.054,.041,'x')
+  }
+  if(typeof batch==='function'){batch(rail);batch(clasp)}
   const fronts=[]
   for(let side of [-1,1]){
     let a=group(lift);a.rotation.x=side*pi/2;a.rotation.z=pi
@@ -2337,7 +2488,7 @@ tick(dt){
         S.cast=true;S.feed=false;sfx('grind',0,.86);sfx('chime',F,1)
         say('The casting clears the flask. The pressure belt slips onto its second track.')
       }
-    },end:()=>{if(!S.cast)S.extract=0}
+    },end:()=>{if(!S.cast)S.extract=0;else if(!castingTime)reveal(F,'pour')}
   })
   // A ballistic stream. Both ends are rebuilt in metre space as the wrist turns.
   const strandGeometry=new T.BufferGeometry(), strands=18, facets=6
@@ -2631,9 +2782,36 @@ tick(dt){
     bath.position.y=.31-.34*S.bronze
     spoutHeat.visible=stream.visible=rate>0
     splash.visible=runner.visible=receiving
-    lift.visible=S.bronze>0&&!S.cast
+    if(S.cast&&castingTime<1&&drag?.c?.id!=='casting'){
+      const prev=castingTime
+      castingTime=Math.min(1,castingTime+dt*.39)
+      if(prev<.64&&castingTime>=.64)sfx('keeper',F,.69)
+      if(prev<1&&castingTime===1)sfx('heavy',F,.59)
+    }
+    lift.visible=S.bronze>0&&castingTime<1
     eye.visible=cool()
-    lift.position.y=Y+.057+S.extract
+    const travel=(start,duration)=>{
+      const t=cl((castingTime-start)/duration,0,1)
+      return t*t*(3-2*t)
+    }
+    const rise=travel(0,.27),tiltRing=travel(.09,.31),feedOut=travel(.35,.31)
+    const lower=travel(.66,.34)
+    lift.rotation.x=-tiltRing*pi/2
+    const ct=cos(lift.rotation.x),st=-sin(lift.rotation.x)
+    lift.position.x=X+(well-X)*feedOut
+    lift.position.z=lineZ-.565*ct+.227*st
+    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-3.36*lower
+    winch=cl(winch+dt*(cool()&&castingTime<1?1.48:-.88),0,1)
+    const endY=lift.position.y+.565*st+.227*ct
+    const slack=.232+(railY-endY-.232)*winch*winch*(3-2*winch)
+    truck.position.x=lift.position.x
+    clasp.position.y=-slack
+    barrel.rotation.z=-slack/.107
+    for(const line of falls){
+      line.position.y=-(slack+.056)*.5
+      line.scale.y=slack-.18
+    }
+    window.castOnRail=castingTime===1
     // Cold metal retains a warm brass finish. Its colour changes continuously.
     bronze.emissive.setRGB((1-S.cured)*1.25,(1-S.cured)*.29,(1-S.cured)*.012)
     for(const arc of fronts)arc.geometry.setDrawRange(0,Math.floor(S.bronze*80)*60)
@@ -4284,6 +4462,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
   let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue),keelPark=Number(S.keelFit)
+  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
   function stepSound(a,b,pitch,kind,index){
@@ -4418,7 +4597,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       if(x()>.055||S.cable>.032){jam();say('The pin binds under load.');return}
       S.clevis=cl(v,0,.74)
       if(S.clevis>=.71){S.travel=S.cable=0;S.dock=true;sfx('heavy',3)}
-    },end:()=>{if(!S.dock)S.clevis=0}})
+    },end:()=>{if(!S.dock)S.clevis=0;else reveal(3,'unship')}})
   const keel=group(pod), couch=group(pod,0,.33,0), gantry=group(pod,0,.33,0)
   // No vehicle geometry is exposed in the empty bed until a station releases it.
   for(let [h,r,d,m] of [[.08,2.16,.16,black],[.17,2,.06,titanium],[.23,1.97,.08,carbon],[.29,1.48,.08,carbon]])
@@ -4499,7 +4678,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const seatTrack=group(pod)
   // The rear seat lip rises clear of its rails when the hinge is pulled.
   for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
-  cyl(couch,coral,0,.661,.485,.037,.7,'x')
+  const seatGrip=window.carriageHandle
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
@@ -4540,7 +4719,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     set:v=>{
       const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4)}else S.roofDrop=0}})
+    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
   const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
@@ -4731,28 +4910,37 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     note:'A loose journal chatters once per revolution. A tight one won’t turn at all. On the test stand my father used the thin line of light between the bearing shoes.',
     status:()=>S.canopyFit?'The pressure glass follows the shoulder.':'A bed with six different couplings.',
     tick(dt){
+      // The hydraulic ram starts the lift before the keeper clears. A
+      // drop in pressure lowers the ballast until the latch takes its load.
+      ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
+      counterRise=S.weight?1:cl(S.delivery||0,0,1)
+      seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
-      keel.visible=!!S.keelEarned;keelRails.visible=S.keelEarned&&keelPark<1
-      keelRails.position.y=-.41*ease(keelPark)
+      keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
+      keelRails.position.y=-.41*ease(keelPark)-.38*(1-ease(ballastRise))
       keelGrip.position.z=-.27*ease(keelPark)
       keelGrip.visible=keelPark<1
-      keel.position.set(S.ks-3.35,.33,0)
+      keel.position.set(S.ks-3.35,.33-1.05*(1-ease(ballastRise)),0)
       keel.rotation.z=(S.keelFit?0:-.05)*(1-S.ks/3.35)
+      if(S.seatEarned&&seatGrip.parent!==couch){
+        couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
+      }
       couch.visible=!!S.seatEarned;seatTrack.visible=S.seatEarned&&!S.seatFit
       couch.position.z=1.25-S.cs
+      couch.position.y=.33-1.42*(1-ease(seatRise))
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
       mastPark=moveTo(mastPark,S.canopyFit,dt*.94)
       const mast=ease(mastPark)
-      weightRail.visible=!!S.weight&&mastPark<1
-      weightRail.position.y=5.55*mast
+      weightRail.visible=counterRise>0&&mastPark<1
+      weightRail.position.y=5.55*(mast+1-ease(counterRise))
       roof.visible=true
       trim.position.y=-.39*mast
       trim.visible=mastPark<1
-      mass.position.y=S.mass+1
-      sheave.rotation.z=-S.mass/.139;idler.rotation.z=-S.roofDrop/.139
+      mass.position.y=S.mass+1+1.48*(1-ease(counterRise))
+      sheave.rotation.z=-(mass.position.y-1)/.139;idler.rotation.z=-S.roofDrop/.139
       sling.position.y=4.38-.5*S.roofDrop;sling.scale.y=.291+S.roofDrop
-      pulleyLine.position.y=(4.29+S.mass)/2
-      pulleyLine.scale.y=2.29-S.mass
+      pulleyLine.position.y=(3.29+mass.position.y)/2
+      pulleyLine.scale.y=3.29-mass.position.y
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
       // The test bench drops out of the assembly bay after the rotor runs
@@ -4760,9 +4948,9 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       // again, including after a save, until the drive is installed.
       const inspection=focus===4&&sub===3&&!S.coreFit
       standPark=inspection?0:moveTo(standPark,S.ringTrue&&!inHand,dt*1.28)
-      axle.visible=!!S.cast&&standPark<1
+      axle.visible=window.castOnRail&&standPark<1
       axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=!!S.cast;railStock.visible=S.cast&&!S.ringFit
+      rotor.visible=window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
       bearingCage.visible=S.ringFit
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
       skid.position.x=S.rail-1.87
@@ -9397,7 +9585,9 @@ function logEntry(){
  if(S.coreFit)return 'The engine is aboard. The cradle lies just inside the open door. Its two tongues share a buckle. The brake leaf lets the chamber breathe.'
  if(S.cycle)return 'I brought back the record. The dotted traces on the drum are the last test. A wider swing stores more energy. A long spring spares the pier but can let the signal run late. More copper sheds heat and takes longer to circulate. A heavy rotor smooths the beat but hits the foundations harder.'
  if(S.fabricated)return 'The bearing bed is in place. My father’s engraving on the winding reads “Seat the flats before closing the jacket.” The three pens share a governor.'
- if(S.locked&&!S.seatEarned)return S.receiverCount&&S.tideFold<.52?'The warm bolt has slid out of the folded screen. Its outer hinge is fixed. The red edge can travel.':'The fork has lifted the stops on the silver mirror. The two tide ports are cut for different colours of light.'
+ if(S.locked&&S.receiverCount===2)return 'The little jaws on the back of the mirror have let go. Two dovetails run straight up to the rim.'
+ if(S.locked)return S.receiverCount&&S.tideFold<.52?'The warm bolt has slid out of the folded screen. Its outer hinge is fixed. The red edge can travel.':'The fork has lifted the stops on the silver mirror. The two tide ports are cut for different colours of light.'
+ if(S.seatEarned&&!S.seatFit&&S.used.seatGrip)return 'The folding grip fits the front of the pilot seat. The carriage tracks run straight into the pod.'
  if(S.dock&&!S.stuck[0])return 'The hull in the pit has a lifting grip on its back. The shoulders have nowhere to seat until the two catches rise with it.'
  if(S.boundShoe)return 'The '+(S.boundShoe===1?'port':'starboard')+' catch has bitten into its runner. Pressure from the other side only seats it deeper. I can feel the strain through the red grip.'
  if(S.dock&&!S.shellFit)return 'The polished edges of the two runners bear on one bridge. Too much load on either side tips it. A row of red shoes marks where the pressure is trapped.'
@@ -9582,7 +9772,7 @@ function sightline(){
      if(!S.feed)offer(at('feed'))
    }else offer(at('weight1'),V(-4.29,1.56,-3.4))
  }
- if(!S.seatEarned)offer(S.locked?at('fan','lens'):at('bob','fork'))
+ if(!S.seatEarned)offer(S.locked?at('seatGrip','fan','lens'):at('bob','fork'))
  if(!S.weight){
    if(S.stage===5)offer(at('cage'))
    else if(S.stage<3)offer(at(S.stage===1&&S.bx<-.28&&S.brake<.24?'catch':S.stage===1?'rail1':'rail0'))
@@ -9636,8 +9826,141 @@ function markerUpdate(){
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
  cueMark.hidden=false
 }
-function syncLens(){$('back').hidden=zoom<=1.005&&!look&&!S.boarded}
-function resetLook(){look=null;zoom=1;focus=-1;syncLens()}
+// A tap frames the swept volume, including the ends of the stroke. The
+// projection is recomputed from the player's eye. No dolly or floor warp.
+let inspection=null,sequence=null
+const easeLens=t=>t*t*(3-2*t)
+const wideLimit=()=>Math.tan(basicFov()*pi/360)/Math.tan(43*pi/180)
+function frameVolume(zone){
+ const [x,y,z,w,h,depth=0,fill=.86]=zone
+ const dx=x-eye.x,dz=z-eye.z
+ const baseYaw=Math.atan2(-dx,-dz)
+ if(Math.hypot(dx,dz)<.25)return null
+ let left=0,right=0
+ const points=[]
+ for(const s of [-1,1])for(const k of [-1,1])for(const f of [-1,1]){
+   const a=V(x+s*w/2,y+k*h/2,z+f*depth/2).sub(eye)
+   points.push(a)
+   const d=Math.atan2(-a.x,-a.z)-baseYaw,b=Math.atan2(sin(d),cos(d))
+   left=Math.min(left,b);right=Math.max(right,b)
+ }
+ const turn=baseYaw+(left+right)*.5
+ let low=Infinity,high=-Infinity
+ for(const a of points){
+   const forward=-a.x*sin(turn)-a.z*cos(turn)
+   const theta=Math.atan2(a.y,forward)
+   low=Math.min(low,theta);high=Math.max(high,theta)
+ }
+ const tilt=cl((high+low)*.5,-1.38,1.38)
+ let slope=.001
+ for(const a of points){
+   const f=-a.x*sin(turn)-a.z*cos(turn)
+   const dist=Math.max(.01,cos(tilt)*f+sin(tilt)*a.y)
+   slope=Math.max(slope,Math.abs(a.y*cos(tilt)-f*sin(tilt))/dist,
+     Math.abs(cos(turn)*a.x-sin(turn)*a.z)/(dist*cam.aspect))
+ }
+ return {yaw:turn,pitch:tilt,zoom:cl(fill*Math.tan(basicFov()*pi/360)/slope,wideLimit(),5)}
+}
+const transitFields={
+ drive:[5.91,2.26,5.72,3.56,2.36,.34,.865],
+ sky:[5.91,4.97,5.70,4.02,3.17,.35,.85],
+ brake:[5.91,3.91,5.72,3.94,5.61,.48,.884],
+ tide:[5.91,.65,5.62,3.08,1.07,1.10,.84],
+ catch:[5.91,.703,5.025,1.11,.89,.236,.92]
+}
+function inspectField(i,p,c){
+ if(i===1){
+   if(p.y>3.52)return 'sky'
+   if(S.locked)return S.receiverCount===2?'catch':'tide'
+   return 'drive'
+ }
+ if(i===0)return [-4.29,2.18,-3.53,3.07,3.74,.59,.886]
+ if(i===5)return [-5.99,2.46,6.88,4.79,3.12,.48]
+ if(i===2)return p.y<1.55?[6.51,1.29,-3.37,3.65,1.95,1.03]:[5.9,2.12,-3.57,5.03,3.62,.79]
+ if(i===3){
+   if(S.dock||c?.id==='clevis')return [0,1.53,2.01,6.02,3.19,1.73,.9]
+   return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
+ }
+ if(i===4&&c){
+   if(['ringRail','padR','padL','spin'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
+   if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
+   if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
+   if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
+   if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
+ }
+ if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
+ if(i===window.assemblyIndex)return [0,1.64,3.53,3.27,2.69,.44]
+ if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
+ if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
+ if(i===window.cellIndex||i===window.shadeIndex||i===window.archiveIndex||i===coreIndex){
+   const v=specs[i].views[0],a=stations[i].position
+   return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
+ }
+}
+function stopTransition(){sequence=look=null}
+function playAngles(steps){
+ const from={yaw,pitch,zoom},frames=[]
+ for(const [field,time,hold=0] of steps){
+   const to=frameVolume(typeof field==='string'?transitFields[field]:field)
+   if(!to)return
+   frames.push({to,time,hold})
+ }
+ look=null
+ sequence={frames,from,t:0}
+}
+function advanceAngles(dt){
+ const q=sequence
+ if(!q)return
+ const {to,time,hold}=q.frames[0]
+ q.t+=dt
+ const t=easeLens(cl(q.t/time,0,1)),a=q.from
+ yaw=a.yaw+t*Math.atan2(sin(to.yaw-a.yaw),cos(to.yaw-a.yaw))
+ pitch=a.pitch+(to.pitch-a.pitch)*t
+ zoom=a.zoom*Math.pow(to.zoom/a.zoom,t)
+ if(q.t>=time+hold){
+   q.t-=time+hold;q.from={yaw,pitch,zoom};q.frames.shift()
+   if(!q.frames.length)sequence=null
+ }
+}
+function inspect(i,p,c){
+ if(S.boarded||previewing||jump||!allowed(i))return
+ const field=inspectField(i,p,c)
+ if(!field)return
+ if(c&&inspection?.station===i&&JSON.stringify(inspection.field)===JSON.stringify(field))return
+ if(!inspection)inspection={before:{yaw,pitch,zoom}}
+ inspection.station=i;inspection.field=field
+ playAngles([[field,.43]])
+ syncLens()
+}
+// Cut on an actual change in load. These are composed holds, never
+// targets that track the hand. A new touch interrupts immediately.
+function reveal(i,event){
+ if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
+ if(inspection&&(inspection.station!==i||!inspection.field))return
+ if(!inspection)inspection={before:{yaw,pitch,zoom},station:i,field:event}
+ if(event==='capture'){
+   inspection.field='tide'
+   playAngles([['brake',.51,.65],['tide',.78]])
+ }else if(event==='unfold'){
+   inspection.field='catch'
+   playAngles([['catch',.65]])
+ }else if(event==='release'){
+   inspection.field='drive'
+   playAngles([['drive',.88]])
+ }else if(event==='pour'){
+   playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
+ }else if(event==='unship'){
+   playAngles([[[0,2.07,1.55,6.86,4.16,1.61,.89],.57,.65],
+     [[0,1.48,2.08,5.99,3.035,1.56,.9],.68]])
+ }else if(event==='gasket'){
+   playAngles([[[-.68,1.79,1.6,7.46,3.56,1.84,.91],.76]])
+ }else if(event==='pressure'){
+   playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
+     [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
+ }
+}
+function syncLens(){$('back').hidden=!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
+function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
  if(l<.2)return
@@ -9662,6 +9985,9 @@ function arrive(){
 }
 function back(){
  if(!$('info').hidden){$('info').hidden=true;return}
+ if(inspection&&!S.boarded){
+   sequence=null;look=inspection.before;inspection=null;focus=-1;syncLens();return
+ }
  if(S.boarded){S.boarded=false;S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0}
  resetLook()
 }
@@ -9680,11 +10006,11 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&zoom<=1.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointerdown=e=>{stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
@@ -9694,11 +10020,13 @@ let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump)return
  if(!$('info').hidden){back();return}
- dismissSight();walkTo=null;look=null
+ const interrupting=!!(sequence||look)
+ dismissSight();walkTo=null;stopTransition()
+ if(interrupting&&inspection)inspection.field=null
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
- let d=drag={x,y,yaw,pitch,h:h[0],c,button:e.button,moved:false}
+ let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
  if(!c)return
  clearTimeout(longTimer);longTimer=setTimeout(()=>{if(c.kind!=='hold'&&drag===d&&!d.moved){peekName(c.name);d.reading=true}},460)
  c.start?.()
@@ -9717,12 +10045,12 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY
  if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
- if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),1,5);syncLens();return}
+ if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),Math.min(1,pinch.zoom),5);syncLens();return}
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
- if(!d.c){if(!d.moved)return;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
+ if(!d.c){if(!d.moved)return;if(inspection)inspection.field=null;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
  if(c.kind==='plane'){
@@ -9759,17 +10087,33 @@ function release(e){
  let c=d.c,tap=!d.moved&&!d.reading&&e.type!=='pointercancel'
  if(c){
    remember(c.station)
+   if(inspection&&(inspection.station!==c.station||!inspection.field)&&(d.moved||c.tap)){
+     // A new grip establishes a fresh view after a manual interruption.
+     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
+   }
    if(tap)c.tap?.()
+   if(tap&&!d.interrupting&&!c.tap&&c.kind!=='hold'&&(!c.get||Math.abs(c.get()-d.original)<.001))
+     inspect(c.station,grip(c),c)
    c.end?.()
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
- }else if(tap&&d.button!==2){
+ }else if(tap&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
-   if(o){floorTap=null;if(d.h.distance<8.4)remember(o.userData.id)}
+   if(o){floorTap=null;if(d.h.distance<11.5){
+     remember(o.userData.id);inspect(o.userData.id,d.h.point)
+   }}
    else if(!d.h){
     cast(d.x,d.y)
+    // The open space inside a ring is also an inspection target. A
+    // casting ray that passed through it mustn't register as a floor tap.
+    if(S.era==='now'&&!S.boarded&&!S.coreFit&&ray.ray.direction.z>.12){
+      const p=ray.ray.intersectPlane(new T.Plane(V(0,0,1),-5.70),V())
+      if(p&&p.distanceTo(eye)<10&&Math.abs(p.x-5.91)<1.94&&p.y>.22&&p.y<6.58){
+        floorTap=null;remember(1);inspect(1,p);return
+      }
+    }
     if(ray.ray.direction.y<-.09){
      const hit=ray.ray.intersectPlane(new T.Plane(V(0,1,0),0),V())
      const now=performance.now()
@@ -9781,7 +10125,7 @@ function release(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=release
-canvas.onwheel=e=>{look=null;zoom=cl(zoom*Math.exp(-e.deltaY*.00165),1,5);syncLens()}
+canvas.onwheel=e=>{stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
@@ -9793,6 +10137,8 @@ function valid(a,b){
    return true
  }
  if(S.era==='past')return Math.hypot(a,b-1)>1.31&&!(a< -3.17&&a> -8.34&&b<.12&&b> -4.17)
+ // Leave working clearance for the ends of the trunnions and the raised mirror.
+ if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
  if((stations[coreIndex].visible||assemblyOpen())&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
@@ -9827,7 +10173,10 @@ function walk(dt){
    }
  }
  walking=old.distanceTo(eye)>.0001
- if(walking){focus=-1;look=null}
+ if(walking){
+   focus=-1;stopTransition()
+   if(inspection)inspection=null
+ }
  else if(dt>0)walkTo=null
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
  if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')
@@ -9836,10 +10185,11 @@ const basicFov=()=>Math.min(63,100/cam.aspect)
 function view(dt){
  walk(dt)
  followContact(dt)
+ advanceAngles(dt)
  if(look){
   const q=1-Math.exp(-dt*17)
-  yaw+=(look.yaw-yaw)*q;pitch+=(look.pitch-pitch)*q;zoom+=(look.zoom-zoom)*q
-  if(Math.abs(look.zoom-zoom)+Math.abs(look.pitch-pitch)+Math.abs(look.yaw-yaw)<.0005)look=null
+  yaw+=Math.atan2(sin(look.yaw-yaw),cos(look.yaw-yaw))*q;pitch+=(look.pitch-pitch)*q;zoom+=(look.zoom-zoom)*q
+  if(Math.abs(look.zoom-zoom)+Math.abs(look.pitch-pitch)+Math.abs(sin((look.yaw-yaw)*.5))<.0005){({yaw,pitch,zoom}=look);look=null}
  }
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
@@ -9889,7 +10239,7 @@ if(window.storyHost){
  $('pause').onclick=()=>host.pause()
  const q=S.pose
  if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
-  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,1,5)
+  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,wideLimit(),5);syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()

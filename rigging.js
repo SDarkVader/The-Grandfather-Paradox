@@ -43,6 +43,7 @@
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
   let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue),keelPark=Number(S.keelFit)
+  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
   function stepSound(a,b,pitch,kind,index){
@@ -177,7 +178,7 @@
       if(x()>.055||S.cable>.032){jam();say('The pin binds under load.');return}
       S.clevis=cl(v,0,.74)
       if(S.clevis>=.71){S.travel=S.cable=0;S.dock=true;sfx('heavy',3)}
-    },end:()=>{if(!S.dock)S.clevis=0}})
+    },end:()=>{if(!S.dock)S.clevis=0;else reveal(3,'unship')}})
   const keel=group(pod), couch=group(pod,0,.33,0), gantry=group(pod,0,.33,0)
   // No vehicle geometry is exposed in the empty bed until a station releases it.
   for(let [h,r,d,m] of [[.08,2.16,.16,black],[.17,2,.06,titanium],[.23,1.97,.08,carbon],[.29,1.48,.08,carbon]])
@@ -258,7 +259,7 @@
   const seatTrack=group(pod)
   // The rear seat lip rises clear of its rails when the hinge is pulled.
   for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
-  cyl(couch,coral,0,.661,.485,.037,.7,'x')
+  const seatGrip=window.carriageHandle
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
@@ -299,7 +300,7 @@
     set:v=>{
       const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4)}else S.roofDrop=0}})
+    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;sfx('seal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
   const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
@@ -490,28 +491,37 @@
     note:'A loose journal chatters once per revolution. A tight one won’t turn at all. On the test stand my father used the thin line of light between the bearing shoes.',
     status:()=>S.canopyFit?'The pressure glass follows the shoulder.':'A bed with six different couplings.',
     tick(dt){
+      // The hydraulic ram starts the lift before the keeper clears. A
+      // drop in pressure lowers the ballast until the latch takes its load.
+      ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
+      counterRise=S.weight?1:cl(S.delivery||0,0,1)
+      seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
-      keel.visible=!!S.keelEarned;keelRails.visible=S.keelEarned&&keelPark<1
-      keelRails.position.y=-.41*ease(keelPark)
+      keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
+      keelRails.position.y=-.41*ease(keelPark)-.38*(1-ease(ballastRise))
       keelGrip.position.z=-.27*ease(keelPark)
       keelGrip.visible=keelPark<1
-      keel.position.set(S.ks-3.35,.33,0)
+      keel.position.set(S.ks-3.35,.33-1.05*(1-ease(ballastRise)),0)
       keel.rotation.z=(S.keelFit?0:-.05)*(1-S.ks/3.35)
+      if(S.seatEarned&&seatGrip.parent!==couch){
+        couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
+      }
       couch.visible=!!S.seatEarned;seatTrack.visible=S.seatEarned&&!S.seatFit
       couch.position.z=1.25-S.cs
+      couch.position.y=.33-1.42*(1-ease(seatRise))
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
       mastPark=moveTo(mastPark,S.canopyFit,dt*.94)
       const mast=ease(mastPark)
-      weightRail.visible=!!S.weight&&mastPark<1
-      weightRail.position.y=5.55*mast
+      weightRail.visible=counterRise>0&&mastPark<1
+      weightRail.position.y=5.55*(mast+1-ease(counterRise))
       roof.visible=true
       trim.position.y=-.39*mast
       trim.visible=mastPark<1
-      mass.position.y=S.mass+1
-      sheave.rotation.z=-S.mass/.139;idler.rotation.z=-S.roofDrop/.139
+      mass.position.y=S.mass+1+1.48*(1-ease(counterRise))
+      sheave.rotation.z=-(mass.position.y-1)/.139;idler.rotation.z=-S.roofDrop/.139
       sling.position.y=4.38-.5*S.roofDrop;sling.scale.y=.291+S.roofDrop
-      pulleyLine.position.y=(4.29+S.mass)/2
-      pulleyLine.scale.y=2.29-S.mass
+      pulleyLine.position.y=(3.29+mass.position.y)/2
+      pulleyLine.scale.y=3.29-mass.position.y
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
       // The test bench drops out of the assembly bay after the rotor runs
@@ -519,9 +529,9 @@
       // again, including after a save, until the drive is installed.
       const inspection=focus===4&&sub===3&&!S.coreFit
       standPark=inspection?0:moveTo(standPark,S.ringTrue&&!inHand,dt*1.28)
-      axle.visible=!!S.cast&&standPark<1
+      axle.visible=window.castOnRail&&standPark<1
       axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=!!S.cast;railStock.visible=S.cast&&!S.ringFit
+      rotor.visible=window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
       bearingCage.visible=S.ringFit
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
       skid.position.x=S.rail-1.87

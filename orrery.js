@@ -9,6 +9,10 @@ const litPass=flat(0xaeffec),coral=mat(0xf25c36),dead=mat(0x241e1a)
 const pivotY=2.61,ax=[-.665,.665],length=[1.127,.805],r=.752
 const rack=group(orr,0,0,1.062),carrier=[],pallet=[],push=[],windows=[]
 const angle=[0,0],velocity=[0,0], opening=[.194,.247]
+// Completed timelines and both construction starts retain the seat. The
+// old build left the fork down forever with both receivers illuminated.
+init({skyPhase:0,tideX:0,tideY:0,receiverCount:0,recheck:false})
+if(S.seatEarned&&!S.recheck){S.locked=false;S.receiverCount=2;S.tideFold=.52}
 const light=(i)=>S.locked||angle[i]>opening[i]
 const fits=()=>light(0)&&light(1)
 // The instrument has four depths. The orbital yoke and bearing columns
@@ -415,6 +419,9 @@ bind(carrier[0],{id:'bob',station:1,name:'Driving bob',kind:'plane',views:[0,1],
  },
  move:v=>{
    const proposed=Math.atan2(drawX+v.x,Math.max(.15,drawY-v.y))
+   if(S.seatEarned&&S.receiverCount===2&&proposed<-.15){
+     S.recheck=true;S.receiverCount=0;S.tideX=S.tideY=0
+   }
    angle[0]=cl(proposed,-.812,.015)
  },
  end:()=>{held=false;if(angle[0]<-.22)sfx('click',1,.69)}
@@ -432,13 +439,14 @@ let carry=0,pass=false
 function step(dt){
  // Once through both shutters the fork arrests the shafts as well as
  // the light. The seat release lets the clock train run on again.
- if(S.locked&&!S.seatEarned){
+ if(S.locked){
+   S.fork=Math.min(.372,S.fork+1.78*dt)
    angle[0]=S.sun;angle[1]=S.luna;velocity.fill(0)
    return
  }
  for(let i=0;i<2;i++){
    if(i===0&&held)continue
-   let q=angle[i],v=velocity[i],damp=S.locked?3.6:i&&held?8:.278
+   let q=angle[i],v=velocity[i],damp=S.receiverCount===2?4:i&&held?8:.278
    v-=dt*(9.81/length[i]*sin(q)+damp*v)
    angle[i]=q+v*dt
    velocity[i]=v
@@ -456,13 +464,14 @@ function step(dt){
  }
  if(!S.locked&&fits()&&!pass)sfx('click',1,.95)
  pass=fits()
+ if(!fall&&S.fork>0)S.fork=Math.max(0,S.fork-.87*dt)
  if(!S.locked&&fall){
    fall+=dt*(bounced?-7.7:9.81);S.fork+=fall*dt
    if(!bounced&&S.fork>=.107){
      if(fits()&&!held){
        S.locked=true;S.skyPhase=rev
        S.sun=angle[0];S.luna=angle[1]
-       S.fork=.372;fall=0;save()
+       fall=0;save();reveal(1,'capture')
        sfx('latch',1);sfx('chime',1,.89)
      }else{
        S.fork=.107;fall=-1.31;bounced=true;recoil=.19;sfx('strike',1,.39)
@@ -498,12 +507,12 @@ function beat(dt){
 }
 // Transit has one optical bench. The pendulum fork physically draws back
 // two stops. The silvered face remains mounted on its trunnions throughout.
-init({skyPhase:0,tideX:0,tideY:0,receiverCount:0})
+
 const mount=group(orr,0,.593,1.08)
 const mirrorAt=V(0,.645,2.022), faceZ=1.224
 const yoke=group(orr,...mirrorAt.toArray()),mirror=group(yoke)
 const receivers=[],clamps=[],zAxis=V(0,0,1),beamColor=[0xffac53,0x59f5ff]
-const lensOpen=()=>S.locked&&!S.seatEarned
+const lensOpen=()=>S.locked&&S.receiverCount<2
 box(mount,rubber,0,0,-.114,3.52,.905,.257)
 for(const s of [-1,1]){
  box(mount,bronze,0,.434*s,.032,3.56,.04,.07)
@@ -534,7 +543,7 @@ for(const s of [-1,1]){
  const bolt=group(orr,s*1.092,j?.426:.792,faceZ+.043)
  box(bolt,nickel,s*.347,0,0,.414,.046,.039)
  box(bolt,bronze,s*.296,0,.029,.051,.103,.036)
- receivers[j]={target,bolt,field,illum}
+ receivers[j]={target,bolt,field,illum,travel:S.receiverCount>j?1:0}
 }
 for(let j=0;j<14;j++){
  const x=(j+.5)*.111
@@ -561,6 +570,79 @@ rim(mirror,optic,0,0,.026,.244,.008)
 cyl(mirror,rubber,0,0,.032,.098,.03,'z')
 cyl(mirror,optic,0,0,.057,.074,.033,'z')
 rim(mirror,bronze,0,0,.045,.099,.01)
+// The seat has one removable cross-grip. Fold its two knuckles into
+// recesses in the reverse of the mirror. The same object goes on the sled.
+const reverse=group(mirror,0,0,-.043)
+reverse.rotation.x=pi
+const seatBar=window.carriageHandle=group(reverse,0,0,.094)
+const knees=[],dogs=[]
+cyl(reverse,ink,0,0,0,.288,.037,'z')
+rim(reverse,nickel,0,0,.023,.264,.009)
+rim(reverse,bronze,0,0,.026,.245,.007)
+for(let s of [-1,1]){
+ const lock=group(reverse,.186*s,0,.051)
+ box(lock,bronze,0,0,0,.082,.074,.045)
+ cyl(lock,nickel,0,0,.023,.027,.031,'z')
+ box(lock,ink,0,0,.041,.034,.006,.01)
+ dogs.push(lock)
+ box(reverse,steel,s*.114,-.014,.043,.045,.256,.042)
+ box(reverse,bronze,s*.114,-.143,.065,.051,.042,.069)
+ for(let j of [-1,1])box(reverse,turquoise,s*.114+j*.023,.183,.034,.069,.012,.012).rotation.z=-j*.73
+ const link=group(seatBar,s*.094,0,0)
+ knees.push(link)
+ cyl(link,ink,.105*s,0,0,.051,.204,'x')
+ cyl(link,coral,.105*s,0,0,.052,.172,'x')
+ for(let j=0;j<7;j++)cyl(link,gripPaint,s*(.04+j*.022),0,0,.053,.006,'x')
+ cyl(link,nickel,.211*s,0,0,.059,.038,'x')
+ cyl(link,bronze,.234*s,0,0,.038,.024,'x')
+ cyl(link,steel,0,0,0,.054,.126,'z')
+ cyl(link,nickel,0,0,.063,.038,.022,'z')
+ nut(link,0,0,.076,.024,bronze)
+ consolidate(link)
+}
+cyl(seatBar,bronze,0,0,0,.045,.20,'x')
+cyl(seatBar,ink,0,0,0,.053,.113,'x')
+for(let j of [-1,1])box(seatBar,litPass,j*.022,0,.054,.064,.011,.012).rotation.z=-j*.69
+let liftBar=0,flip=S.locked&&S.receiverCount===2?1:0,openingBar=flip
+const gripAt=()=>world(0,.645+liftBar,2.16+.109*openingBar)
+const spread=t=>{for(let i=0;i<2;i++)knees[i].rotation.z=(i?1:-1)*(1-t)*pi/2}
+const smooth=t=>{t=cl(t,0,1);return t*t*(3-2*t)}
+const tipped=new T.Quaternion().setFromAxisAngle(V(1,0,0),pi)
+const restFace=new T.Quaternion().setFromAxisAngle(V(1,0,0),-.116)
+const lastFace=restFace.clone()
+bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1,0],
+ hit:gripAt,origin:gripAt,enabled:()=>!S.seatEarned&&S.receiverCount===2&&openingBar===1,
+ get:()=>liftBar,set:n=>{liftBar=cl(n,0,.325)},
+ end:()=>{
+   if(liftBar<.245)return
+   S.seatEarned=S.scout=true
+   finishTransit()
+ }})
+function finishTransit(){
+ S.locked=S.recheck=false
+ fall=0;liftBar=0
+ reveal(1,'release')
+ sfx('seal',1,.76)
+}
+function reversePlate(dt){
+ const open=S.locked&&S.receiverCount===2
+ const prev=flip
+ flip=cl(flip+dt*(open?.85:-1.53),0,1)
+ openingBar=smooth((flip-.68)/.32)
+ if(!S.seatEarned){
+   if(drag?.c?.id!=='seatGrip')liftBar=Math.max(0,liftBar-1.49*dt)
+   seatBar.position.set(0,liftBar,.094+.109*openingBar)
+ }
+ spread(S.seatEarned?1:openingBar)
+ for(const lock of dogs)lock.position.x=Math.sign(lock.position.x)*(.186+.065*smooth(flip/.21))
+ if(flip>0){
+   // Retract the pins, return the trunnions to square, then turn the casting.
+   mirror.quaternion.copy(lastFace).slerp(restFace,smooth(flip/.19))
+   mirror.quaternion.slerp(tipped,smooth((flip-.19)/.51))
+   if(prev<.69&&flip>=.69)sfx('ratchet',1,.53)
+   if(prev<1&&flip===1)sfx('keeper',1,.8)
+ }else if(!rays.visible)mirror.quaternion.copy(restFace)
+}
 // Four rigid facets share a fixed outer hinge. The first tide bolt
 // crosses the free edge. The leaves can stack only after it withdraws.
 init({tideFold:S.seatEarned?.52:0})
@@ -600,11 +682,33 @@ function foldBaffle(){
    leaf.rotation.y=j%2?angle:-angle
  }
  edge.position.x=4*dx
- stopPin.position.x=S.receiverCount||S.seatEarned?.829:.653
+ stopPin.position.x=.653+receivers[0].travel*.176
 }
 const rays=group(orr),shaftLight=new T.MeshBasicMaterial({color:0xffd995,transparent:true,opacity:.84,depthWrite:false})
 const haloMat=shaftLight.clone();haloMat.opacity=.127
 const lightPipes=[.009,.034].map((r,i)=>[0,1].map(()=>cyl(rays,i?haloMat:shaftLight,0,0,0,r,1)))
+// A shutter sweeps the shaft of light down the stopped instrument.
+// The moving terminus is the ray itself, not a screen-space hint.
+let brakeTime=S.locked?2:0
+const pinchPlates=[]
+for(const side of [-1,1]){
+ const holder=group(head,side*1.763,0,0)
+ cyl(holder,bronze,0,0,0,.17,.084,'x')
+ for(const end of [-1,1]){
+   const shoe=group(holder)
+   const geo=new T.TorusGeometry(.188,.035,8,22,pi*.81)
+   geo.rotateZ(.095*pi);geo.rotateY(pi/2)
+   mesh(shoe,geo,nickel,0,0,0)
+   box(shoe,azur,0,.218,0,.154,.099,.147)
+   box(shoe,bronze,0,.226,.075,.103,.044,.012)
+   cyl(shoe,steel,0,.329,0,.023,.144)
+   shoe.rotation.z=end===1?0:pi
+   pinchPlates.push({end,shoe})
+   consolidate(shoe)
+ }
+}
+glow(bodies[0],0,0,.054,1.11,0xff9828)
+const corona=bodies[0].children.at(-1)
 const spot=group(rays)
 ball(spot,lit,0,0,0,.048)
 rim(spot,optic,0,0,0,.084,.009)
@@ -636,7 +740,7 @@ function beamTo(which,p,q){
  }
 }
 bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,0,1],origin:originPin,hit:originPin,
- get:()=>S.tideX,enabled:()=>lensOpen()&&withdraw>.98&&(!S.receiverCount||S.tideFold===full),
+ get:()=>S.tideX,enabled:()=>lensOpen()&&brakeTime>=1.5&&withdraw>.98&&(!S.receiverCount||S.tideFold===full),
  start:()=>{startX=S.tideX;startY=S.tideY},
  move:v=>{
    S.tideX=cl(startX+1.8*v.x,-1.58,1.58)
@@ -650,7 +754,8 @@ bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,
      S.receiverCount++
      sfx('keeper',1)
      if(S.receiverCount===2){
-       S.seatEarned=S.scout=true;sfx('heavy',1,.82)
+       if(S.seatEarned)finishTransit()
+       else {lastFace.copy(mirror.quaternion);sfx('heavy',1,.61);reveal(1,'unfold')}
      }
    }else if(j!==-1){
      // A return hit on the first shutter unloads its latch.
@@ -658,27 +763,39 @@ bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,
    }
  }})
 function optics(dt){
+ if(!S.receiverCount&&S.tideFold>0)S.tideFold=Math.max(0,S.tideFold-dt*1.04)
  foldBaffle()
- withdraw=cl(withdraw+dt*(S.locked?2.8:-2.8),0,1)
+ const prev=brakeTime
+ brakeTime=S.locked?Math.min(2,brakeTime+dt):0
+ const squeeze=smooth((brakeTime-.38)/.34)
+ if(prev<.72&&brakeTime>=.72)sfx('ratchet',1,.48)
+ for(const {end,shoe} of pinchPlates)shoe.position.y=end*.132*(1-squeeze)
+ corona.material.opacity=brakeTime>.51&&brakeTime<1.48?Math.sin(pi*(brakeTime-.51)/.97)*.86:0
+ withdraw=cl(withdraw+dt*(brakeTime>1.03?3.7:-2.8),0,1)
  clash=Math.max(0,clash-dt)
  for(const pin of clamps)pin.position.x=Math.sign(pin.position.x)*(.396+.164*withdraw)
  const live=lensOpen(),active=S.receiverCount===1?1:0
- rays.visible=live&&withdraw>.86&&(!S.receiverCount||S.tideFold===full)
+ rays.visible=live&&brakeTime>.77&&(!S.receiverCount||S.tideFold===full)
  for(const [j,r] of receivers.entries()){
-   const latched=S.seatEarned||S.receiverCount>j
+   const latched=S.receiverCount>j
+   r.travel=cl(r.travel+dt*(latched?4.2:-3.7),0,1)
    r.illum.color.setHex(latched?0x8af2d3:0x14222c)
-   r.bolt.position.x=Math.sign(r.target.position.x)*(1.092+(latched?.235:0))
+   r.bolt.position.x=Math.sign(r.target.position.x)*(1.092+.235*smooth(r.travel))
    r.field.color.setHex(clash?0xf84118:latched?0x8af2d3:beamColor[j])
  }
  optic.color.setHex(live?beamColor[active]:S.seatEarned?0x72fbe1:0x6d8994)
- if(!rays.visible){
-   mirror.rotation.set(-.116,0,0);return
- }
+ reversePlate(dt)
+ if(!rays.visible)return
  const {n,source,contact}=beam()
  mirror.quaternion.setFromUnitVectors(zAxis,n.negate())
+ if(brakeTime<1.3)mirror.quaternion.slerp(restFace,1-smooth((brakeTime-1.03)/.27))
  shaftLight.color.copy(optic.color);haloMat.color.copy(optic.color)
  spot.position.copy(contact);spot.position.z+=.061
- beamTo(0,source,mirrorAt);beamTo(1,mirrorAt,spot.position)
+ const sweep=smooth((brakeTime-.77)/.57)
+ beamTo(0,source,source.clone().lerp(mirrorAt,sweep))
+ spot.visible=sweep===1
+ for(const pair of lightPipes)pair[1].visible=spot.visible
+ if(spot.visible)beamTo(1,mirrorAt,mirrorAt.clone().lerp(spot.position,smooth((brakeTime-1.34)/.16)))
 }
 let rev=S.skyPhase
 let gate=group(forge,.37,2.48,1.185)
@@ -688,11 +805,11 @@ ring(gate,brass,0,0,.05,.606,.033)
 let plume=[]
 for(let j=0;j<38;j++)plume.push(ball(forge,j%2?fire:lit,0,0,0,.011+rnd()*.014))
 station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Tide mirror',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
-note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour.',
-status:()=>S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
+note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour. The seat runner’s handle folds into the back of the mirror.',
+status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)
- if(!S.locked||S.seatEarned)rev+=dt*(S.seatEarned?.55:.19)
+ if(!S.locked)rev+=dt*(S.receiverCount===2?.55:.19)
  orbits[1].rotation.y=1.29-rev*.64
  orbits[0].rotation.x=1.01+rev*1.68
  optics(dt)

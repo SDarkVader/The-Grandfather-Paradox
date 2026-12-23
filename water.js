@@ -268,7 +268,7 @@ bind(lever,{id:'feed',station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1
  if(throwAngle<-.92&&!S.feed){
  if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;sfx('heavy',0,.83)}
  else {throwAngle=0;say(S.trip?'The relief cap is up.':'The governor knocks the fork back.')}
- }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46)}})
+ }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46);else if(!S.keelEarned&&S.stroke<.88)reveal(0,'pressure')}})
 plaque(panel,'SHAFT',.621,-.852,.094,.48);plaque(panel,'IDLE',-.621,-.852,.094,.48)
 // A carburettor-style rack physically winds the accumulator and lifts the keel latch.
 const cylinderFrame=group(water,3.097,1.157,1.288)

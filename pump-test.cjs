@@ -142,6 +142,11 @@ async function main(){
   const earned=await shot('05-latch')
   assert(earned.earned&&earned.stroke===1&&!earned.fitted)
   assert(await page.evaluate(()=>hot()&&validControl(controls.find(c=>c.id==='keel'))))
+  // Start walking during the mill reveal. It must let go before the
+  // harness sets the next valid test position in front of the ballast.
+  assert(await page.evaluate(()=>!!sequence))
+  await page.evaluate(()=>{keys.KeyW=1;view(.03);keys.KeyW=0})
+  assert(await page.evaluate(()=>walking&&!sequence&&!inspection))
   await stand(-3.04,4.61,-2.04,.36,1.34)
   await shot('06-ballast')
   await dragPart('keel',3.35)

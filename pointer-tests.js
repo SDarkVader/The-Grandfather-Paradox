@@ -1,5 +1,6 @@
 function advance(t=.033){for(let i=0;i<t*30;i++)frame(last+1000/30)}
 function stand(x,z,a,b,c,mag=1){
+ stopTransition();inspection=null
  eye.set(x,1.68,z)
  const d=V(a,b,c).sub(eye)
  if(!valid(x,z))throw Error('Invalid floor location '+[x,z])
@@ -11,7 +12,7 @@ function aimFor(c){
   0:[-4.27,-.17,-4.27,1.87,-3.55],
   1:[5.86,2.33,5.84,2.24,6],
   2:[6.29,-.82,6.32,1.18,-3.26],
-  3:[S.travel/2,5.12,S.travel/2,2.12,1.74],
+  3:[S.travel/2,S.travel>9?3.99:5.12,S.travel/2,2.12,1.74],
   4:[-.27,5.38,0,1.7,1.74],
   5:[-6,2.71,-6,2.25,6.9],
   6:S.era==='future'?[-5.68,2.29,-5.84,1.84,6.47]:[-5.78,1.86,-5.78,.4,-2.25],
@@ -22,7 +23,7 @@ function aimFor(c){
   11:[-5.52,2.1,-5.52,2.2,6.67]
  }
  if(id==='reset')data[0][3]=3.9
- if(id==='lens'||id==='fan')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
+ if(id==='lens'||id==='fan'||id==='seatGrip')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
  if(id.startsWith('die'))data[2]=[6.55,-1.96,6.63,1.01,-3.38,1.42]
  if(id==='ladle')data[2]=[5.1,-.83,5.1,1.93,-2.7]
  if(id==='traverse')data[3]=[Math.max(0,S.travel*.5-.79),5.16,S.travel*.5,5.11,2.16]
@@ -94,6 +95,40 @@ function testMove(id,value,viewIndex=0){
 }
 function verify(value,msg){if(!value)throw Error(msg)}
 let m=testMove
+function testInspection(){
+ const size=[innerWidth,innerHeight],start=[...eye.toArray(),yaw,pitch,zoom]
+ const ctl=id=>controls.find(c=>c.id===id)
+ const tap=p=>{
+   const e={clientX:p.x,clientY:p.y,pointerId:27,button:0}
+   canvas.onpointerdown(e);canvas.onpointerup(e)
+ }
+ const pose=()=>[...eye.toArray(),yaw,pitch,zoom]
+ const checkPose=p=>verify(p.every((v,i)=>Math.abs(pose()[i]-v)<1e-5),'Inspection lost the player pose')
+ for(const [w,h] of [[882,360],[667,375],[1154,472],[1190,780]]){
+   innerWidth=w;innerHeight=h;resize()
+   for(const [x,z] of [[5.91,4.075],[5.25,3.88],[6.99,3.88],[6.4,.53],[4.62,3.86]]){
+     stand(x,z,5.91,1.84,5.71)
+     const before=pose()
+     tap(project(grip(ctl('bob'))))
+     advance(.51)
+     verify(inspection?.field==='drive'&&eye.x===x&&eye.z===z,'Missed inspection or moved the player')
+     for(const id of ['bob','fork']){
+       const p=project(grip(ctl(id)))
+       verify(p.y>14&&p.y<h-14&&pick(p.x,p.y)===ctl(id),'Clipped or blocked '+id)
+     }
+     back();advance(.81);checkPose(before)
+   }
+ }
+ ;[innerWidth,innerHeight]=size;resize()
+ stand(5.91,3.62,5.91,1.68,5.7)
+ const nameplate=V(5.91,1.202,5.85)
+ tap(project(nameplate));advance(.13)
+ verify(!!sequence,'Housing should focus Transit')
+ const held=pose()
+ tap(project(nameplate));advance(.59);checkPose(held)
+ verify(!sequence,'Tap failed to interrupt a reveal')
+ resetLook();eye.fromArray(start);[yaw,pitch,zoom]=start.slice(3);advance()
+}
 function doOrrery(){
  const carriers=['Crown','Ice','Ocean','Ember'].map(k=>orr.getObjectByName(k+' carrier'))
  const read=()=>carriers.map(o=>o.getWorldQuaternion(new T.Quaternion()))
@@ -106,7 +141,7 @@ function doOrrery(){
  verify(draw[0].angleTo(rest[0])>.2&&draw[1].angleTo(rest[1])<.01,'Wrong journal followed the input')
  advance(.85)
  verify(read()[1].angleTo(draw[1])>.1,'No transfer to the second trunnion')
- m('fork',0,1);advance(.8)
+ m('fork',0,1);advance(1.59)
  const stopped=read()
  advance(.31)
  verify(read().every((q,i)=>q.angleTo(stopped[i])<.0001),'The optics drift under the fork')
@@ -119,7 +154,12 @@ function doOrrery(){
  m('fan',.3,2);verify(!S.seatEarned&&S.tideFold<.52,'Partial fold')
  m('fan',.52,2);verify(S.tideFold===.52,'Shutter should clear the port')
  m('lens',[0,0,0],2);verify(S.receiverCount===1&&S.tideFold===.52,'Tap undid shutter')
- strikePort(-1);verify(S.seatEarned&&S.era==='now'&&!previewing,'Tide alignment')
+ strikePort(-1);verify(!S.seatEarned&&S.receiverCount===2,'The grip must be extracted')
+ verify(!validControl(controls.find(c=>c.id==='seatGrip')),'Grip through closed cover')
+ advance(1.4)
+ m('seatGrip',.12,2);advance(.4);verify(!S.seatEarned,'Short lift must reseat')
+ m('seatGrip',.316,2)
+ verify(S.seatEarned&&S.era==='now'&&!previewing&&!S.locked,'Tide alignment')
  verify(!validControl(controls.find(c=>c.id==='lens')),'Mirror should be parked')
  advance(.45)
  verify(read()[3].angleTo(stopped[3])>.1,'Seat failed to release the clock train')
@@ -136,6 +176,7 @@ for(const xy of [[innerWidth*.5,innerHeight*.5],[innerWidth*.372,innerHeight*.85
  canvas.onpointerdown(e);canvas.onpointerup(e);advance(.55)
  verify(camState.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Tap moved view')
 }
+testInspection()
 if(alt)doOrrery()
 m('rail0',-.2);advance(6.5);verify(S.stage===5,'An unprepared transfer should send the ball to the return lift')
 m('rail0',0);m('cage',2.63);verify(S.stage===0,'The brass cage must return the ball')

@@ -34,7 +34,7 @@ The drawing in **Story map** shows the positions of both flyweights, the spring 
 
 ### Offline copies
 
-The title screen's **Download game** link saves the entire current game as an HTML file. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
+The title screen's **Download game** link saves the entire current game as an HTML file. Downloaded copies stay on their original version. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
 
 ### 1890 · Build
 
@@ -47,6 +47,23 @@ If one shoulder binds, look underneath the shell. The two shoes share a bridge. 
 | ![Counter drums and independent head and flow hands](screenshots/waterworks.jpg) | ![Four suspended orbits on crossed bearings](screenshots/transit.jpg) |
 
 At Waterworks, lift a weight and watch both needles before you put it down. At Transit, follow the long pendulum's eccentric up to the outer carrier. The second shaft moves when the hammers meet. The fork can catch both shutters or rebound. The mirror stays bolted to its cradle until the mechanism frees its pivots.
+
+| The working stroke | The arrest |
+| --- | --- |
+| ![The fork and both driving arcs from one standing position](screenshots/transit-drive.jpg) | ![The intercepted light source and the fork below it](screenshots/transit-brake.jpg) |
+
+Tap the Transit nameplate to frame the pendulums and fork. Tap the upper rings for a closer look at the clock train. The view holds still through a stroke. When the fork catches both shutters, watch where the light lands.
+
+<details>
+<summary>What happens to the seat grip</summary>
+
+![The casing reverses on its bearings and the two grips open](screenshots/transit-grip.jpg)
+
+Catch both reflections to expose the grip. Lift it up the two grooves to release the seat. A short pull drops it back onto its runners. The same red grip is now on the carriage at the pod. Slide the seat home and raise its backrest.
+
+Two lit ports and a raised fork mean the seat has already been released. The pod and workbench starts include this step. Pulling the long bob again resets the optical catches for another attempt. Your seat stays put.
+
+</details>
 
 | Tide mirror | Pressure shell |
 | --- | --- |
@@ -80,11 +97,11 @@ Draw down the striped brake. A short pull lets you examine the approach and rewi
 | --- | --- | --- |
 | Walk | Left thumbstick or double-tap open floor | WASD or arrows |
 | Look around | Drag empty space | |
-| Inspect in place | Pinch or scroll to zoom | F to focus or back out, Esc to step back |
+| Inspect in place | Tap the frame of a machine or pinch or scroll to zoom | F to focus or back out, Esc to step back |
 | Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
 | Request one cue, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
 
-The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. A tap on a part keeps the camera steady. The eye briefly points to one available action. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
+The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. Touch the scene to interrupt a reveal. Use the back arrow to restore the view you had before inspection. The eye briefly points to one available action. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
 
 ### Development
 

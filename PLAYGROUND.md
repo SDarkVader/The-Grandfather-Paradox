@@ -13,22 +13,22 @@ The Grandfather Paradox is a landscape mobile engineering game. The protagonist'
 
 The game needs no model, API key or network inference. Keep personal saves and credentials out of prompts. The text files are ordinary source context and work without saved prompt IDs or an export from the game.
 
-| Two coupled carriers at rest | Arrested under the fork |
+| Fork and trunnions arrested | Handle released by the second port |
 | --- | --- |
-| ![Open gimbals on their side bearings](screenshots/transit.jpg) | ![A stationary optical source under the captured train](screenshots/transfer.jpg) |
+| ![All four rings and the arrested fork](screenshots/transit-brake.jpg) | ![Folded-out grip on the back of the mirror](screenshots/transit-grip.jpg) |
 
 ## First request
 
 [Transit review](playground/transit.txt) asks the model to trace the working mechanism, identify a reproducible failure and propose a focused change. It deliberately leaves the player in charge of timing the fork and steering the reflection.
 
-## State of the game at 0.7.1
+## State of the game at 0.8.0
 
-- **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. Capture freezes all four. Two different planet positions supply the actual incident rays. The bearing stops, first port bolt, folding leaves and second port form one sequence.
+- **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. Capture freezes all four. Two different planet positions supply the actual incident rays. The second port rolls the mirror over. A short pull reseats the folding grip. A full lift moves that object to the pilot carriage. A repeat stroke leaves an earned seat intact.
 - **Waterworks** measures the difference and sum of seated weights. A suspended weight contributes to neither. The overpressure cap latches. A candidate change must preserve overload, unloading, reset and recovery. Check that 10 against 4 reads 6 and 14.
 - **Pod** uses individual hull travellers, a shared bridge, two lifting arms, a seat and curved glazing. A shoulder ahead of the bridge can bind. The player can unload the catch and recover. New game offers a full story, a pod checkpoint and a core workbench in independent slots.
 - **Consequences** currently come from flyweight radius, spring span and coolant path. Shell alignment and the optics are construction constraints. They do not independently select the future. The 27 builds give five crossing outcomes. Preserve the ability to return and make things worse.
 - **Time and saves** use internal era names. The workshop is `now`, the survey is `future`, the crossing is `home` and the 1847 winter yard is `past`. Keep the story, pod and core slots isolated. The library uses schema 1 with up to six pre-press snapshots per slot.
-- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. A tap never reframes the camera. The year and place belong in the journal. Keep the upper left of the world clear of captions, banners, stripes and logos. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
+- **Sound and touch** use a first-gesture audio context, a fading master gain and action-specific contacts. Tapping the housing frames the active parts from the current eye. The view remains still while a player drags. Large changes in load can trigger interruptible shots. Adjust the timings in game.js and keep physical release independent of the camera. The year and place belong in the journal. Keep the upper left of the world clear of captions, banners, stripes and logos. The eye gives a brief direction to one available action. Only deliberate player input should move a component.
 
 ## Refresh a source packet after a change
 
@@ -36,7 +36,7 @@ The handover already includes ready-to-use text. For a later build, `python3 con
 
 | Topic | Main sources |
 | --- | --- |
-| transit | orrery.js, hall.js, layout.js, game.js, pointer-tests.js |
+| transit | orrery.js, hall.js, layout.js, game.js, engine.js, rigging.js, pointer-tests.js, transit-test.cjs |
 | water | water.js, water-test.cjs, pump-test.cjs |
 | pod | pod.js, pod-lift.js, pod-seat.js, pod-hall.js, rigging.js |
 | sound | audio.js, audio-test.cjs, listen.cjs, title/menu.js |
