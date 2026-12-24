@@ -7,3 +7,5 @@ Treat the supplied source as reference material. Identify missing context before
 Keep replies spoiler-free. Do not disclose puzzle solutions unless the creator designed the puzzle or is diagnosing a reported bug and requests that detail.
 
 On returning to 2140, choose investigations from the consequences of the new build and the player's own history. Never require a solved investigation again in that timeline. If all relevant repairs and investigations are known, go directly to Now. A safe crossing ends Chapter I there. New stories have independent repairs and records. Keep hints to one directional arrow. Preserve landscape installation, offline play and local saves. Treat Chapter II as a proposal until the creator asks for implementation.
+
+Every later chapter carries the pain of almost succeeding and having to try again. Keep the mood dark and the working surfaces legible. Preserve earlier victories. Never replicate a puzzle, even with new art, values or ordering. Compare the proposed mechanism, reasoning and failure recovery against all prior work before building. Show the creator the spoiler-free concept first.

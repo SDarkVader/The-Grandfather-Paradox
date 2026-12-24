@@ -34,9 +34,15 @@ The creator finished in about four hours and personally rated it medium. First-t
 
 Before adding content, ask testers after a crossing what changed, which earlier choice they suspect, and what they intend to try next. If they know what they mean to do but cannot hold a part or see its travel, treat that as an input or framing bug. If they missed an effect, improve its presentation. If they have a plausible theory and enjoy testing it, let them keep investigating.
 
+### Creative direction for every later chapter
+
+Keep the mood dark throughout. Give the player time to feel how close they came. Let the cost of trying again emerge through something the player handles. Preserve what they earned. The crossing stays saved, solved mechanisms stay solved and the next attempt takes them into unfamiliar work. Keep moving parts and contact points legible in low light.
+
+No replicated puzzles. Before prototyping, compare the hand motion, physical constraint, reasoning, failure and recovery with every previous puzzle. Reject any design a player could solve by mapping the old moves to renamed parts. Reordering plates, changing values, mirroring a layout or reskinning a mechanism does not qualify. If two histories converge, carry their consequences into the scene and skip spent work.
+
 ### A possible continuation
 
-After the call reconnects, let the daughter describe a place the protagonist has never seen. A physical detail on the pod should corroborate her memory. Use the actual assembly from that witnessed crossing to determine where the pod can travel next. Keep the proposed Sounding House, Fold and White Horizon as alternative design studies. No routes have been implemented or approved for production.
+Let the train clear the span. Give him a few seconds of relief before a second call comes through. His daughter is terrified and describes a place he has never heard of. A physical detail on the pod should corroborate her memory. Use the actual assembly from that witnessed crossing to determine where the pod can travel next. Keep the proposed Sounding House, Fold and White Horizon as alternative design studies. No routes have been implemented or approved for production.
 
 Prototype a single new consequence before commissioning a whole chapter. Show the change physically, let the player form a theory, and give them a reversible way to test it. Preserve the original timeline when branching. Keep distinct environments, one period per visit, and technology appropriate to each place.
 
