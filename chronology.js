@@ -46,6 +46,22 @@ window.finishAssembly=()=>{
  S.trace.push({kind:'fabrication',cycle:S.cycle,parts:currentBuild().parts})
  save()
 }
+// Records are scoped to the current timeline. Older releases only had the
+// survey and, on later passages, double exposure.
+function investigation(s){
+ const a=s.incident,b=s.records.at(-1)
+ if(!b)return 'survey'
+ if(s.records.some(r=>r.parts.every((v,i)=>v===a.parts[i])))return 'known'
+ const seen=new Set(s.records.map((r,i)=>r.instrument??(i?'plates':'survey')))
+ const changes=['shock','heat','drift'].map((key,i)=>({
+   key,delta:Math.abs(a[key]-b[key]),cross:(a[key]>1)!==(b[key]>1)
+ })).filter(c=>c.delta>1e-7)
+ const choices=changes.filter(c=>!seen.has(c.key))
+ if(!seen.has('plates')&&changes.length>1)
+   choices.push({key:'plates',cross:changes.filter(c=>c.cross).length>=2,delta:changes.reduce((v,c)=>v+c.delta,0)*.54})
+ choices.sort((x,y)=>Number(y.cross)-Number(x.cross)||y.delta-x.delta)
+ return choices[0]?.key||'known'
+}
 function commitBuild(){
  if(S.coreFit||!S.fabricated)return
  S.incident=currentBuild()
@@ -73,7 +89,7 @@ window.recordEvidence=()=>{
  if(a.wet)cal.pump=true
  if(a.hot)cal.heat=true
  if(a.late)cal.signal=true
- S.records.push({...a,cycle:S.cycle,witnessed:false})
+ S.records.push({...a,instrument:S.negative?.instrument||'survey',cycle:S.cycle,witnessed:false})
  S.trace.push({kind:'archive',cycle:S.cycle})
  save()
 }

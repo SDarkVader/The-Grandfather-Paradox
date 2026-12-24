@@ -312,12 +312,14 @@ m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
 }
 function useReturnOrb(){
  const orb=controls.find(c=>c.id==='returnOrb'),footing=eye.clone()
+ if(S.negative.instrument!=='known'){
  verify(!validControl(orb)&&releaseView?.name==='signal','Premature return')
  advance(5.3)
  verify(cam.position.distanceTo(eye)>1&&eye.equals(footing),'Signal chase camera')
  advance(2.8)
  verify(validControl(orb)&&cam.position.equals(footing),'Return orb or camera missing')
  back();advance(.86)
+ }else advance(1)
  stand(0,4.24,0,1.6,1)
  keys.KeyW=1;advance(1);keys.KeyW=0;advance(.1)
  verify(!jump&&S.era==='future','Walking bypassed orb')
@@ -356,9 +358,11 @@ m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
  snap('fluid')
  testCell();verify(S.cellFit,'cell')
  }
- verify(window.salvaged()&&!restored(),'An investigation is required')
+ advance(.18)
+ verify(window.salvaged(),'Survey unavailable')
  snap('archive')
- testArchive()
+ if(!restored())testArchive()
+ console.log('INSTRUMENT',S.negative.instrument)
  verify(restored(),'Record missing')
  snap('record')
  useReturnOrb()

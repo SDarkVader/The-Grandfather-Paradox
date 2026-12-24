@@ -1,4 +1,4 @@
-# Meridian Works · Developer solution guide · 0.9.7
+# Meridian Works · Developer solution guide · 0.9.8
 
 **Spoilers throughout the expandable sections.** Give a player just the first line of the relevant section. For reproduction, record the passage, viewport, build and last moving component. Make a copy of the save before experimenting. Coordinates and angles below describe internal game units for testing. Players never have to type them.
 
@@ -99,7 +99,10 @@ Run matrix.cjs after changing chronology.js. Each of the three independent loads
 - Flood. Close the outlet, extend the diaphragm, close the intake, reopen the outlet and collapse the diaphragm. After priming, reopen the intake and pull the suspended receiver fully down along its guide. Wait for drainage.
 - Heat. Straighten the five interior folds onto the centreline at even spacing. Pass the shuttle through the six eyes in order, alternating above and below the centreline and finishing on it. Guide the bead slowly over the left obstacle, down through the central gap, under the right obstacle and up to the wick. A spill resets the bead. See cell-test.js for the exact local path.
 - Archive. Register the glass handles against the bridge at local (−1.59, 0) and (+1.59, 0). This applies to the first passage. Move the probe to the common intersection of all three wavefronts, then to the bottom reader at (0, −1.055). After the signal reaches the gate, use the back arrow. Tap the orb once to focus and again to cross.
-- Double exposure on later passages. Drag horizontally to exchange plates. Swipe vertically to invert a plate about its spindle. Follow both colours from the fixed contacts on the left through each seam to the right. Violet is the previous crossing, mint the current one. Correct reconstruction records automatically. Captured samples in older saves retain the original reader until that passage ends.
+- Structural Memory. Drag the three shoes vertically in their detents. The centre shoe changes both spans. Align the two spans with each other and the end marks. For regression testing, from neutral the left shoe moves two steps up when shock increased, otherwise two down. The middle position equals the spring index minus one. The right goes one down for the inner radius, one up otherwise.
+- Causal Interference. Prism gates 1 and 3 exchange the upper lanes, 2 and 4 the lower lanes. Drag up to cross, down to clear. From straight, use 1 and 2 for bypass, 2 and 3 for single, 1 through 3 for double.
+- Temporal Fracture. Move a carriage into the vacancy, stepping one place or crossing one opposing carriage. Starting with the left group, alternate sides in runs of 1, 2, 3, 3, 3, 2, 1 moves. Prefer jumps. Moves are reversible.
+- Double exposure on a combined change. Drag horizontally to exchange plates. Swipe vertically to invert a plate about its spindle. Follow both colours from the fixed contacts on the left through each seam to the right. Violet is the previous crossing, mint the current one. Correct reconstruction records automatically. Captured samples in older saves retain the original reader until that passage ends.
 
 Check combined faults and repeated calibrations. Tune one dimension at a time in optics.js, tide.js, membrane.js, cell.js or forensics.js. Preserve feedback on misses. The probe target depends on the incident.
 

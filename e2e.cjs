@@ -108,6 +108,7 @@ async function main(){
    assert(await g.evaluate("!windowGlass&&S.sawCrash&&S.era==='now'&&!S.incident&&!S.evidence&&!S.records.length&&!S.cycle"))
    console.log('Passenger vision and clean workshop arrival passed')
   }
+  if(prior&&!live)await g.evaluate('if(S.premonition){passengerView(10.2);frame(last)}')
   await g.evaluate('keys.KeyW=1;walk(.12);keys.KeyW=0;save()')
   const pose=(await save()).state.pose
   await paused()
@@ -207,6 +208,14 @@ async function main(){
   await p.waitForTimeout(500);await paused();await exit()
   assert.deepEqual(await p.evaluate(()=>current().slots.slice(1)),previousSlots)
   console.log('Pod start, bulkhead touch and existing timeline isolation passed')
+  const savedBeforeStory=await p.evaluate(()=>current().slots)
+  await tap('#new');await text('Begin the story').tap();g=await enter()
+  assert(await g.evaluate("S.premonition&&!S.negative&&!S.cycle&&!S.records.length&&!Object.keys(S.calibrated).length"))
+  await g.evaluate('passengerView(10.2);frame(last)')
+  assert(await g.evaluate("S.sawCrash&&!S.premonition&&S.era==='now'&&!S.incident&&!S.coreFit"))
+  await p.waitForTimeout(420);await paused();await exit()
+  assert.deepEqual(await p.evaluate(()=>current().slots.slice(1)),savedBeforeStory)
+  console.log('New story has independent repairs, history and archive. Existing saves intact.')
   await tap('#profile');await text('Player 1').tap()
   assert.equal(await p.locator('#new').isVisible(),false)
   await tap('#profile');await text('Rowan').tap()
