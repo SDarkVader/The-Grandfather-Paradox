@@ -6,6 +6,13 @@ function stand(x,z,a,b,c,mag=1){
  if(!valid(x,z))throw Error('Invalid floor location '+[x,z])
  yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));look=null;zoom=mag;advance()
 }
+function selectForTest(c,p=project(grip(c))){
+ if(lockedView())return
+ const e={clientX:p.x,clientY:p.y,pointerId:1,button:0}
+ canvas.onpointerdown(e);canvas.onpointerup(e)
+ verify(inspection?.station===c.station,'Failed to select '+c.id)
+ advance(.47)
+}
 function aimFor(c){
  const i=c.station,id=c.id
  const data={
@@ -48,9 +55,9 @@ function aimFor(c){
    advance()
  }
 }
-function testMove(id,value,viewIndex=0){
+function testMove(id,value,viewIndex=0,selected=false){
  let c=controls.find(t=>t.id===id)
- aimFor(c)
+ if(!selected&&!(inspection?.station===c.station&&(id==='fork'||S.era==='past'&&id!=='enter')))aimFor(c)
  let a=grip(c),center=project(origin(c))
  let p=project(a)
  let bounds=new T.Box3;for(let obj of c.objs)bounds.expandByObject(obj)
@@ -65,6 +72,7 @@ function testMove(id,value,viewIndex=0){
  if(!pt){console.log('CANT GRAB',id,p,focus,sub);throw Error(id)}
  p=pt
  }
+ if(!lockedView()){selectForTest(c,p);return testMove(id,value,viewIndex,true)}
  function event(p){return {clientX:p.x,clientY:p.y,pointerId:1,button:0}}
  canvas.onpointerdown(event(p))
  let d=drag,goal=p
@@ -84,7 +92,7 @@ function testMove(id,value,viewIndex=0){
    const xLimit=delta.x>0?innerWidth-4:4,yLimit=delta.y>0?innerHeight-4:4
    goal=p.clone().addScaledVector(delta,Math.min(1,delta.x?(xLimit-p.x)/delta.x:1,delta.y?(yLimit-p.y)/delta.y:1))
    canvas.onpointermove(event(goal))
-   for(let k=0;k<27&&Math.abs(c.get()-value)>.028;k++)advance()
+   for(let k=0;k<110&&Math.abs(c.get()-value)>.028;k++)advance()
    verify(eye.distanceTo(eye0)<.00001&&yaw===yaw0&&pitch===pitch0&&zoom===zoom0,'Camera moved during contact')
    console.log('Edge pull',id,c.get())
  }else canvas.onpointermove(event(goal))
@@ -141,8 +149,8 @@ function testInspection(){
  tap(project(nameplate));advance(.13)
  verify(!!sequence,'Housing should focus Transit')
  const held=pose()
- tap(project(nameplate));advance(.59);checkPose(held)
- verify(!sequence,'Tap failed to interrupt a reveal')
+ tap(project(nameplate));advance(.59);verify(inspection?.field==='drive','Second tap broke selection')
+ verify(!sequence,'Focus did not settle')
  resetLook();eye.fromArray(start);[yaw,pitch,zoom]=start.slice(3);advance()
 }
 function doOrrery(){
@@ -240,7 +248,7 @@ checkRelease('interlock',.75)
 if(alt)m('counter',1.6);m('canopy',1.08);verify(S.canopyFit,'canopy')
 checkRelease('gasket',1.96)
 m('hatch',0,4);verify(S.visor>.3,'empty seat failure')
-m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit,'seat')
+m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit&&!validControl(controls.find(c=>c.id==='seatback')),'seat latch')
 m('hatch',0,4);verify(S.visor===0,'hatch')
 if(!alt)m('keel',3.35,1);verify(S.keelFit,'keel')
 m('ringRail',1.87,3);m('spin',7.5,3);verify(!S.ringTrue,'false true')

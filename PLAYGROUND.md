@@ -8,7 +8,7 @@ The Grandfather Paradox is a landscape mobile engineering game. The protagonist'
 
 1. In the intended OpenAI Platform project, open Playground and start a text conversation with a coding-capable model.
 2. Put the [developer instructions](playground/developer.txt) in the developer or instructions field. If your workspace presents one input, put those instructions above the user message.
-3. Use the supplied **Pod.txt** as the user message. It contains the first request, the relevant source and the regression checks. For a different subsystem, use the matching text from the handover pack. Replace the opening request to change what the model works on. If image input is available, include the two captures below to give the model a view of the moving parts.
+3. For the expansion start with **playground/expansion.txt** and **HANDOVER.md**. Keep source packs separate until you need implementation details. For a focused engineering review, use the corresponding subsystem file and its regression tests.
 4. Review the proposed patch in a checkout of this repository. A plain Playground request has only the context you supply. A GitHub URL alone cannot read a checkout, run Chromium or publish a change. Use a repository-connected coding workspace for those steps.
 
 The game needs no model, API key or network inference. Keep personal saves and credentials out of prompts. The text files are ordinary source context and work without saved prompt IDs or an export from the game.
@@ -21,7 +21,7 @@ The game needs no model, API key or network inference. Keep personal saves and c
 
 [Pod review](playground/pod.txt) follows one hand from the bridge to the final pressure proof. Start with **New game → Build the pod** for the hull. **Begin the story** also includes the hoist. The [Transit review](playground/transit.txt) remains available for the fork and armillary.
 
-## State of the game at 0.9.2
+## Technical notes from 0.9.2
 
 The story begins with a passenger’s view through wet glass. The paper boat links this memory to the first carriage in Now. The opening never runs the crossing simulation. Only a fresh story starts it. Preserve the separate pod and workbench starts.
 

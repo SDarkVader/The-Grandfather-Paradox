@@ -68,7 +68,7 @@ async function main(){
     const pt=await point(id)
     console.log(id,pt)
     await finger('touchStart',pt)
-    assert.equal(await page.evaluate(()=>drag?.c?.id),id)
+    assert.equal(await page.evaluate(()=>drag?.c?.id||drag?.selection?.id),id)
   }
   let frame=0
   const movie=process.env.MERIDIAN_FRAMES

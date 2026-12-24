@@ -4,7 +4,7 @@ function testArchive(){
  const x=-5.35,y=2.56,z=-4.1
  stand(x,innerWidth<innerHeight?1.47:.45,x,y,z)
  function move(index,dx,dy){
-   const c=controls.find(o=>o.id===index),q=grip(c),a=project(q)
+   const c=controls.find(o=>o.id===index);selectForTest(c);const q=grip(c),a=project(q)
    const b=project(q.clone().add(V(dx,dy,0)))
    const e=v=>({pointerId:1,clientX:v.x,clientY:v.y,button:0})
    verify(a.x>0&&a.x<innerWidth&&a.y>0&&a.y<innerHeight,'Archive grip off screen '+index)

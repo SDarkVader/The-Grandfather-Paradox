@@ -54,6 +54,10 @@ function rayHits(x,y){
 }
 // Screen-space tolerance helps fingers on small parts. An opaque divider,
 // a different machine or a part several metres behind the first hit blocks it.
+function lockedView(){return !!inspection||S.boarded}
+function selectable(c){
+ return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
+}
 function pick(x,y,hits){
  if(jump||previewing)return
  hits=hits||rayHits(x,y)
@@ -61,14 +65,14 @@ function pick(x,y,hits){
  for(const h of hits){
    let o=h.object
    while(o){let c=o.userData.grab
-    if(c&&validControl(c)&&h.distance<range(c)){best=c;break}
+    if(c&&selectable(c)&&h.distance<range(c)){best=c;break}
     if(o.userData.baffle)wall=true
     o=o.parent}
    if(best||!h.object.material?.transparent){limit=h.distance;break}
  }
  if(wall)return
  let min=innerWidth<980?23:17
- for(let c of controls)if(validControl(c)){
+ for(let c of controls)if(selectable(c)){
   let u=grip(c),r=u.distanceTo(eye)
   if(r>Math.min(limit+.48,range(c))||u.clone().project(cam).z>1)continue
   let d=project(u).distanceTo(new T.Vector2(x,y))
@@ -179,7 +183,7 @@ function inspectField(i,p,c){
    return 'drive'
  }
  if(i===0)return [-4.29,2.18,-3.53,3.07,3.74,.59,.886]
- if(i===5)return [-5.99,2.46,6.88,4.79,3.12,.48]
+ if(i===5)return [-5.99,2.19,6.88,4.79,3.72,.48]
  if(i===2)return p.y<1.55?[6.51,1.29,-3.37,3.65,1.95,1.03]:[5.9,2.12,-3.57,5.03,3.62,.79]
  if(i===3){
    if(S.dock||c?.id==='clevis')return [0,1.53,2.01,6.02,3.19,1.73,.9]
@@ -195,10 +199,11 @@ function inspectField(i,p,c){
  if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
  if(i===window.assemblyIndex)return [0,1.64,3.53,3.27,2.69,.44]
  if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
+ if(i===window.tideIndex&&S.era==='past')return [-5.78,.46,-2.15,4.1,4.2,.63,.81]
  if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
  if(i===window.cellIndex||i===window.shadeIndex||i===window.archiveIndex||i===coreIndex){
    const v=specs[i].views[0],a=stations[i].position
-   return i===coreIndex?[0,1.55,3.37,3.33,2.78,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
+   return i===coreIndex?[0,1.35,3.37,3.33,3.15,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
 function stopTransition(){clearRelease();transitPass.stop();sequence=look=null}
@@ -227,13 +232,13 @@ function advanceAngles(dt){
  }
 }
 function inspect(i,p,c){
- if(S.boarded||previewing||jump||!allowed(i))return
+ if(lockedView()||previewing||jump||!allowed(i))return
  const field=inspectField(i,p,c)
- if(!field)return
- if(c&&inspection?.station===i&&JSON.stringify(inspection.field)===JSON.stringify(field))return
- if(!inspection)inspection={before:{yaw,pitch,zoom}}
- inspection.station=i;inspection.field=field
- playAngles([[field,.43]])
+ remember(i)
+ inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
+ walkTo=floorTap=null;stick=[0,0];keys={};walking=false
+ $('nub').style.transform=''
+ if(field)playAngles([[field,.43]])
  syncLens()
 }
 // Cut on an actual change in load. These are composed holds, never
@@ -263,7 +268,7 @@ function reveal(i,event){
      [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
  }
 }
-function syncLens(){$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
+function syncLens(){$('pad').hidden=lockedView();$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
 function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
@@ -288,7 +293,8 @@ function arrive(){
  $('info').hidden=true
 }
 function back(){
- if(releaseView){stopTransition();view(0);return}
+ if(drag||jump)return
+ if(releaseView){stopTransition();view(0)}
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
@@ -297,7 +303,19 @@ function back(){
  if(S.boarded){S.boarded=false;S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0}
  resetLook()
 }
-$('back').onclick=back
+// A synthetic click can be swallowed after a fast drag on touch screens.
+const arrow=$('back')
+let arrowTouch=null
+arrow.onpointerdown=e=>{
+ if(e.pointerType==='touch'&&e.isPrimary)arrowTouch=[e.pointerId,e.clientX,e.clientY]
+}
+arrow.onpointercancel=()=>{arrowTouch=null}
+arrow.onpointerup=e=>{
+ if(arrowTouch?.[0]!==e.pointerId)return
+ const [,x,y]=arrowTouch;arrowTouch=null
+ if(Math.hypot(e.clientX-x,e.clientY-y)<14)back()
+}
+arrow.onclick=e=>{if(!e.detail||e.pointerType!=='touch'&&!e.sourceCapabilities?.firesTouchEvents)back()}
 $('marks').onclick=()=>{
  if(sight){dismissSight();return}
  sight=sightline();until=clock+2.65
@@ -312,19 +330,20 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(lockedView())return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
-joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
+joystick.onpointerdown=e=>{if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
 function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
- if(jump)return
+ if(jump||window.halted||S.premonition)return
+ if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
  if(transitPass.active){
@@ -336,11 +355,16 @@ canvas.onpointerdown=e=>{
  }
  const interrupting=!!(sequence||look)
  dismissSight();walkTo=null;stopTransition()
- if(interrupting&&inspection)inspection.field=null
+
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
  let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
+ d.pointer=e.pointerId
+ if(c&&!lockedView()){
+   d.selection=c;d.c=null;d.onMachine=true
+   return
+ }
  if(!c){
    let part=h[0]?.object
    while(part&&part.userData.id===undefined)part=part.parent
@@ -367,6 +391,7 @@ canvas.onpointermove=e=>{
  if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),Math.min(1,pinch.zoom),5);syncLens();return}
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
+ if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
@@ -403,31 +428,26 @@ function followContact(dt){
 function remember(i){if(!S.seen)S.seen=[];if(!S.seen.includes(i))S.seen.push(i);focus=i}
 function release(e){
  touches.delete(e.pointerId);if(!touches.size)pinch=null
+ if(drag&&drag.pointer!==e.pointerId)return
  let d=drag;drag=null;clearTimeout(longTimer);peekName()
  if(!d)return
  let c=d.c,tap=!d.moved&&!d.reading&&e.type!=='pointercancel'
+ if(d.selection){
+   if(tap)inspect(d.selection.station,grip(d.selection),d.selection)
+   return
+ }
  if(c){
    remember(c.station)
-   if(d.moved&&!inspection&&!S.boarded){
-     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
-     syncLens()
-   }
-   if(inspection&&(inspection.station!==c.station||!inspection.field)&&(d.moved||c.tap)){
-     // A new grip establishes a fresh view after a manual interruption.
-     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
-   }
    if(tap)c.tap?.()
-   if(tap&&!d.interrupting&&!c.tap&&c.kind!=='hold'&&(!c.get||Math.abs(c.get()-d.original)<.001))
-     inspect(c.station,grip(c),c)
    c.end?.()
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
- }else if(tap&&!inspection&&!d.interrupting&&d.button!==2){
+ }else if(tap&&!lockedView()&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
    if(o){floorTap=null;if(d.h.distance<11.5){
-     remember(o.userData.id);inspect(o.userData.id,d.h.point)
+     inspect(o.userData.id,d.h.point)
    }}
    else if(!d.h){
     cast(d.x,d.y)
@@ -436,7 +456,7 @@ function release(e){
     if(S.era==='now'&&!S.boarded&&!S.coreFit&&ray.ray.direction.z>.12){
       const p=ray.ray.intersectPlane(new T.Plane(V(0,0,1),-5.70),V())
       if(p&&p.distanceTo(eye)<10&&Math.abs(p.x-5.91)<1.94&&p.y>.22&&p.y<6.58){
-        floorTap=null;remember(1);inspect(1,p);return
+        floorTap=null;inspect(1,p);return
       }
     }
     if(ray.ray.direction.y<-.09){
@@ -450,7 +470,7 @@ function release(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=release
-canvas.onwheel=e=>{stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
+canvas.onwheel=e=>{if(lockedView())return;stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
@@ -478,6 +498,7 @@ function valid(a,b){
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.57||Math.hypot(a-S.travel*.5,b-1)<1.28))
 }
 function walk(dt){
+ if(lockedView()){walking=false;walkTo=null;return}
  let x=stick[0]+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),z=stick[1]+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0)
  if(x||z)walkTo=null
  let dx=x*cos(yaw)+z*sin(yaw),dz=z*cos(yaw)-x*sin(yaw)
@@ -500,7 +521,7 @@ function walk(dt){
  walking=old.distanceTo(eye)>.0001
  if(walking){
    focus=-1;stopTransition()
-   if(inspection)inspection=null
+
  }
  else if(dt>0)walkTo=null
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()

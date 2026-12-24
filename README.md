@@ -19,13 +19,9 @@ Choose **New game**. Each start gets its own timeline.
 - **Build the pod** starts at the docked chassis. Raise the rear bulkhead, fit the shoulders, seat and canopy, then build the core.
 - **Start at the workbench** opens the bearing bed inside an assembled pod.
 
-### Changing a crossing
+### Focus and controls
 
-After sampling the archive in 2140, follow the returning light to the centre. At the crossing, pull the striped brake and watch the first carriage. After failure, lift the printed date slip. A compound failure may take you through 1847 first.
-
-Back in the workshop, change the weights on both arms. To change the leaf span, lift the saddle pin before sliding it. If you have already pressed the bed, pull the governor past the left stop or use **Pause → Reopen spring bed** before the ram seats the drive. Once committed, use the story map to branch from the press or finish that crossing.
-
-The eye gives a station bearing. The field journal pauses the scene on its own full screen. Tap a machine to inspect it. A missed drag stays in that view. Use the back arrow or walk away to look around.
+Tap a mechanism once to select it. After the view settles, move the physical parts. A missed grip leaves the view fixed. Tap the back arrow to return to exploration. The eye gives a station bearing. The journal pauses the game on its own screen.
 
 ### Saves and updates
 
@@ -44,89 +40,11 @@ The drawing in **Story map** shows the positions of both flyweights, the spring 
 
 The title screen's **Download game** link saves the entire current game as an HTML file. Downloaded copies stay on their original version. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
 
-### 1890 · Build
+### Meridian Works
 
 ![The open pressure hull on its supports under two articulated lifting arms](screenshots/hull.jpg)
 
-If one shoulder binds, look underneath the shell. The two shoes share a bridge. Watch which side carries the load as you draw the panels together. The side you seat last takes the first pair of hooks. Look for the toggle folding into the sill as the deck pads unload.
-
-| Sill hooks taking the load | Canopy held for its pressure test |
-| --- | --- |
-| ![A pair of hooks meeting the shoulder pins](screenshots/sill-interlock.jpg) | ![Pressure vents and the overhead lifting jaws](screenshots/canopy-proof.jpg) |
-
-Watch the narrow joint around the roof. The packing compresses before the vent leaves open. Only then can the jaws let go. Tap once to skip a close view and return to your footing. Your next grip is still yours.
-
-| Waterworks | Transit |
-| --- | --- |
-| ![Counter drums and independent head and flow hands](screenshots/waterworks.jpg) | ![Four suspended orbits on crossed bearings](screenshots/transit.jpg) |
-
-At Waterworks, lift a weight and watch both needles before you put it down. At Transit, follow the long pendulum's eccentric up to the outer carrier. The second shaft moves when the hammers meet. The fork can catch both shutters or rebound. The mirror stays bolted to its cradle until the mechanism frees its pivots.
-
-| The working stroke | The charge |
-| --- | --- |
-| ![The fork and both driving arcs from one standing position](screenshots/transit-drive.jpg) | ![Amber on the copper grip and a discharge in the right scale](screenshots/transit-charge.jpg) |
-
-Tap the Transit nameplate to frame the pendulums and fork. Tap the upper rings for a closer look at the clock train. The view holds still through a stroke. If the fork catches both shutters, the energy sweeps the scales and the view travels beside the right contact. Look up through the turning rings. The reflected light leads back to the mirror.
-
-| Inside the guide | The armillary |
-| --- | --- |
-| ![Twin rollers crossing the right guide](screenshots/transit-shoe.jpg) | ![The turning armillary under the skylight](screenshots/transit-zenith.jpg) |
-
-Tap the scene once to skip the ride. You return to your original footing with the mirror in reach. Skipping leaves the two reflections for you to solve. Ordinary pickups and placements keep the view still.
-
-<details>
-<summary>What happens to the seat grip</summary>
-
-![The casing reverses on its bearings and the two grips open](screenshots/transit-grip.jpg)
-
-Catch both reflections to expose the grip. Lift it up the two grooves to release the seat. A short pull drops it back onto its runners. The same red grip is now on the carriage at the pod. Slide the seat home and raise its backrest.
-
-Two lit ports and a raised fork mean the seat has already been released. The pod and workbench starts include this step. Pulling the long bob again resets the optical catches for another attempt. Your seat stays put.
-
-</details>
-
-| Tide mirror | Pressure shell |
-| --- | --- |
-| ![A folded shutter and the second reflected beam](screenshots/tide-mirror.jpg) | ![Curved glazing and the open pilot hatch](screenshots/pod.jpg) |
-
-### The bearing bed
-
-![Bearing bed, spring saddle and coolant return at Meridian Works](screenshots/core-1890.jpg)
-
-Try lifting a weight out of its rest and seating it on the beam. Watch how the mechanism responds when the opposite side carries a different load. The radius of the pair, the free length of the leaf spring and the route of the copper return all change the engine's behaviour. Test the assembly under load. A mechanically sound engine can still have disastrous consequences for the crossing.
-
-| The drive under the lifted hull | The year register at the helm |
-| --- | --- |
-| ![The trunnion sliding into the gap between four jacks](screenshots/core-transfer.jpg) | ![The date drums between the pressure and speed gauges](screenshots/year-register.jpg) |
-
-The first installation exposes the underside of the pod. Follow the travelling head under the keel. At the helm the year drums wind forward while pressure and speed hold together. A blown seal throws them back to 1890.
-
-### 2140 · Investigate
-
-| A ruptured pier | A scorched relay |
-| --- | --- |
-| ![Water in the survey station around the transfer membrane](screenshots/breach-2140.jpg) | ![Torn triangular sun shield under a hot sky](screenshots/shield-2140.jpg) |
-
-A build can leave several faults at once. Follow the surviving instruments to recover access to the survey. Register the glass with the outline of the viaduct and find where three echoes meet. Even an intact station has a recording to recover.
-
-![Glass survey of the original viaduct in the fracture archive](screenshots/archive-2140.jpg)
-
-When the probe seats, watch the arches, signal and relay house. The model carries the same damage as the crossing. On a clear run a train passes over the span.
-
-<details>
-<summary>Compare two recovered records</summary>
-
-| A clear run | Pier damage and relay fire together |
-| --- | --- |
-| ![Three carriages on the near track](screenshots/archive-train.jpg) | ![The deck sags while the relay room burns](screenshots/archive-cascade.jpg) |
-
-</details>
-
-### Now · 03:16:57
-
-![Two trains approach the crossing as the time brake releases](screenshots/crossing-2026.jpg)
-
-Draw down the striped brake. A short pull lets you examine the approach and rewind. Commit to the full stroke to see the outcome. Pull the dated return slip up to revisit your actual assembly. The previous test remains on the drum as a dotted trace. The journal keeps the evidence from each visit, including changes that made things worse.
+[Current handover](HANDOVER.md) · [Optional hints and developer solutions — spoilers](SOLUTIONS.md)
 
 ### Controls
 
@@ -134,11 +52,11 @@ Draw down the striped brake. A short pull lets you examine the approach and rewi
 | --- | --- | --- |
 | Walk | Left thumbstick or double-tap open floor | WASD or arrows |
 | Look around | Drag empty space | |
-| Inspect in place | Tap the frame of a machine or pinch or scroll to zoom | F to focus or back out, Esc to step back |
+| Inspect in place | Tap a machine or grip. Only the back arrow leaves focus | Zoom while exploring with F or the wheel |
 | Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
 | Request one cue, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
 
-The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. Touch the scene to interrupt a reveal. Use the back arrow to restore the view you had before inspection. The eye briefly points to one available action. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
+The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. Touch the scene to interrupt a reveal. Use the back arrow to restore the view you had before inspection. The eye identifies a station. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
 
 ### Development
 

@@ -36,6 +36,11 @@ async function main(){
    },seconds)
   }
   async function stand(x,z,a,b,c){
+    if(await page.evaluate(()=>!!inspection)){
+      await page.locator('#back').tap()
+      assert(await page.evaluate(()=>!inspection),'Back did not exit inspection')
+      await advance(.86)
+    }
    await page.evaluate(([x,z,a,b,c])=>{
     if(!valid(x,z))throw Error('Invalid floor pose')
     eye.set(x,1.68,z)
@@ -85,6 +90,11 @@ async function main(){
     if(id==='feed')at=origin(control).add(V(0,.323,0).applyAxisAngle(V(0,0,1),control.get()))
     return project(at).toArray()
    },id)
+   if(!await page.evaluate(()=>!!inspection)){
+     await finger('touchStart',start);await finger('touchEnd');await advance(.48)
+     assert(await page.evaluate(()=>!!inspection))
+     return dragPart(id,value)
+   }
    await finger('touchStart',start)
    assert.equal(await page.evaluate(()=>drag?.c?.id),id,'Touch at '+start)
    const points=await page.evaluate(value=>{
@@ -142,17 +152,17 @@ async function main(){
   const earned=await shot('05-latch')
   assert(earned.earned&&earned.stroke===1&&!earned.fitted)
   assert(await page.evaluate(()=>hot()&&validControl(controls.find(c=>c.id==='keel'))))
-  // Start walking during the mill reveal. It must let go before the
+  // Walking during the reveal must be ignored until the back arrow. The
   // harness sets the next valid test position in front of the ballast.
   assert(await page.evaluate(()=>!!sequence))
   await page.evaluate(()=>{keys.KeyW=1;view(.03);keys.KeyW=0})
-  assert(await page.evaluate(()=>walking&&!sequence&&!inspection))
+  assert(await page.evaluate(()=>!walking&&!!inspection))
   await stand(-3.04,4.61,-2.04,.36,1.34)
   await shot('06-ballast')
   await dragPart('keel',3.35)
   assert((await shot('07-fitted')).fitted)
   const contacts=await page.evaluate(()=>fingers)
-  assert(contacts.length===10&&contacts.every(Boolean),'Expected ten trusted touches')
+  assert(contacts.length===12&&contacts.every(Boolean),'Expected twelve trusted touches')
   assert.deepEqual(errors,[])
   console.log('PASS Waterworks overload, recovery, governor stroke and ballast installation')
  }finally{await browser.close()}

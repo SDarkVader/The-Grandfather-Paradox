@@ -42,6 +42,11 @@ async function main(){
    },seconds)
   }
   async function stand(x,z,a,b,c){
+    if(await page.evaluate(()=>!!inspection)){
+      await page.locator('#back').tap()
+      assert(await page.evaluate(()=>!inspection),'Back did not exit inspection')
+      await advance(.86)
+    }
    await page.evaluate(([x,z,a,b,c])=>{
     if(!valid(x,z))throw Error('Invalid floor pose')
     eye.set(x,1.68,z)
@@ -75,6 +80,10 @@ async function main(){
     if(shots&&label)fs.writeFileSync(path.join(shots,label+'.jpg'),jpeg)
   }
   async function pull(id,target,record=false){
+    if(!await page.evaluate(()=>!!inspection)){
+      const first=await page.evaluate(id=>project(grip(controls.find(c=>c.id===id))).toArray(),id)
+      await finger('touchStart',first);await finger('touchEnd');await advance(.48)
+    }
     const base=await pose()
     const pt=await page.evaluate(id=>project(grip(controls.find(c=>c.id===id))).toArray(),id)
     console.log(id,pt)
@@ -133,8 +142,8 @@ async function main(){
   await stand(-.64,3.92,0,1.15,1.81)
   await pull('couch',1.29)
   await pull('seatback',1.086)
-  assert(await page.evaluate(()=>S.seatFit&&S.shellFit&&S.canopyFit&&!S.coreFit&&S.dock))
-  assert(await page.evaluate(()=>fingers.length===11&&fingers.every(Boolean)))
+  assert(await page.evaluate(()=>S.seatFit&&!validControl(controls.find(c=>c.id==="seatback"))&&scene.getObjectByName("Pilot guide ends").position.z===0&&S.shellFit&&S.canopyFit&&!S.coreFit&&S.dock))
+  assert(await page.evaluate(()=>fingers.length===17&&fingers.every(Boolean)))
   assert.deepEqual(errors,[])
   if(movie)fs.writeFileSync(path.join(movie,'events.json'),JSON.stringify(marks))
   console.log('PASS delivery, bridge jam, load reversal, three transfers, seat installation')

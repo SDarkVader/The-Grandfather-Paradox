@@ -266,9 +266,21 @@
     get:()=>S.ks,hit:()=>[S.ks-3.35,.724,2,.13],set:v=>{
       v=cl(v,0,3.35);stepSound(v,S.ks,.33,'ratchet',4);S.ks=v
     },end:()=>{if(S.ks>3.24){S.ks=3.35;S.keelFit=true;sfx('heavy',4)}}})
-  const seatTrack=group(pod)
-  // The rear seat lip rises clear of its rails when the hinge is pulled.
-  for(let s of [-1,1])box(seatTrack,titanium,.398*s,.878,.64,.051,.072,2.04)
+  // Three captive runners per side. Full travel leaves 165 mm of overlap.
+  const seatTrack=group(pod),middle=group(seatTrack),tips=group(seatTrack)
+  seatTrack.name='Pilot guide housings';tips.name='Pilot guide ends'
+  for(const side of [-1,1]){
+    const x=.398*side
+    box(seatTrack,carbon,x,.812,.015,.116,.076,.79)
+    for(const z of [-.305,.335]){
+      box(seatTrack,titanium,x,.754,z,.149,.056,.105)
+      cyl(seatTrack,nickel,x+side*.063,.811,z,.025,.024,'x')
+    }
+    box(middle,titanium,x,.861,.015,.084,.035,.79)
+    box(tips,nickel,x,.891,.015,.054,.03,.79)
+    box(tips,carbon,x,.886,.393,.093,.055,.036)
+    box(tips,mint,x,.886,.413,.056,.014,.006)
+  }
   // Fixed-length knee braces unfold from the sled. Their moving ends
   // share the same journals as the backrest, even on a partial stroke.
   const braces=[],linkLength=.508
@@ -291,7 +303,9 @@
     })
     braces.push({knee,ankle,links})
   }
-  let trackDrop=Number(S.seatFit)
+  // A seated back is captured by the over-centre links, including on reload.
+  if(S.seatFit){S.cs=1.25;S.chair=1.06}
+
   function unfoldSeat(dt){
     const t=chair.rotation.x
     const dy=.682+.405*cos(t)+.169*sin(t)-.527
@@ -304,21 +318,19 @@
       links[0].rotation.x=Math.atan2(-z,-y)
       links[1].rotation.x=Math.atan2(dz-z,dy-y)
     }
-    trackDrop=moveTo(trackDrop,S.seatFit,dt*1.56)
-    seatTrack.position.y=-.93*ease(trackDrop)
-    seatTrack.visible=S.seatEarned&&trackDrop<1
+
   }
   const seatGrip=window.carriageHandle
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
   bind(chair,{station:4,id:'seatback',kind:'pull',name:'Harness',axis:[0,1,0],
-    enabled:()=>S.seatEarned&&S.cs===1.25&&!S.coreFit,
+    enabled:()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit,
     hit:()=>[0,1.065+S.chair,.59+1.067*cos(Math.asin(S.chair/1.06)),.139],
     get:()=>S.chair,set:v=>{
-      if(S.canopyFit&&S.visor<1.33)return
+      if(S.seatFit||S.canopyFit&&S.visor<1.33)return
       S.chair=cl(v,0,1.06)
-    },end:()=>{if(S.chair>.974){S.chair=1.06;sfx('latch',4)} S.seatFit=S.chair===1.06}})
+    },end:()=>{if(!S.seatFit&&S.chair>.974){S.chair=1.06;S.seatFit=true;sfx('latch',4)}}})
   // Counterweight rides a sprung rail. Hanging the mass also takes up hoist slack.
   const weightRail=group(pod,-3.94,0,-.48),mass=group(weightRail)
   for(let i of [-1,1]){
@@ -459,7 +471,7 @@
   const fixedRig=group(pod)
   for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry,...mould.shells].includes(o))fixedRig.add(o)
   const vehicle=group(pod), carrier=group(vehicle,5,0,0), feet=group(vehicle)
-  vehicle.add(keel,couch,gantry,...mould.shells)
+  vehicle.add(keel,couch,gantry,seatTrack,...mould.shells)
   mesh(feet,new T.CylinderGeometry(.858,.586,.217,12),carbon,0,.23,0)
   for(let i=0;i<4;i++){
     const leg=group(feet)
@@ -584,6 +596,9 @@
       if(S.seatEarned&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
+      const extension=cl(1.25*ease(seatRise)-S.cs,0,1.25)
+      middle.position.z=extension*.5
+      tips.position.z=extension
       couch.visible=!!S.seatEarned
       couch.position.z=1.25-S.cs
       couch.position.y=.33-1.42*(1-ease(seatRise))

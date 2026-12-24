@@ -6,6 +6,7 @@ function testCell(){
   resetLook();eye.set(benchX,1.68,.84);yaw=pi;pitch=.101
   advance(.23)
   function trace(waypoints){
+    selectForTest(c)
     const start=grip(c),p=project(start)
     const event=pt=>({pointerId:1,clientX:pt.x,clientY:pt.y,button:0})
     verify(pick(p.x,p.y)===c,'cell grip visible')

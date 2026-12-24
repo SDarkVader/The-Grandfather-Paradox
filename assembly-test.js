@@ -4,6 +4,7 @@ function assembleCore(radius,seat,path,probe=false){
   stand(0,7.28,0,1.51,3.42,innerWidth<560?1:1.14)
   function dragTo(key,route){
     let c=controls.find(o=>o.id===key)
+    selectForTest(c)
     const a=grip(c),p=project(a),ev=q=>({pointerId:1,clientX:q.x,clientY:q.y,button:0})
     verify(pick(p.x,p.y)===c,key+' not accessible, got '+pick(p.x,p.y)?.id)
     canvas.onpointerdown(ev(p))

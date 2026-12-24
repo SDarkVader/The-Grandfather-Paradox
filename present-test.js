@@ -1,6 +1,6 @@
 // Use the arrival viewpoint for both gestures, with no station teleports.
 function pierStroke(name,height){
- const c=controls.find(q=>q.id===name),p=project(grip(c))
+ const c=controls.find(q=>q.id===name);selectForTest(c);const p=project(grip(c))
  verify(p.x>1&&p.y>1&&p.x<innerWidth-1&&p.y<innerHeight-1&&pick(p.x,p.y)===c,'Pier grip visible '+name)
  const event=pt=>({pointerId:1,clientX:pt.x,clientY:pt.y,button:0})
  canvas.onpointerdown(event(p))
