@@ -1,0 +1,80 @@
+name: Meridian isolated browser verification
+on:
+  push:
+    branches:
+      - test/meridian-tablet-geometry-20261224
+permissions:
+  contents: read
+jobs:
+  browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned dependencies and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="${RUNNER_TEMP}/meridian-setup.log"
+          trap 'rm -f "$log"' EXIT
+          if ! (
+            npm install --no-audit --no-fund --ignore-scripts --package-lock=false &&
+            npx --no-install playwright install --with-deps chromium &&
+            node -e "for (const [name,version] of Object.entries(require('./package.json').devDependencies)) if(require('./node_modules/'+name+'/package.json').version!==version) throw Error('Dependency version mismatch')"
+          ) >"$log" 2>&1; then
+            echo 'Dependency/browser setup failed.'
+            exit 1
+          fi
+          browser="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$browser"
+          sudo ln -sfn "$browser" /usr/bin/chromium
+          test -x /usr/bin/chromium
+          /usr/bin/chromium --version
+          printf 'CHROMIUM=/usr/bin/chromium\n' >> "$GITHUB_ENV"
+      - name: Rebuild and run all checks serially
+        shell: bash
+        run: |
+          set -uo pipefail
+          logdir="$(mktemp -d "${RUNNER_TEMP}/meridian-logs.XXXXXX")"
+          trap 'rm -rf "$logdir"' EXIT
+          failed=0
+          summary="$GITHUB_STEP_SUMMARY"
+          printf '### Candidate regression results\n\n| Check | Result | Exit code | Seconds |\n|---|---|---:|---:|\n' >> "$summary"
+          check() {
+            local label="$1" limit="$2" start="$SECONDS" rc result
+            shift 2
+            timeout --kill-after=15s "$limit" "$@" >"$logdir/$label.log" 2>&1
+            rc=$?
+            if (( rc == 0 )); then
+              result=PASS
+            elif (( rc == 124 || rc == 137 )); then
+              result=TIMEOUT_OR_KILLED
+              failed=1
+            else
+              result=FAIL
+              failed=1
+            fi
+            printf '%s: %s (exit %s, %ss)\n' "$label" "$result" "$rc" "$((SECONDS-start))"
+            printf '| %s | %s | %s | %s |\n' "$label" "$result" "$rc" "$((SECONDS-start))" >> "$summary"
+            return "$rc"
+          }
+          if ! check build 300s python3 pack.py; then
+            echo 'Build failed; stale artifacts will not be tested.'
+            exit 1
+          fi
+          check node-regression 1200s npm test
+          check press-touch 300s node press-touch.cjs
+          check return-touch 300s node return-touch.cjs
+          check return-skip 300s env SKIP_CHASE=1 node return-touch.cjs
+          check pump 300s node pump-test.cjs
+          check transit 300s node transit-test.cjs
+          check pod 300s node pod-test.cjs
+          check installed 300s node installed-test.cjs
+          check density 300s node density-test.cjs
+          check e2e 600s node e2e.cjs
+          exit "$failed"
