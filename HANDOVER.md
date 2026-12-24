@@ -1,5 +1,7 @@
 # Meridian Works · 0.9.11
 
+[Chapter II engineering and Playground build kit](chapter2/README.md) · [PDF](chapter2/Meridian-II.pdf) · [Word](chapter2/Meridian-II.docx)
+
 ## Release boundary
 
 This is the installed, landscape mobile game through Chapter I. The chapter expansion is still a proposal. Keep the current save library and its separate timelines intact. To play, launch Meridian from the device home screen and take the update at the title. No manual export or APK is needed.

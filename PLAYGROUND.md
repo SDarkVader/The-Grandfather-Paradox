@@ -1,5 +1,7 @@
 # Meridian Works in OpenAI Platform Playground
 
+[Chapter II engineering and Playground build kit](chapter2/README.md) · [PDF](chapter2/Meridian-II.pdf) · [Word](chapter2/Meridian-II.docx)
+
 [Open Playground](https://platform.openai.com/playground) · [Play the build](https://sdarkvader.github.io/The-Grandfather-Paradox/) · [Source on GitHub](https://github.com/SDarkVader/The-Grandfather-Paradox) · [Engineering notes](API.md)
 
 The Grandfather Paradox is a landscape mobile engineering game. The protagonist's daughter is on the 03:17. He has three seconds in the present to see whether the machine he built in 1890 saved her. In 2140 he can find out why the crossing failed. Every completed core travels. Its geometry determines the damage, the investigation and what he returns to.

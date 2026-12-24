@@ -1,0 +1,5 @@
+Ticket II-01. Build only the route contract as an isolated prototype in chapter2/route.cjs and chapter2/route-test.cjs. No game imports, UI, live saves or deployment. Use the supplied source for the 0.9.11 baseline. Read Engineering sheets 02 and 10. Report any inconsistency before depending on it.
+
+Implement a pure planJourney(state) returning null for ineligible or invalid saves, otherwise a deep independent route snapshot. Require the active witnessed success, matching final record, cycle, incident, three part indexes and finite positive stress readings. Validate recomputed stresses against the source model with a documented tolerance. Use route version 1. No puzzle answers or hard-coded winning configurations. Accept the source predictor as a dependency if needed.
+
+Run node chapter2/Route-audit.cjs and node chapter2/route-test.cjs if you have a working tree and Node. Enumerate the 27 builds, assert all three destinations are reachable, exercise stale records, bad numeric inputs, failed outcomes, parent immutability and save round trips. Report aggregate counts only. If this is chat-only, return the two new files as a unified diff. Stop before integration.
