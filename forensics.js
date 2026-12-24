@@ -297,13 +297,143 @@
  const cable=Array.from({length:14},(_,j)=>cyl(reader,j%2?silver:blue,0,0,0,.02,1))
  let slip=0,held=false,offset,deploy=.001
  const cradle=[0,-1.055]
+ // Four reversible sections of a double exposure. The two styluses
+ // share the same paper feed, but record different crossing loads.
+ const rack=group(p,0,0,.38),pitch=.81,slot=i=>(i-1.5)*pitch
+ const plates=[],edges=[]
+ let pulling=null,painted=null
+ function comparison(){
+   const old=S.records.at(-1)
+   if(!S.cycle||!old)return null
+   const key=a=>a.parts.reduce((v,x)=>3*v+x,0)
+   const seed=key(old)*27+key(S.incident)
+   const order=[1,3,0,2]
+   for(let i=3,k=seed;i>0;i--,k=Math.floor(k/(i+1))){
+     const j=k%(i+1);[order[i],order[j]]=[order[j],order[i]]
+   }
+   if(order.filter((a,i)=>a===i).length>1)order.unshift(order.pop())
+   return order.map((a,i)=>(a+1)*((1+seed%14)&(1<<i)?-1:1))
+ }
+ function finishRecord(){
+   N().stage=3;sfx('chime',2,.96)
+   window.recordEvidence()
+   if(restored())releaseView={name:'signal',start:clock}
+ }
+ function face(root,w){
+   const map=tex(()=>{},256),m=new T.MeshBasicMaterial({map})
+   mesh(root,new T.PlaneGeometry(w,1.62),m,0,0,.077)
+   return map
+ }
+ for(const s of [-1,1]){
+   const g=group(rack,s*1.7,0,0)
+   edges.push(face(g,.16))
+ }
+ for(let i=0;i<4;i++){
+   const arm=group(rack),leaf=group(arm)
+   shell(leaf,blue,0,0,-.058,.762,1.686,.105,.065)
+   const reverse=group(leaf);reverse.rotation.x=pi
+   const maps=[face(leaf,.784),face(reverse,.784)]
+   for(const s of [-1,1]){
+     cyl(arm,silver,s*.362,0,0,.077,.065,'x')
+     for(const side of [-1,1]){
+       box(leaf,silver,0,s*.807,side*.08,.68,.035,.033)
+       box(leaf,blue,0,s*.799,side*.102,.28,.079,.035)
+       for(let k=-1;k<=1;k++)box(leaf,amber,k*.057,s*.799,side*.123,.021,.043,.01)
+     }
+   }
+   plates.push({arm,leaf,maps})
+   const anchor=()=>place(arm.position.x,0,.45)
+   bind(arm,{id:'witness'+i,station:id,name:'Reversible trace',kind:'plane',axis:[0,0,1],origin:anchor,hit:anchor,
+     enabled:()=>live()&&!!N()?.plates&&N().stage===1,
+     get:()=>N().plates.indexOf(i+1)-N().plates.indexOf(-i-1),
+     start(){pulling={i,x:0,y:0}},
+     move(d){pulling={i,x:d.x,y:d.y}},
+     end(){
+       if(pulling?.i!==i)return
+       const {x,y}=pulling,a=N().plates,j=a.findIndex(v=>Math.abs(v)===i+1)
+       pulling=null
+       if(Math.abs(y)>Math.abs(x)&&Math.abs(y)>.34)a[j]*=-1
+       else{
+         const k=cl(j+Math.round(x/pitch),0,3)
+         if(j===k)return
+         ;[a[j],a[k]]=[a[k],a[j]]
+       }
+       sfx('latch',2,.63)
+       if(a.every((v,k)=>v===k+1))finishRecord()
+     }})
+ }
+ const stripMap=tex(()=>{},1024)
+ stripMap.image.height=100
+ const strip=mesh(p,new T.PlaneGeometry(3.35,.31),new T.MeshBasicMaterial({map:stripMap}),0,-1.095,.265)
+ function engrave(n){
+   const records=[S.records.at(S.evidence?-2:-1),S.incident]
+   // Keyed joint heights keep the direction readable even on identical builds.
+   function traceY(a,x,b){
+     const base=[.2,.62,.32,.72,.47],i=Math.min(3,Math.floor(x)),t=x-i
+     const loads=[a.shock,a.heat,a.drift,Math.max(a.shock,a.heat,a.drift)]
+     const load=loads[i],h=t*t*(3-2*t)
+     const strain=j=>j===0||j===4?0:.043*Math.tanh(3*(loads[j-1]-1))
+     const offset=strain(i)*(1-h)+strain(i+1)*h
+     return offset+base[i]*(1-h)+base[i+1]*h+b*.125+
+       .138*Math.sin(pi*t)**2*Math.sin(4*pi*t)*cl(load,.35,1.65)
+   }
+   function draw(map,i,edge=false){
+     const c=map.image.getContext('2d')
+     c.setTransform(.5,0,0,.5,0,0);c.fillStyle='#081c30';c.fillRect(0,0,512,512)
+     c.fillStyle='#1c4254'
+     for(let k=0;k<512;k+=32){c.fillRect(0,k,512,1);c.fillRect(k,0,1,512)}
+     records.forEach((a,b)=>{
+       c.strokeStyle=b?'#69ffdb':'#c49aff';c.lineWidth=edge?15:9;c.beginPath()
+       for(let k=0;k<=512;k+=2)c.lineTo(k,512*traceY(a,i+(edge?0:k/512),b))
+       c.stroke()
+     })
+   }
+   edges.forEach((m,k)=>{draw(m,4*k,true);m.needsUpdate=true})
+   plates.forEach(({maps},i)=>{
+     draw(maps[0],i)
+     const c=maps[1].image.getContext('2d')
+     c.save();c.translate(0,256);c.scale(1,-1);c.drawImage(maps[0].image,0,0);c.restore()
+     maps.forEach(m=>m.needsUpdate=true)
+   })
+   const ctx=stripMap.image.getContext('2d')
+   ctx.setTransform(1,0,0,1,0,0)
+   ctx.fillStyle='#071929';ctx.fillRect(0,0,1024,100)
+   ctx.textAlign='center';ctx.font='bold 39px monospace'
+   ;['shock','heat','drift'].forEach((key,j)=>{
+     const x=175+j*337
+     ctx.fillStyle='#e1faff';ctx.fillText(key.toUpperCase(),x,39)
+     records.forEach((a,b)=>{
+       ctx.fillStyle=b?'#69ffdb':'#c49aff'
+       ctx.fillText(Math.round(a[key]*100)+'%',x+(b?71:-71),85)
+     })
+   })
+   stripMap.needsUpdate=true
+   painted=n
+ }
+ function articulate(n,dt){
+   const fresh=painted!==n
+   if(fresh){pulling=null;engrave(n)}
+   const k=fresh?1:1-Math.exp(-17*dt)
+   plates.forEach(({arm,leaf},i)=>{
+     const j=n.plates.findIndex(v=>Math.abs(v)===i+1),d=pulling?.i===i?pulling:null
+     const turn=d&&Math.abs(d.y)>Math.abs(d.x)
+     const x=slot(j)+(d&&!turn?cl(d.x,-j*pitch,(3-j)*pitch):0)
+     const angle=(n.plates[j]<0?pi:0)+(turn?cl(-d.y*3,-1.5,1.5):0)
+     arm.position.x+=(x-arm.position.x)*k
+     arm.position.z+=((d?(turn?.68:.27):0)-arm.position.z)*k
+     const delta=angle-leaf.rotation.x
+     leaf.rotation.x+=Math.atan2(sin(delta),cos(delta))*k
+     arm.position.y=(i%2?1:-1)*2*cl((exposure-.045)*8,0,1)
+   })
+   rack.scale.y=1-cl((exposure-.045)*8,0,.999)
+ }
  function newExposure(){
    const {shock,heat,drift}=S.incident
    // Misregistration comes from distortion of the two structural supports.
    // Heat contracts the projected span, drift shears the negative in time.
    return {cycle:S.cycle||0,stage:S.evidence?3:S.cycle>0?1:0,
      arms:S.cycle>0?[[-B,0],[B,0]]:[[-B+cl(.337*heat,.19,.56),-cl(.348*shock,.191,.68)],[B-cl(.308*shock,.209,.555),cl(.342*drift,.204,.674)]],
-     sample:[...cradle]}
+     sample:[...cradle],plates:S.evidence?null:comparison()}
  }
  function locus(){
    const {shock,heat,drift}=S.incident
@@ -319,7 +449,7 @@
    return place(x,y,.324)
  }
  bind(probe,{id:'echoProbe',station:id,name:'Time-of-flight sampler',kind:'plane',axis:[0,0,1],hit:probeAnchor,origin:probeAnchor,
-   enabled:()=>live()&&N()?.stage>0&&N()?.stage<3,
+   enabled:()=>live()&&!N()?.plates&&N()?.stage>0&&N()?.stage<3,
    get:()=>N().sample[0]+N().sample[1],
    start(){held=true;offset=[...N().sample]},
    move(d){
@@ -338,9 +468,7 @@
          N().sample=[...cradle];slip=.71;sfx('grind',2,.5)
        }
      }else if(N().stage===2&&Math.abs(N().sample[0])<.31&&moved()<.32){
-       N().sample=[...cradle];N().stage=3;sfx('chime',2,.96)
-       window.recordEvidence()
-       if(restored())releaseView={name:'signal',start:clock}
+       N().sample=[...cradle];finishRecord()
      }
    }})
  batch(body,true)
@@ -378,7 +506,13 @@
          fit(a,pin,dot.position);fit(b,dot.position,apex)
        }
      })
-     field.visible=stage===1||stage===2
+     if(stage===1&&S.cycle&&!n.plates)n.plates=comparison()
+     strip.visible=!!n.plates&&ready
+     if(strip.visible&&painted!==n&&stage===3)engrave(n)
+     rack.visible=!!n.plates&&ready&&exposure<.17
+     holder.visible=!n.plates
+     if(rack.visible)articulate(n,dt)
+     field.visible=!n.plates&&(stage===1||stage===2)
      waves.uniforms.t.value=clock;waves.uniforms.fail.value=slip/.71
      for(let i=0;i<3;i++){
        const v=waves.uniforms.hits.value[i];v.z=Math.hypot(x-v.x,y-v.y)
@@ -386,6 +520,7 @@
      }
      if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
      else if(!stage)legend('VIADUCT   /   1890','#ffa63d','GLASS SURVEY')
+     else if(stage===1&&n.plates)legend('PASSAGE   /   '+S.cycle+'   →   '+(S.cycle+1),'#bda2ff','DOUBLE EXPOSURE')
      else if(stage===1)legend('03.17   /   ECHO','#9befff','3 RECEIVERS')
      else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','READER OPEN')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
@@ -395,7 +530,7 @@
      mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample
      reader.visible=field.visible
-     probe.visible=field.visible||stage===3&&exposure<.16
+     probe.visible=field.visible||!n.plates&&stage===3&&exposure<.16
      probe.position.set(u,v,.314-.695*cl(exposure/.16,0,1))
      rim.material=slip?coral:stage===2?cool:amber
      cross.visible=stage===1;flash.visible=shard.visible=stage>=2

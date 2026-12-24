@@ -64,6 +64,7 @@ function annotations(){
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
+       if(S.negative?.plates)return say('comparison','The violet trace is the crossing I remember. The green one is the crossing I just built. Both carry her train.')
        return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader below the glass is empty.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
      }
      return say(a[0],({

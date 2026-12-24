@@ -25,6 +25,18 @@ function testArchive(){
    verify(n.stage===i,'Plate did not register')
  }
  advance(.47)
+ if(n.plates){
+   const a=n.plates
+   verify(!validControl(controls.find(c=>c.id==='echoProbe')),'Old probe still active')
+   snap('comparison')
+   for(let j=0;j<4&&!S.evidence;j++){
+     const k=a.findIndex(v=>Math.abs(v)===j+1)
+     if(k!==j){move('witness'+j,(j-k)*.81,0);advance(.42)}
+     if(a[j]<0){move('witness'+j,0,.57);advance(.42)}
+   }
+   verify(S.evidence,'Comparison did not record')
+   return
+ }
  move('echoProbe',.651,.715)
  verify(n.stage===1&&!S.evidence,'Misplaced echo yielded a sample')
  advance(.81)

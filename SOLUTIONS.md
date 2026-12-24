@@ -1,4 +1,4 @@
-# Meridian Works · Developer solution guide · 0.9.6
+# Meridian Works · Developer solution guide · 0.9.7
 
 **Spoilers throughout the expandable sections.** Give a player just the first line of the relevant section. For reproduction, record the passage, viewport, build and last moving component. Make a copy of the save before experimenting. Coordinates and angles below describe internal game units for testing. Players never have to type them.
 
@@ -98,7 +98,8 @@ Run matrix.cjs after changing chronology.js. Each of the three independent loads
 - Signal. Keep the splitter in its initial socket. Place the two movable optics at the upper intermediate socket and the lower intermediate socket (indices 1 and 2). Set all three arms to +30 degrees locally. Wait for both receivers.
 - Flood. Close the outlet, extend the diaphragm, close the intake, reopen the outlet and collapse the diaphragm. After priming, reopen the intake and pull the suspended receiver fully down along its guide. Wait for drainage.
 - Heat. Straighten the five interior folds onto the centreline at even spacing. Pass the shuttle through the six eyes in order, alternating above and below the centreline and finishing on it. Guide the bead slowly over the left obstacle, down through the central gap, under the right obstacle and up to the wick. A spill resets the bead. See cell-test.js for the exact local path.
-- Archive. Register the glass handles against the bridge at local (−1.59, 0) and (+1.59, 0). On repeat visits registration can persist. Move the probe to the common intersection of all three wavefronts, then to the bottom reader at (0, −1.055). After the signal reaches the gate, use the back arrow. Tap the orb once to focus and again to cross.
+- Archive. Register the glass handles against the bridge at local (−1.59, 0) and (+1.59, 0). This applies to the first passage. Move the probe to the common intersection of all three wavefronts, then to the bottom reader at (0, −1.055). After the signal reaches the gate, use the back arrow. Tap the orb once to focus and again to cross.
+- Double exposure on later passages. Drag horizontally to exchange plates. Swipe vertically to invert a plate about its spindle. Follow both colours from the fixed contacts on the left through each seam to the right. Violet is the previous crossing, mint the current one. Correct reconstruction records automatically. Captured samples in older saves retain the original reader until that passage ends.
 
 Check combined faults and repeated calibrations. Tune one dimension at a time in optics.js, tide.js, membrane.js, cell.js or forensics.js. Preserve feedback on misses. The probe target depends on the incident.
 
