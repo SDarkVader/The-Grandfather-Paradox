@@ -763,10 +763,17 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0
+let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0,skipAdaptiveFrame=false
+function suspendAdaptation(){
+ sampleTime=sampleN=fastWindows=0
+ skipAdaptiveFrame=true
+}
 function adapt(dt){
- if(document.hidden||dt<=0||dt>.6)return
- sampleTime+=dt;sampleN++
+ if(document.hidden||!Number.isFinite(dt)||dt<=0)return
+ // Discard the first resumed frame, but count slow active frames. Cap each
+ // sample so one foreground stall cannot stand in for an entire window.
+ if(skipAdaptiveFrame){skipAdaptiveFrame=false;return}
+ sampleTime+=Math.min(dt,.6);sampleN++
  if(sampleTime<(tabletSurface?.95:1.6))return
  const average=sampleTime/sampleN,old=renderLevel
  // Keep headroom for fast touches. Raise detail only after several good windows.
@@ -781,6 +788,7 @@ function adapt(dt){
  sampleTime=sampleN=0
 }
 let last=performance.now(),lastSave=0,lastThroat=S.throat
+document.addEventListener('visibilitychange',suspendAdaptation)
 // A passenger's memory. The real viaduct simulation runs only on the return.
 let dreamTime=0,windowGlass,primed=false
 function passengerView(dt){
@@ -879,8 +887,8 @@ function passengerView(dt){
  c.globalAlpha=1
 }
 function frame(now){
- if(window.halted||!$('info').hidden){last=now;requestAnimationFrame(frame);return}
- if(S.premonition){passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
+ if(window.halted||!$('info').hidden){suspendAdaptation();last=now;requestAnimationFrame(frame);return}
+ if(S.premonition){suspendAdaptation();passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
  for(let spec of specs)spec.tick(dt)
@@ -914,6 +922,7 @@ if(window.storyHost){
 window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
 window.refit=()=>{if(reopenBed()){resetLook();dismissSight()}}
 window.haltGame=on=>{
+  suspendAdaptation()
   if(on){
    window.halted=true;walkTo=null;window.onblur();$('nub').style.transform='';WorksSound.mute?.()
   }else{
