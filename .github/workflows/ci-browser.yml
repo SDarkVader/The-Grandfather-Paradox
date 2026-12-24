@@ -37,6 +37,7 @@ jobs:
           /usr/bin/chromium --version
           printf 'CHROMIUM=/usr/bin/chromium\n' >> "$GITHUB_ENV"
       - name: Rebuild and run all checks serially
+        id: regression
         shell: bash
         run: |
           set -uo pipefail
@@ -78,7 +79,13 @@ jobs:
           check density 300s node density-test.cjs
           check e2e 600s node e2e.cjs
           exit "$failed"
-      - name: Measure hosted save and rendering costs
+      - name: Measure hosted phone save and rendering costs
+        if: steps.regression.outcome == 'success'
         shell: bash
         run: |
-          timeout --kill-after=15s 600s node measure-hosted.cjs
+          timeout --kill-after=15s 280s node measure-hosted.cjs --device=phone
+      - name: Measure hosted tablet save and rendering costs
+        if: always() && steps.regression.outcome == 'success'
+        shell: bash
+        run: |
+          timeout --kill-after=15s 280s node measure-hosted.cjs --device=tablet
