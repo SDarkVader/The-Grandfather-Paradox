@@ -219,6 +219,7 @@ function pauseMenu(){
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')
+ displayOption()
  button('Save a copy',()=>ask('Save a copy','Save name','Checkpoint '+(current().slots.length+1),'Save game',name=>{
   const duplicate={...copy(playing()),id:uid(),name,time:Date.now()}
   current().slots.unshift(duplicate)
@@ -242,7 +243,9 @@ function leave(){
 }
 function launch(){
  if(frame)return
- panel.close();el('loading').hidden=false;el('landing').hidden=true
+ panel.close()
+ if((navigator.maxTouchPoints||fromDisk)&&!installedView())expandGame()
+ el('loading').hidden=false;el('landing').hidden=true
  el('upgrade').hidden=true
  const slot=playing(),id=uid()
  frame=node('iframe');frame.title='Meridian Works · The Last Crossing'

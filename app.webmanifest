@@ -5,7 +5,7 @@
   "description": "A mechanical time-travel puzzle at Meridian Works.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#060e17",
   "theme_color": "#08131e",

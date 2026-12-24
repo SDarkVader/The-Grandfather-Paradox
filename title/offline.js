@@ -1,26 +1,59 @@
-const fromDisk=location.protocol==='file:'
+const fromDisk=!/^https?:$/.test(location.protocol)
+const liveGame='https://sdarkvader.github.io/The-Grandfather-Paradox/'
+const rootScreen=document.documentElement
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement
+const enterScreen=rootScreen.requestFullscreen||rootScreen.webkitRequestFullscreen
+const installedView=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+async function expandGame(){
+ if(!enterScreen||full())return
+ try{await enterScreen.call(rootScreen,{navigationUI:'hide'})}
+ catch{notify('Fullscreen unavailable here. Open the live game in your main browser.')}
+}
+function displayOption(){
+ if(full())button('Exit fullscreen',()=>{panel.close();(document.exitFullscreen||document.webkitExitFullscreen).call(document)})
+ else if(enterScreen)button('Fullscreen',()=>{panel.close();expandGame()})
+}
 let promptInstall=null
 const statusText=(text,ready=false)=>{
  el('offline').textContent=text
  el('updates').classList.toggle('ready',ready)
  el('updates').title='Check for updates'
 }
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
+let added=false
+function refreshInstall(){
+ if(panel.open&&panel.dataset.view==='install')installPage()
+}
+window.addEventListener('beforeinstallprompt',e=>{
+ if(fromDisk)return
+ e.preventDefault();promptInstall=e;refreshInstall()
+})
+window.addEventListener('appinstalled',()=>{added=true;promptInstall=null;refreshInstall()})
 function installPage(){
- screen('Install & download','Play anywhere')
- if(promptInstall)button('Install on this device',async()=>{
-  const event=promptInstall;promptInstall=null;await event.prompt();panel.close()
- },'primary')
- note('On iPhone or iPad, open the game in Safari. Choose Share, then Add to Home Screen. On Android, open the Chrome menu and choose Install app or Add to Home screen.')
- note('Wait for “Offline ready” in the browser you intend to play in. Your phone can remove cached data when storage is low.')
+ screen('Install & download','Meridian Works','install')
+ if(fromDisk){
+  const link=add(node('a','primary','Open installable game'))
+  link.href=liveGame+'#install'
+  note('Installation needs the live site. Saves made in this file stay here.')
+ }else if(added||(!full()&&installedView()))note('Launch Meridian from your home screen.')
+ else{
+  if(promptInstall)button('Install on this device',async()=>{
+   const event=promptInstall;promptInstall=null
+   try{await event.prompt();await event.userChoice} catch{}
+   refreshInstall()
+  },'primary')
+  note('Android · Open this page in Chrome. Choose ⋮ → Add to Home screen → Install. On iPhone use Safari → Share → Add to Home Screen → Open as Web App.')
+  note('If the menu is missing, open the link in your main browser outside the in-app viewer.')
+ }
+ displayOption()
+ if(!fromDisk)note('Wait for “Offline ready” before going offline.')
  if(!fromDisk){
   const a=add(node('a','primary','Download game · HTML'))
   a.href='./index.html';a.download='Grandfather-Paradox-'+VERSION+'.html'
   note('The HTML copy includes the full game. Open it in a WebGL browser on a computer. On mobile, home-screen installation is more reliable.')
- }else note('This downloaded copy stays on version '+VERSION+'. Open the live game to get future versions.')
+ }
  note('Progress saves automatically in the browser or app you use to play.')
 
- button('Check for updates',checkUpdate)
+ if(!fromDisk)button('Check for updates',checkUpdate)
 }
 function offer(worker){
  waiting=worker;render()
@@ -91,3 +124,5 @@ async function setupOffline(){
  }catch{statusText('Online only')}
 }
 setupOffline()
+
+if(!fromDisk&&location.hash==='#install')installPage()
