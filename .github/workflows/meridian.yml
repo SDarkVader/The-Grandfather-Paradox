@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check setup without API usage, or request one edit
+        description: Check free of API charges, probe one tiny API call, or edit
         type: choice
-        options: [check, edit]
+        options: [check, probe, edit]
         default: check
       task:
         description: Public task. Leave blank for the first Chapter II ticket. No secrets.
@@ -34,11 +34,13 @@ jobs:
           FILES: ${{ inputs.files }}
           OPENAI_API_KEY: ${{ secrets.PAYLOADGUARD_API_KEY }}
       - uses: actions/upload-artifact@v4
+        if: inputs.mode != 'probe'
         with:
           name: proposal
           path: proposal.json
           retention-days: 3
   verify:
+    if: inputs.mode != 'probe'
     needs: propose
     runs-on: ubuntu-latest
     timeout-minutes: 15

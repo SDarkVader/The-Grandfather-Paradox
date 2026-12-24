@@ -11,3 +11,5 @@ This optional manual workflow uses the OpenAI Responses API directly. It runs on
 One edit requests up to 8,000 output tokens. Even a rejected proposal or failed test can consume API credits. Check [usage](https://platform.openai.com/usage) for the correct project after the first edit. This workflow cannot enforce grant-only billing. Paid balances or account billing can apply after the grant runs out. GitHub Actions billing is separate. Delete the repository secret and revoke the key to disable edits.
 
 If the first job is skipped, check the owner, main branch and fresh dispatch. If API access fails, check the selected project and model permission. No branch is pushed for an invalid response or failing checks. A successful check does not validate the API balance or physical device behaviour.
+
+Probe mode sends only “Reply only OK” to gpt-5-mini, capped at 128 output tokens. A successful response verifies API access. Check organisation usage separately for billing.

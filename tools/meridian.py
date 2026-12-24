@@ -44,7 +44,21 @@ def request():
         proposal.write_text('{"edits":[]}')
         print("No API call. PAYLOADGUARD_API_KEY is", "present (unverified)" if key else "missing")
         return
-    check(os.environ["MODE"]=="edit" and key, "Edit requires PAYLOADGUARD_API_KEY")
+    check(key, "Missing PAYLOADGUARD_API_KEY")
+    if os.environ["MODE"]=="probe":
+        payload = dict(model="gpt-5-mini",input="Reply only OK",store=False,
+                       max_output_tokens=128,reasoning={"effort":"minimal"})
+        req=urllib.request.Request("https://api.openai.com/v1/responses",data=json.dumps(payload).encode(),
+            headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                answer=json.load(r)
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Probe HTTP {e.code}") from None
+        check(answer.get("status")=="completed","Probe incomplete")
+        print("Probe completed. Total tokens",int(answer["usage"]["total_tokens"]))
+        return
+    check(os.environ["MODE"]=="edit", "Unknown mode")
     task = os.environ.get("TASK","").strip() or Path("chapter2/First-task.txt").read_text()
     context = {n:Path(n).read_text() for n in ("AGENTS.md","HANDOVER.md","chapter2/Engineering.md")}
     message = json.dumps(dict(task=task,reference=context,editable=sources),ensure_ascii=False)
