@@ -1,4 +1,4 @@
-# Meridian Works · 0.9.8
+# Meridian Works · 0.9.9
 
 ## Release boundary
 
@@ -7,6 +7,8 @@ This is the installed, landscape mobile game through Chapter I. The chapter expa
 ## Playing this build
 
 Tap a mechanism once to select it. That tap cannot operate it. After framing, use the physical parts. A miss leaves the view still. The movement pad returns with the back arrow. The field journal has its own full screen. The eye shows one temporary arrow toward a station. The return orb forms when the link arrives. Tap once to focus and again to cross. Interrupting the chase shot preserves the result. A camera insert can show a major transfer. The player stays at the same standing position.
+
+The spring bed and engine head share a front inspection view. Only exposed, movable parts can select the fixture from the working aisle. The lens aligns with the machine, leaving the walking position intact. The same focus follows the tool change in either direction. Mint inlays mark free grips. Test this with node press-touch.cjs.
 
 ## Returning to 2140
 

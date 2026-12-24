@@ -1,4 +1,4 @@
-# Meridian Works · Developer solution guide · 0.9.8
+# Meridian Works · Developer solution guide · 0.9.9
 
 **Spoilers throughout the expandable sections.** Give a player just the first line of the relevant section. For reproduction, record the passage, viewport, build and last moving component. Make a copy of the save before experimenting. Coordinates and angles below describe internal game units for testing. Players never have to type them.
 

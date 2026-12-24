@@ -10,6 +10,12 @@ const coreIndex=stations.length
  const center=group(bed),cx=[0,1.09,3.23]
  let shake=0,run=0,spin=0
  function jam(){if(shake<=0)sfx('grind',4,.63);shake=.31}
+ // Restore a detent if an autosave caught a spring-return control in flight.
+ if(S.fabricated&&!S.coreFit){
+   if(S.sealA!==1||S.sealB!==1||Math.abs(S.collar)>=.11)S.collar=-1.2
+   S.hubTravel=S.hubTravel>.91&&S.collar!==-1.2?.96:0
+   S.coreStroke=0
+ }
  const meshed=()=>S.cheekL===1&&S.cheekR===1
  const seated=()=>meshed()&&S.sealA===1&&S.sealB===1
  const index=()=>Math.abs(sin(S.spindle))<.125
@@ -17,8 +23,21 @@ const coreIndex=stations.length
  const installed=()=>S.hubTravel>=.957
  const loadOK=()=>S.fabricated&&installed()&&clamped()&&driven()&&S.canopyFit&&S.shellFit&&S.ringTrue&&S.seatFit&&S.keelFit&&S.weightHung&&S.visor<.05
  const arming=()=>S.coreSpin>=tau&&loadOK()
+ // Only free parts carry the luminous porcelain inlay.
+ const marks=[]
+ function mark(key,o){marks.push([key,o]);return o}
+ const free={
+   cheekL:()=>S.sealA<=.09&&S.sealB<=.09&&S.hubTravel<=.03,
+   cheekR:()=>free.cheekL(),
+   sealA:()=>meshed()&&S.sealB<=.81&&Math.abs(S.collar)>=.82&&S.hubTravel<=.03,
+   sealB:()=>meshed()&&Math.abs(S.collar)>=.82&&S.hubTravel<=.03,
+   sleeve:()=>seated()&&S.hubTravel<=.03,
+   ram:arming
+ }
+ const enabledGrips={}
  function grab(obj,key,name,kind,axis,get,set,end,enabled=()=>true,hit){
- bind(obj,{station:id,id:key,name,kind,axis,get,set,end,enabled:()=>!S.coreFit&&enabled(),hit})}
+ const active=enabledGrips[key]=()=>!S.coreFit&&enabled()&&(!free[key]||free[key]())
+ bind(obj,{station:id,id:key,name,kind,axis,get,set,end,enabled:active,hit})}
  function sector(p,m,r,w,start,end,z,h){
  let path=new T.Shape()
  path.absarc(0,0,r,start,end,false);path.absarc(0,0,r-w,end,start,true);path.closePath()
@@ -52,11 +71,12 @@ const coreIndex=stations.length
  box(arbor,ink,s*.079,0,.224,.08,.037,.015)
  box(arbor,ready,s*.107,0,.24,.042,.017,.01)
  }
- const cleat=box(arbor,oxid,0,0,.247,.32,.038,.04)
+ const cleat=box(arbor,oxid,0,0,.247,.32,.063,.04)
+ for(const s of [-1,1])mark('spindle',box(arbor,ready,s*.12,0,.272,.059,.026,.012))
  grab(arbor,'spindle','Crosshead','turn',[0,0,1],()=>S.spindle,a=>{
  if(S.cheekL>.81||S.cheekR>.81||S.sealA>.1||S.sealB>.1)return jam()
  S.spindle=a
- },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}},()=>S.cheekL<=.81&&S.cheekR<=.81&&S.sealA<=.1&&S.sealB<=.1)
+ },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}},()=>S.cheekL<=.81&&S.cheekR<=.81&&S.sealA<=.1&&S.sealB<=.1,()=>[.123*cos(S.spindle),1.09+.123*sin(S.spindle),3.50])
  const cheeks=[],halves=[],flanges=[]
  for(let s of [-1,1]){
  const piece=group(center),key=s===-1?'cheekL':'cheekR',angle=s===1?0:pi
@@ -71,6 +91,7 @@ const coreIndex=stations.length
  }
  sector(piece,enamel,.424,.067,angle-1.52,angle+1.52,.153,.051)
  cyl(piece,red,s*.375,0,.237,.054,.14,'z')
+ mark(key,ring(piece,ready,s*.375,0,.312,.061,.012))
  for(let j of [-1,1])screw(piece,.237*s,j*.314,.211,.019)
  // The slot ends stop against the shaft unless the flats pass through both forks.
  grab(piece,key,s<0?'Port winding':'Starboard winding','pull',[-s,0,0],()=>.707*S[key],v=>{
@@ -93,6 +114,7 @@ const coreIndex=stations.length
  box(half,s>0?cu:steel,.519*cos(u),s*.527*sin(u),.225,.034,.074,.022).rotation.z=s*(u-pi/2)
  }
  cyl(half,red,0,.523*s,.246,.049,.097,'z')
+ mark(kk,ring(half,ready,0,.523*s,.30,.058,.012))
  grab(half,kk,s>0?'Outer jacket':'Inner jacket','pull',[0,-s,0],()=>S[kk]*.373,v=>{
  if(!meshed()||Math.abs(S.collar)<.82||S.hubTravel>.03)return jam()
  let next=cl(v/.373,0,1)
@@ -119,6 +141,7 @@ const coreIndex=stations.length
  sector(g,brass,.651,.041,-.85,.85,.238,.036)
  box(g,oxid,.565,0,.282,.204,.099,.085);box(g,lit,.53,0,.331,.085,.012,.007)
  cyl(g,red,.679,0,.316,.059,.115,'z')
+ mark('sleeve',ring(g,ready,.679,0,.38,.065,.012))
  }
  grab(lock,'sleeve','Compression shoes','turn',[0,0,1],()=>S.collar,v=>{
  if(S.hubTravel>.03)return jam()
@@ -135,6 +158,8 @@ const coreIndex=stations.length
  }
  cyl(carriage,steel,0,0,.307,.191,.093,'z')
  ring(carriage,ink,0,0,.362,.145,.032)
+ mark('governor',ring(carriage,ready,0,0,.388,.174,.014))
+ mark('governor',ring(carriage,ready,0,0,.56,.058,.012))
  const hand=group(carriage,0,0,.41)
  cyl(hand,oxid,0,0,.062,.096,.11,'z')
  cyl(hand,cu,0,0,.126,.052,.035,'z')
@@ -253,10 +278,12 @@ const coreIndex=stations.length
  cyl(dock,iron,x,-.733,.063,.069,.096,'z')
  lamps.push(cyl(dock,black,x,-.733,.121,.043,.035,'z'))
  }
- const bay=group(bed,.989,.054,.131)
+ const bay=group(bed,.989,.178,.131)
  box(bay,steel,0,0,-.071,.225,.758,.085)
  cyl(bay,brass,0,0,.03,.026,.704)
  let shoe=group(bay,0,-.27,.062)
+ mark('ram',box(shoe,ready,0,0,.099,.218,.032,.011))
+ for(const side of [-1,1])mark('ram',cyl(shoe,ready,side*.103,0,.029,.068,.019,'x'))
  cyl(shoe,red,0,0,.029,.065,.33,'x')
  for(let i of [-1,1])cyl(shoe,brass,.146*i,0,.029,.074,.035,'x')
  grab(shoe,'ram','Transfer ram','pull',[0,1,0],()=>S.coreStroke,v=>{
@@ -335,7 +362,7 @@ const coreIndex=stations.length
  dock.visible=S.keelEarned;arbor.visible=S.keelEarned
  cheeks[0].visible=S.seatEarned;cheeks[1].visible=S.cast
  halves[0].visible=S.weight;halves[1].visible=S.shellFit
- plot.visible=bed.visible&&clamped()&&placed<.24;readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible&&!installed()
+ plot.visible=bed.visible&&clamped()&&placed<.24;readings();lock.visible=meshed();carriage.visible=clamped()&&S.fabricated;rail.visible=carriage.visible
  carriage.position.x=S.hubTravel-.96
  if(S.cycle&&S.coreFit&&S.era==='now'&&placed>=1&&!jump)eraShift('future')
  if(loadOK()&&!S.coreFit){
@@ -354,12 +381,13 @@ const coreIndex=stations.length
 
  if(S.coreFit&&placed>.797&&S.era!=='home'&&!S.boarded&&!S.run)S.visor=Math.min(1.72,S.visor+dt*1.1)
  shoe.position.y=S.coreStroke-.27
- bay.position.y=.054-.968*ease(placed,.08,.42)
+ bay.position.y=.178-.968*ease(placed,.08,.42)
  bay.visible=seated()&&placed<.42
  podLamp.position.set(working?.81:0,working?2.2:.9,working?4.84:2.23)
  podLamp.intensity=S.era!=='now'?0:working?4.9:placed*4.3
  podLamp.color.setHex(working?0xfff2dc:S.era==='home'?0xffb36a:0x81f9ff)
  if(!loadOK()||!clamped()){S.coreSpin=0}
+ for(const [key,o] of marks)o.material=enabledGrips[key]()?ready:ink
  shake=Math.max(0,shake-dt);run=Math.max(0,run-dt)
  // The drive coasts after the shaft dogs disengage. Closing the
  // visor interlock can clear S.coreSpin, but cannot reverse the flyballs.

@@ -55,7 +55,9 @@ function rayHits(x,y){
 // Screen-space tolerance helps fingers on small parts. An opaque divider,
 // a different machine or a part several metres behind the first hit blocks it.
 function lockedView(){return !!inspection||S.boarded}
+const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 function selectable(c){
+ if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x,eye.z-3.45)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
 }
 function pick(x,y,hits){
@@ -73,9 +75,10 @@ function pick(x,y,hits){
  if(wall)return
  let min=innerWidth<980?23:17
  for(let c of controls)if(selectable(c)){
-  let u=grip(c),r=u.distanceTo(eye)
+  let u=grip(c),r=u.distanceTo(cam.position)
   if(r>Math.min(limit+.48,range(c))||u.clone().project(cam).z>1)continue
   let d=project(u).distanceTo(new T.Vector2(x,y))
+  if(pressStation(c.station)&&!inspection&&(d>10||r>limit+.16))continue
   if(d<min&&(!best||c.hit&&d<9)){min=d;best=c}
  }
  return best
@@ -232,13 +235,14 @@ function advanceAngles(dt){
  }
 }
 function inspect(i,p,c){
- if(lockedView()||previewing||jump||!allowed(i))return
+ if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
  const field=inspectField(i,p,c)
  remember(i)
  inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
  walkTo=floorTap=null;stick=[0,0];keys={};walking=false
  $('nub').style.transform=''
- if(field)playAngles([[field,.43]])
+ if(pressStation(i))inspection.settle=0
+ else if(field)playAngles([[field,.43]])
  syncLens()
 }
 // Cut on an actual change in load. These are composed holds, never
@@ -343,6 +347,7 @@ function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump||window.halted||S.premonition)return
+ if(inspection&&pressStation(inspection.station)&&inspection.settle<.38)return
  if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
@@ -381,7 +386,10 @@ canvas.onpointerdown=e=>{
  }else{
   d.plane=new T.Plane().setFromNormalAndCoplanarPoint(d.axis,d.center)
   if(c.kind==='plane')d.startPoint=ray.ray.intersectPlane(d.plane,V())
-  else d.prev=angleVec(d,x,y)
+  else{
+    d.prev=angleVec(d,x,y)
+    if(c.id==='spindle'&&project(d.center).distanceTo(new T.Vector2(x,y))<10)d.centerGrip=true
+  }
  }
 }
 canvas.oncontextmenu=e=>e.preventDefault()
@@ -408,6 +416,10 @@ canvas.onpointermove=e=>{
    let distance=new T.Vector2(dx,dy).dot(d.direction)/Math.max(1,d.direction.lengthSq())
    c.set(d.value+distance)
  }else{
+   if(d.centerGrip){
+     const span=project(d.center.clone().add(V(.24,0,0))).distanceTo(project(d.center))
+     c.set(d.original-dx/Math.max(22,span));return
+   }
    let u=angleVec(d,x,y)
    if(u&&d.prev){let delta=Math.atan2(d.axis.dot(V().crossVectors(d.prev,u)),d.prev.dot(u));if(Math.abs(delta)<1.72){d.value+=delta;c.set(d.value);d.value=c.get()}}
    d.prev=u
@@ -658,6 +670,27 @@ function travelLens(){
  const fov=360/pi*Math.atan(Math.tan(knot(7)*pi/360)*Math.max(1,1.73/cam.aspect))
  cam.fov+=a*(fov-cam.fov)
 }
+// The lens sits on the press normal. The player's saved pose stays in
+// the aisle. Both tools occupy the same fixture and share one focus lock.
+function pressLens(dt){
+ const q=inspection
+ if(!q||!pressStation(q.station)||S.coreFit)return
+ const target=S.fabricated?coreIndex:window.assemblyIndex
+ if(q.station!==target){
+   q.station=target;focus=target
+   q.fromHeight=q.height;q.settle=0
+ }
+ const head=target===coreIndex
+ q.settle=Math.min(.38,q.settle+dt)
+ const t=easeLens(q.settle/.38)
+ const y=head?1.14:1.6
+ q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
+ const align=q.fromHeight==null?t:1
+ const span=Math.max(head?2.61:2.96,3.36/cam.aspect)
+ cam.position.lerp(V(0,q.height,6.96),align)
+ cam.quaternion.slerp(new T.Quaternion(),align)
+ cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
+}
 function view(dt){
  walk(dt)
  followContact(dt)
@@ -670,7 +703,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- travelLens();frameRelease()
+ pressLens(dt);travelLens();frameRelease()
  if(jump?.to==='home'&&S.era==='future'){
    const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
    cam.position.lerp(target,1.06*f)

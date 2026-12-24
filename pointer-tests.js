@@ -57,7 +57,7 @@ function aimFor(c){
 }
 function testMove(id,value,viewIndex=0,selected=false){
  let c=controls.find(t=>t.id===id)
- if(!selected&&!(inspection?.station===c.station&&(id==='fork'||S.era==='past'&&id!=='enter')))aimFor(c)
+ if(!selected&&!(inspection?.station===c.station&&(c.station===coreIndex||id==='fork'||S.era==='past'&&id!=='enter')))aimFor(c)
  let a=grip(c),center=project(origin(c))
  let p=project(a)
  let bounds=new T.Box3;for(let obj of c.objs)bounds.expandByObject(obj)
@@ -283,11 +283,27 @@ function build(code){
  }
  assembleCore(r,s,h,!S.cycle)
  advance(1)
+ verify(inspection?.station===coreIndex,'Proof left input locked to the retired bed')
  snap('head')
+ if(!S.cycle){
+   const handle=controls.find(c=>c.id==='cheekL')
+   for(const [x,z] of [[-1.65,6.26],[1.72,5.9]]){
+     stand(x,z,0,1.09,3.4)
+     const original=eye.clone()
+     selectForTest(handle)
+     verify(inspection?.station===coreIndex&&cam.position.x===0&&Math.abs(cam.rotation.y)<.001&&original.equals(eye),'Press not front on')
+     back();advance(.5)
+   }
+   stand(-4.7,4.55,0,1.09,3.4)
+   const q=project(grip(handle))
+   verify(pick(q.x,q.y)!==handle,'Remote press selection')
+   stand(-1.6,6.26,0,1.09,3.4)
+   selectForTest(handle)
+ }
  if(!S.cycle){
  m('cheekL',.71);verify(S.cheekL!==1,'Unindexed pin must stop winding')
 m('spindle',0);m('cheekL',.72);m('cheekR',.72)
-m('sealB',.38);m('sealA',.38);verify(S.sealA!==1,'Wrong lip order')
+m('sealB',.38);verify(!validControl(controls.find(c=>c.id==='sealA')),'Overlapped jacket still selectable')
 m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
  }
  verify(S.fabricated&&!S.coreFit,'Casing seat')
