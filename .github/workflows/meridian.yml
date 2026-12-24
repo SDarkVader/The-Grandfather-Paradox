@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check setup for free of OpenAI charges, or request one edit
+        description: Check setup without API usage, or request one edit
         type: choice
         options: [check, edit]
         default: check
@@ -57,7 +57,7 @@ jobs:
           node chapter2/Route-audit.cjs
           if test -f chapter2/route-test.cjs; then node chapter2/route-test.cjs; fi
           npm run build
-          npm test
+          npm test > "$RUNNER_TEMP/regression.log" 2>&1 || { echo "Regression failure. Inspect the proposal in an isolated checkout."; exit 1; }
   branch:
     if: inputs.mode == 'edit'
     needs: verify
