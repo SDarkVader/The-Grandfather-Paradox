@@ -42,10 +42,10 @@ function allowed(i){
  if(S.era==='now')return S.coreFit?i===4:[0,1,2,3,4,5,coreIndex,window.assemblyIndex].includes(i)
  if(S.era==='past')return i===window.tideIndex||i===4&&S.pastFixed
  if(S.era==='home')return i===window.presentIndex
- return i===window.archiveIndex||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
+ return i===window.returnIndex&&restored()||i===window.archiveIndex||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.id==='enter'?4.4:8.4
+const range=c=>c.id==='returnOrb'?13:c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -105,13 +105,11 @@ function sightline(){
  const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
  return work.sort((a,b)=>score(a)-score(b))[0]
 }
-const bearingName=document.createElement('span')
-bearingName.hidden=true;$('dots').append(bearingName)
 const cueMark=document.createElement('i')
 cueMark.hidden=true;$('dots').append(cueMark)
 let sight=null,until=0
 function dismissSight(){
- sight=null;bearingName.hidden=cueMark.hidden=true;$('marks').classList.remove('on')
+ sight=null;cueMark.hidden=true;$('marks').classList.remove('on')
 }
 function markerUpdate(){
  if(!sight)return
@@ -125,14 +123,15 @@ function markerUpdate(){
    const edge=Math.min(.421*w/Math.max(.001,Math.abs(x)),.297*h/Math.max(.001,Math.abs(y)))
    a=Math.atan2(y,x);x*=edge;y*=edge
  }
- cueMark.classList.toggle('offscreen',!inside)
+ if(inside){
+   const side=y<-.18*h?1:-1
+   y+=side*Math.min(66,h*.17)
+   a=-side*pi/2
+ }
  cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
  cueMark.style.opacity=cl((until-clock)*2,0,1)
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
- cueMark.hidden=inside
- bearingName.textContent=sight.label
- bearingName.style.opacity=cueMark.style.opacity
- bearingName.hidden=false
+ cueMark.hidden=false
 }
 // A tap frames the swept volume, including the ends of the stroke. The
 // projection is recomputed from the player's eye. No dolly or floor warp.
@@ -177,6 +176,7 @@ const transitFields={
  catch:[5.91,.703,5.025,1.11,.89,.236,.92]
 }
 function inspectField(i,p,c){
+ if(i===window.returnIndex)return [0,1.6,1,1.94,1.94,.62,.78]
  if(i===1){
    if(p.y>3.52)return 'sky'
    if(S.locked)return S.receiverCount===2?'catch':'tide'
@@ -475,6 +475,7 @@ function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
  if(S.era==='future'){
+   if(restored()&&Math.hypot(a,b-1)<1.35)return false
    if(Math.abs(a+5.35)<2.35&&b>-4.85&&b< -3.16)return false
    if(inSolar()&&a>2.45&&a<8.35&&b< -2.69&&b> -4.52)return false
    if((inFlood()||inSolar())&&a< -2.88&&b>5.42)return false
@@ -525,7 +526,7 @@ function walk(dt){
  }
  else if(dt>0)walkTo=null
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
- if(restored()&&!jump&&walking&&Math.hypot(eye.x,eye.z-1)<.86)eraShift('home')
+
 }
 const basicFov=()=>Math.min(63,100/cam.aspect)
 // Camera knots in Transit rack coordinates. The view grazes the right
@@ -591,6 +592,7 @@ let releaseView=null
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
+ if(name==='signal'){releaseView=null;return}
  if(name!=='transfer'){
    podCycle.finish(name)
    sfx('podStop',4)
@@ -600,6 +602,24 @@ function clearRelease(){
 function frameRelease(){
  if(!releaseView)return
  const {name,start}=releaseView,shot=releaseShots[name],t=clock-start
+ if(name==='signal'){
+   if(t>=7.9||jump||!restored()){releaseView=null;return}
+   if(t<3.45)return
+   const path=[
+    [3.45,-4.36,1.97,-1.94,-4.03,.44,-4.17,54,0],
+    [4.12,-3.27,.64,-3.3,-4.03,.18,-4.23,48,-.035],
+    [4.59,-4.91,.57,-3.88,-3.39,.10,-3.35,54,.025],
+    [5.5,-3.35,.46,-2.37,-1.73,.18,-1.24,55,.045],
+    [6.15,-2.21,.58,-1.55,-.64,.34,.3,57,0],
+    [6.84,-1.1,1.47,-1.95,0,1.51,1,49,-.035],
+    [7.29,-.36,1.79,-2.29,0,1.6,1,44,0]]
+   const blend=easeLens(cl((t-3.45)/.61,0,1))*easeLens(cl((7.9-t)/.61,0,1))
+   const pos=cam.position.clone(),q=cam.quaternion.clone(),at=k=>railValue(t,k,path)
+   cam.position.set(at(1),at(2),at(3));cam.lookAt(at(4),at(5),at(6));cam.rotateZ(at(8))
+   cam.position.lerp(pos,1-blend);cam.quaternion.slerp(q,1-blend)
+   cam.fov+=(at(7)-cam.fov)*blend
+   return
+ }
  if(t>=shot.end||jump||S.era!=='now'||S.boarded){releaseView=null;return}
  const path=shot.frames.findLast(line=>line[0][0]<=t)||shot.frames[0]
  const k=n=>railValue(t,n,path)
@@ -651,6 +671,11 @@ function view(dt){
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
  travelLens();frameRelease()
+ if(jump?.to==='home'&&S.era==='future'){
+   const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
+   cam.position.lerp(target,1.06*f)
+   cam.fov+=(85-cam.fov)*f
+ }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }

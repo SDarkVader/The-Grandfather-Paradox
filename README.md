@@ -21,7 +21,7 @@ Choose **New game**. Each start gets its own timeline.
 
 ### Focus and controls
 
-Tap a mechanism once to select it. After the view settles, move the physical parts. A missed grip leaves the view fixed. Tap the back arrow to return to exploration. The eye gives a station bearing. The journal pauses the game on its own screen.
+Tap a mechanism once to select it. After the view settles, move the physical parts. A missed grip leaves the view fixed. Tap the back arrow to return to exploration. The eye shows a single arrow toward a station. The journal pauses the game on its own screen.
 
 ### Saves and updates
 

@@ -200,9 +200,9 @@ if(!quick){
 verify(cueMark.hidden&&!sight,'No unsolicited cues')
 let camState=[...eye.toArray(),yaw,pitch,zoom]
 $('marks').onclick();advance(.08)
-verify(sight&&sight.label&&!bearingName.hidden&&sight.spot.isVector3,'One requested cue')
+verify(sight&&sight.label&&!cueMark.hidden&&sight.spot.isVector3,'One requested cue')
 advance(2.7)
-verify(!sight&&bearingName.hidden&&cueMark.hidden,'Cue expired')
+verify(!sight&&cueMark.hidden,'Cue expired')
 for(const xy of [[innerWidth*.5,innerHeight*.5],[innerWidth*.372,innerHeight*.85]]){
  const e={clientX:xy[0],clientY:xy[1],pointerId:72,button:0}
  canvas.onpointerdown(e);canvas.onpointerup(e);advance(.55)
@@ -310,7 +310,26 @@ m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
  verify(S.incident.outcome===predictBuild(r,s,h).outcome,'Build changed at departure')
  snap('site')
 }
-function walkHome(){stand(0,4.24,0,1.66,1);keys.KeyW=1;advance(1);keys.KeyW=0;advance(2.33)}
+function useReturnOrb(){
+ const orb=controls.find(c=>c.id==='returnOrb'),footing=eye.clone()
+ verify(!validControl(orb)&&releaseView?.name==='signal','Premature return')
+ advance(5.3)
+ verify(cam.position.distanceTo(eye)>1&&eye.equals(footing),'Signal chase camera')
+ advance(2.8)
+ verify(validControl(orb)&&cam.position.equals(footing),'Return orb or camera missing')
+ back();advance(.86)
+ stand(0,4.24,0,1.6,1)
+ keys.KeyW=1;advance(1);keys.KeyW=0;advance(.1)
+ verify(!jump&&S.era==='future','Walking bypassed orb')
+ const tap=()=>{
+   const q=project(grip(orb)),e={clientX:q.x,clientY:q.y,pointerId:1,button:0}
+   canvas.onpointerdown(e);canvas.onpointerup(e)
+ }
+ tap();advance(.55)
+ verify(inspection?.station===orb.station&&!jump,'First orb tap')
+ tap();verify(jump?.to==='home','Second orb tap')
+ advance(2.33)
+}
 function investigate(){
  if(!S.beamPower){
  m('splitter',pi/4);m('opticA',pi/4);m('opticB',pi/4);advance(.6);verify(!S.beamPower,'Missed receiver')
@@ -342,7 +361,7 @@ m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
  testArchive()
  verify(restored(),'Record missing')
  snap('record')
- walkHome()
+ useReturnOrb()
  verify(S.era==='home','Now')
  snap('now')
  testPresent()

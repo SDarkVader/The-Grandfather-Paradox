@@ -1,4 +1,4 @@
-# Meridian Works · 0.9.5
+# Meridian Works · 0.9.6
 
 ## Release boundary
 
@@ -6,7 +6,7 @@ This is the installed, landscape mobile game through Chapter I. The chapter expa
 
 ## Playing this build
 
-Tap a mechanism once to select it. That tap cannot operate it. After framing, use the physical parts. A miss leaves the view still. The movement pad returns with the back arrow. The field journal has its own full screen. The eye gives a bearing to a station. A camera insert can show a major transfer. The player stays at the same standing position.
+Tap a mechanism once to select it. That tap cannot operate it. After framing, use the physical parts. A miss leaves the view still. The movement pad returns with the back arrow. The field journal has its own full screen. The eye shows one temporary arrow toward a station. The return orb forms when the link arrives. Tap once to focus and again to cross. Interrupting the chase shot preserves the result. A camera insert can show a major transfer. The player stays at the same standing position.
 
 ## Next design review
 

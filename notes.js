@@ -16,7 +16,7 @@ function logEntry(){
    return faultReport(S.incident)+' The recorder kept a trace of the crossing.'
  }
  if(S.era==='future'){
-   if(S.evidence)return faultReport(S.incident)+' I can step into the field at the centre and return to the moment before it happened.'
+   if(S.evidence)return faultReport(S.incident)+' The central field has taken the imprint of her last call.'
    if(window.salvaged())return 'The bridge survived as a survey etched in glass. Three instruments heard the crossing. The wavefronts have one point in common.'
    if(!S.beamPower)return 'The signal clock has lost both light paths. The beam relay is on the south-east wall.'
    if(inFlood()&&!S.futureDry)return 'Salt marks on the oldest pier. The transfer membrane in the south-west bay still has power. There is water in the receiver.'
@@ -64,7 +64,7 @@ function annotations(){
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
-       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The archive is still listening.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
+       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader below the glass is empty.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
      }
      return say(a[0],({
        'Beam relay':'2140. Two trains took the same signal. The broken light paths end at the relay.',

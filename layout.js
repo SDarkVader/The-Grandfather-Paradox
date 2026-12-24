@@ -98,12 +98,24 @@ const partitions=[]
  const lattice=mesh(memory,new T.IcosahedronGeometry(.324,1),new T.MeshBasicMaterial({color:0xc7f3ff,wireframe:true}))
  for(let j=0;j<3;j++)ring(memory,j===1?pearl:cerulean,0,0,0,.423+j*.078,j===1?.026:.009).rotation.set(.72*j,.51*j,.52)
  glow(memory,0,.05,.25,1.66,0x5ae9ff)
+ // The empty gate stays in the hall. Only a recorded crossing supplies an orb.
+ const gateId=stations.length
+ window.returnIndex=gateId
+ stations.push(returnGate);names.push('Return field');returnGate.userData.id=gateId
+ station(gateId,{views:[],tick(){}})
+ const volume=ball(memory,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,0,0,.56)
+ bind(memory,{station:gateId,id:'returnOrb',kind:'tap',name:'Return field',
+   enabled:()=>restored()&&memory.visible&&!jump,
+   hit:()=>[0,memory.position.y,1],
+   tap(){if(restored()&&inspection?.station===gateId&&!jump)eraShift('home')}})
  const trail=flat(0x64ecff),strand=group(routes)
  // A moving light travels from the aperture to the damaged circuit.
  const railMat=mat(0x2e4652),conduit=group(strand)
  for(let i of [-1,1])box(conduit,railMat,i*.042,0,.5,.018,.012,1)
  box(conduit,trail,0,.002,.5,.039,.012,1)
  const pulse=Array.from({length:7},(_,i)=>ball(strand,cerulean,0,0,0,.038-.003*i))
+ const spark=ball(routes,trail,0,0,0,.084)
+ glow(spark,0,0,0,.68,0x83ffdc)
  let open=0
  window.tickHall=dt=>{
    const ancient=S.era==='now'
@@ -112,21 +124,35 @@ const partitions=[]
    returnGate.visible=S.era==='future'
    routes.visible=returnGate.visible
    if(!returnGate.visible){open=0;return}
-   open+=(Number(restored())-open)*(1-Math.exp(-3.6*dt))
+   const linked=restored(),t=releaseView?.name==='signal'?clock-releaseView.start:10
+   const charge=linked?cl((t-6.12)/.7,0,1):0
+   open+=(charge-open)*(1-Math.exp(-7*dt))
    const surface=surfaceLevel()
    if(routes.visible){
-     const [,x,z]=restored()?['Archive',-5.35,-4.1]:destination(),len=Math.hypot(x,z-1)
+     const [label,x,z]=linked?['Fracture archive',-5.35,-4.1]:destination()
+     const archive=label==='Fracture archive'
+     const endX=archive?x+1.32:x,endZ=archive?z-.18:z
+     const len=Math.hypot(endX,endZ-1),start=1.02,end=archive?len:len-1.02
      strand.position.set(0,surface+.04,1)
-     strand.rotation.y=Math.atan2(x,z-1)
-     conduit.position.z=1.12
-     conduit.scale.z=len-2.14
-     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+(restored()?-1:1)*(clock*.56-j*.014)%1)%1)))
+     strand.rotation.y=Math.atan2(endX,endZ-1)
+     conduit.position.z=start;conduit.scale.z=end-start
+     pulse.forEach((o,j)=>{
+       const phase=(clock*.56-j*.014+1)%1
+       o.visible=!linked||t>6.85
+       o.position.set(0,.014,start+(end-start)*(linked?1-phase:phase))
+     })
+     spark.visible=linked&&t>=4.02&&t<6.86
+     if(spark.visible){
+       const u=cl((t-4.14)/2.36,0,1),lift=cl((t-6.04)/.76,0,1)
+       spark.position.set(endX*(1-u),surface+.109+1.49*lift*lift,1+(endZ-1)*(1-u))
+     }
    }
    trail.color.setHex(restored()?0x94edb5:inSolar()?0xffbb61:0x43f9ff)
    cerulean.color.setHex(restored()?0xb0ffae:inSolar()?0xff964a:0x73eaff)
    panels.forEach((p,i)=>p.position.x=(i?1:-1)*open*.8)
    memory.position.y=1.6+surface*.35+.081*sin(clock*1.53)
    memory.rotation.set(clock*.15,clock*.425,clock*.245)
-   memory.scale.setScalar(1-open)
+   memory.visible=!!linked&&charge>0
+   memory.scale.setScalar(charge*(jump?.to==='home'?1-cl(jump.t/.57,0,1):1))
  }
 }

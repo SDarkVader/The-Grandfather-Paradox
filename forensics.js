@@ -273,11 +273,13 @@
  shell(holder,ink,0,0,-.209,.967,.363,.178,.122)
  shell(holder,blue,0,0,-.021,.803,.281,.071,.107)
  shell(holder,ink,0,0,.054,.441,.177,.022,.063)
+ // Both halves of the dock light up when the sample is in the hand.
+ const dockLight=flat(0x72ffdd)
  const mouths=[]
  for(let s of [-1,1]){
    const jaw=group(holder,s*.364,0,.104);mouths.push(jaw)
    shell(jaw,silver,0,0,0,.22,.28,.129,.056)
-   box(jaw,iceLight,0,0,.131,.126,.03,.018)
+   box(jaw,dockLight,0,0,.131,.126,.03,.018)
  }
  const scan=group(probe)
  ring(scan,ink,0,0,.001,.175,.043);ring(scan,opal,0,0,.039,.17,.029)
@@ -335,9 +337,10 @@
        }else{
          N().sample=[...cradle];slip=.71;sfx('grind',2,.5)
        }
-     }else if(N().stage===2&&moved()<.195){
+     }else if(N().stage===2&&Math.abs(N().sample[0])<.31&&moved()<.32){
        N().sample=[...cradle];N().stage=3;sfx('chime',2,.96)
        window.recordEvidence()
+       if(restored())releaseView={name:'signal',start:clock}
      }
    }})
  batch(body,true)
@@ -384,8 +387,10 @@
      if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
      else if(!stage)legend('VIADUCT   /   1890','#ffa63d','GLASS SURVEY')
      else if(stage===1)legend('03.17   /   ECHO','#9befff','3 RECEIVERS')
-     else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','RETURN TO BASE')
+     else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','READER OPEN')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
+     dockLight.color.setHex(stage===2?0x68ffe0:0xb8f8ff)
+     if(stage===2)dockLight.color.multiplyScalar(.72+.28*sin(clock*6))
      lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
      mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample

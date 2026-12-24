@@ -37,6 +37,8 @@ function testArchive(){
  const dy=(d(w)-d(u)-2*dx*(w.x-u.x))/(2*(w.y-u.y))
  move('echoProbe',dx-n.sample[0],dy-n.sample[1])
  verify(n.stage===2&&!S.evidence,'Echo not captured or accepted too early')
+ verify(!validControl(controls.find(c=>c.id==='returnOrb')),'Orb available before archive')
+ snap('loaded')
  move('echoProbe',-n.sample[0],-1.055-n.sample[1])
  verify(S.evidence,'Record not read')
 }
