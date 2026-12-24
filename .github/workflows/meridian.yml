@@ -1,0 +1,81 @@
+name: Meridian development
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check setup for free of OpenAI charges, or request one edit
+        type: choice
+        options: [check, edit]
+        default: check
+      task:
+        description: Public task. Leave blank for the first Chapter II ticket. No secrets.
+        type: string
+        required: false
+      files:
+        description: Space-separated source files to read or change
+        type: string
+        default: 'chronology.js chapter2/route.cjs chapter2/route-test.cjs'
+permissions:
+  contents: read
+jobs:
+  propose:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/meridian.py request
+        env:
+          MODE: ${{ inputs.mode }}
+          TASK: ${{ inputs.task }}
+          FILES: ${{ inputs.files }}
+          OPENAI_API_KEY: ${{ secrets.PAYLOADGUARD_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposal
+          path: proposal.json
+          retention-days: 3
+  verify:
+    needs: propose
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal
+      - run: python3 tools/meridian.py apply
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: |
+          node chapter2/Route-audit.cjs
+          if test -f chapter2/route-test.cjs; then node chapter2/route-test.cjs; fi
+          npm run build
+          npm test
+  branch:
+    if: inputs.mode == 'edit'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal
+      - run: |
+          python3 tools/meridian.py apply
+          python3 pack.py
+          git add -u
+          git diff --cached --check
+          git -c user.name=Meridian -c user.email=meridian@users.noreply.github.com commit -m "Meridian proposal ${GITHUB_RUN_ID}"
+          branch="meridian/task-${GITHUB_RUN_ID}"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "[Review proposed changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
