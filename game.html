@@ -81,6 +81,8 @@ header button:active{transform:translateY(2px)}
 #paper p{font-size:clamp(16px,2vw,23px);max-width:60ch}
 #close{position:sticky;top:0;background:#eae7d6;z-index:1}
 #edition{letter-spacing:.1em}
+body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));top:max(3vh,env(safe-area-inset-top))}
+#pad{bottom:max(32px,10vh,calc(16px + env(safe-area-inset-bottom)));left:max(5vw,env(safe-area-inset-left))}
 </style>
 <body>
 <div id=glass></div><div id=dots></div><div id=pins></div>

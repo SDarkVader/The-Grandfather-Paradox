@@ -118,6 +118,8 @@ Pull the striped brake down past commitment. A short stroke rewinds. After failu
 
 Raise the hammer through its full stroke and release. Open the sluice fully for about 4.8 seconds from empty. Close it when the floating lamp lines up with the sill. Slide the lamp right until seated and keep the sluice shut until the well drains. Overflow resets the water level. Return via the carriage.
 
+When every applicable investigation and repair is complete, expect direct travel to Now. A successful crossing leaves LINE CLEAR on the recorder and issues no slip. Continue keeps the ending. Branch at an earlier checkpoint to try another assembly.
+
 Verify short and full strokes, spill recovery, the return date and a changed second build. In tide.js tune the lamp height tolerance independently of the fill rate. In present.js keep the brake commitment clear of ordinary touch jitter.
 
 </details>

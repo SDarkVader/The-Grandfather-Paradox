@@ -103,7 +103,7 @@ const partitions=[]
  window.returnIndex=gateId
  stations.push(returnGate);names.push('Return field');returnGate.userData.id=gateId
  station(gateId,{views:[],tick(){}})
- const volume=ball(memory,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,0,0,.56)
+ const volume=ball(memory,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,0,0,.78)
  bind(memory,{station:gateId,id:'returnOrb',kind:'tap',name:'Return field',
    enabled:()=>restored()&&memory.visible&&!jump,
    hit:()=>[0,memory.position.y,1],

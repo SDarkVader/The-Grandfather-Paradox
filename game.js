@@ -42,12 +42,12 @@ function allowed(i){
  if(S.era==='now')return S.coreFit?i===4:[0,1,2,3,4,5,coreIndex,window.assemblyIndex].includes(i)
  if(S.era==='past')return i===window.tideIndex||i===4&&S.pastFixed
  if(S.era==='home')return i===window.presentIndex
- if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=2.55
+ if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=3.16
  if(restored())return false
  return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.id==='returnOrb'?3:c.id==='enter'?4.4:8.4
+const range=c=>c.id==='returnOrb'?3.5:c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -238,6 +238,7 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if((S.era==='home'||S.era==='future')&&!c)return
  if(i===window.returnIndex&&c?.id!=='returnOrb')return
  if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
  const field=inspectField(i,p,c)
@@ -292,7 +293,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(0,1.68,cam.aspect<.6?7.28:6.56);yaw=0;pitch=-.04}
+ if(assemblyOpen()){eye.set(0,1.68,7.29);yaw=0;pitch=-.065}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -344,7 +345,7 @@ function confirmReset(id,label,action){
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
 window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(lockedView())return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
-window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
+window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
 joystick.onpointerdown=e=>{if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
@@ -355,8 +356,18 @@ function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump||window.halted||S.premonition)return
+ // A second contact cancels selection and consumes the entire gesture.
+ // Never promote the remaining finger to a look, tap or mechanical stroke.
+ if(touches.size){
+   canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
+   pinch=true;clearTimeout(longTimer);peekName();floorTap=null
+   const interrupted=drag
+   drag=null
+   interrupted?.c?.end?.()
+   return
+ }
  if(inspection?.settle<.38)return
- if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
+ if(lockedView()&&sequence&&!transitPass.active)return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
  if(transitPass.active){
@@ -370,7 +381,6 @@ canvas.onpointerdown=e=>{
  dismissSight();walkTo=null;stopTransition()
 
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
- if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
  let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
  d.pointer=e.pointerId
@@ -403,8 +413,7 @@ canvas.onpointerdown=e=>{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY
- if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
- if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),Math.min(1,pinch.zoom),5);syncLens();return}
+ if(pinch)return
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
@@ -490,7 +499,8 @@ function release(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=release
-canvas.onwheel=e=>{if(lockedView())return;stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
+canvas.onwheel=e=>e.preventDefault()
+canvas.addEventListener?.('gesturestart',e=>e.preventDefault(),{passive:false})
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
@@ -548,7 +558,7 @@ function walk(dt){
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
 
 }
-const basicFov=()=>Math.min(63,100/cam.aspect)
+const basicFov=()=>cl(100/cam.aspect,53,63)
 // Camera knots in Transit rack coordinates. The view grazes the right
 // shoe, banks inboard over the rail and waits below the armillary.
 const transitRail=[
@@ -722,7 +732,7 @@ function pressLens(dt){
  const y=head?1.14:1.6
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
- const span=Math.max(head?2.61:2.96,3.36/cam.aspect)
+ const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
  cam.position.lerp(V(0,q.height,6.96),align)
  cam.quaternion.slerp(new T.Quaternion(),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
@@ -886,6 +896,7 @@ window.onpagehide=()=>{if(!replacing)save()}
 S.boarded=false;S.run=false;S.throttle=S.beltL=S.beltR=S.glassDraw=S.rpm=S.dwell=0
 if(window.storyHost?.firstVision)S.premonition=true
 if(S.premonition)S.era='now'
+recoverClear()
 zone();arrive()
 if(window.storyHost){
  const host=window.storyHost
@@ -895,7 +906,7 @@ if(window.storyHost){
  $('pause').onclick=()=>host.pause()
  const q=S.pose
  if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
-  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,wideLimit(),5);syncLens()
+  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=1;syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()

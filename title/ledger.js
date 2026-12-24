@@ -14,6 +14,7 @@ function progress(s){
  if(!s)return 'The workshop'
  if(s.premonition)return 'Premonition · 03:16:57'
  if(s.era==='past')return 'Foundation well'
+ if(s.era==='home'&&s.witnessed&&s.outcome==='saved')return 'Chapter I complete'
  if(s.era==='home')return s.witnessed?outcomes[s.outcome]:'Meridian Viaduct'
  if(s.era==='future')return s.evidence?'Return field':'Survey station'
  if(s.coreFit)return 'Pilot cradle'
@@ -114,7 +115,7 @@ function saveFrame(state){
  const s=copy(state)
  // Save the last reversible arrangement before the bearing press seats it.
  // A branch starts here with only the evidence known at this point.
- if(s.fabricated&&!slot.state?.fabricated){
+ if(s.era==='now'&&s.fabricated&&!slot.state?.fabricated){
   const mark=copy(s)
   mark.fabricated=false
   if(mark.trace.at(-1)?.kind==='fabrication')mark.trace.pop()

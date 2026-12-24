@@ -53,7 +53,7 @@ function annotations(){
  function moment(){
    if(S.era==='home'){
      if(S.witnessed)return S.outcome==='saved'
-       ?say('safe','03:18  “Dad? We’re across. I’ve still got the boat.”')
+       ?say('safe','Chapter I complete  ·  03:18  “Dad? We’re across. I’ve still got the boat.”')
        :say('slip','The line went dead again. Something stirred inside the recorder.')
      if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
      if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
@@ -100,7 +100,7 @@ function annotations(){
  }
  const [key,line]=moment(),m=$('memory')
  if(key!==priorStory){
-   priorStory=key;storyUntil=clock+(key==='safe'?12:6.5)
+   priorStory=key;storyUntil=clock+(key==='safe'?Infinity:6.5)
    m.textContent=line||''
    m.style.opacity='0'
  }

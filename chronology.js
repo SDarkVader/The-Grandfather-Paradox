@@ -88,17 +88,32 @@ function commitBuild(){
  sfx('heavy',4)
  save()
 }
+function coveredPassage(){
+ const a=S.incident,c=S.calibrated
+ return S.era==='now'&&S.coreFit&&a&&investigation(S)==='known'&&
+   (!a.wet||c.pump)&&(!a.hot||c.heat)&&(!a.late||c.signal)
+}
+function recoverClear(){
+ const last=S.records.at(-1)
+ if(S.era!=='now'||S.coreFit||S.fabricated||!last?.witnessed||last.outcome!=='saved'||
+    S.cycle!==last.cycle+1||!last.parts.every((v,i)=>v===currentBuild().parts[i]))return
+ Object.assign(S,{era:'home',cycle:last.cycle,incident:{...last},outcome:'saved',
+   witnessed:true,evidence:true,coreFit:true,fabricated:true,visor:0,pose:null})
+}
 window.recordEvidence=()=>{
  if(!window.salvaged()||S.evidence)return
+ archiveRecord(S.negative?.instrument||"survey")
+ save()
+}
+function archiveRecord(instrument){
  S.evidence=true
  const a=S.incident
  const cal=S.calibrated
  if(a.wet)cal.pump=true
  if(a.hot)cal.heat=true
  if(a.late)cal.signal=true
- S.records.push({...a,instrument:S.negative?.instrument||'survey',cycle:S.cycle,witnessed:false})
+ S.records.push({...a,instrument,cycle:S.cycle,witnessed:false})
  S.trace.push({kind:'archive',cycle:S.cycle})
- save()
 }
 window.observeNow=()=>{
  if(S.era!=='home'||S.witnessed||!S.evidence)return
@@ -109,7 +124,7 @@ window.observeNow=()=>{
  save()
 }
 window.rebuild=()=>{
- if(S.era!=='home'||!S.witnessed||jump)return
+ if(S.era!=='home'||!S.witnessed||S.outcome==='saved'||jump)return
  // Water forced through a burnt return manifold has nowhere to go in
  // 1890. Catch it at the original sluice before lifting the old engine.
  eraShift(S.incident.hot&&S.incident.wet&&!S.pastFixed?'past':'now')

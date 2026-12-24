@@ -81,6 +81,8 @@ header button:active{transform:translateY(2px)}
 #paper p{font-size:clamp(16px,2vw,23px);max-width:60ch}
 #close{position:sticky;top:0;background:#eae7d6;z-index:1}
 #edition{letter-spacing:.1em}
+body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));top:max(3vh,env(safe-area-inset-top))}
+#pad{bottom:max(32px,10vh,calc(16px + env(safe-area-inset-bottom)));left:max(5vw,env(safe-area-inset-left))}
 </style>
 <body><script>window.workbench={"cast":true,"run":false,"travel":0,"era":"now","trace":[],"coreFit":false,"scout":false,"used":{"rail0":true,"rail1":true,"catch":true,"weight3":true,"weight5":true,"weight2":true,"feed":true,"fork":true,"bob":true,"ladle":true,"dieRear":true,"dieFront":true,"dieSlide":true,"casting":true,"weight4":true,"counter":true,"traverse":true,"hoistLine":true,"brakeLine":true,"clevis":true,"fin3":true,"fin1":true,"fin2":true,"fin4":true,"canopy":true,"hatch":true,"couch":true,"seatback":true,"keel":true,"ringRail":true,"spin":true,"padL":true,"padR":true},"cycle":0,"records":[],"incident":null,"outcome":null,"fabricated":false,"calibrated":{},"evidence":false,"witnessed":false,"pastWater":0,"returnWater":0,"futureDry":false,"primed":false,"receiver":0,"throat":0,"fieldL":1.14,"fieldR":1.14,"beamPower":false,"mirrorSeat":[0,4,5],"mirrorTilt":[-0.5235987755982988,1.5707963267948966,-0.7853981633974483],"shadeFit":false,"cellFit":false,"stitch":0,"cellSpills":0,"pleats":[[-2.34,0],[-0.89,-0.63],[-1.48,0.47],[0.28,-0.75],[1.58,-0.21],[0.83,0.62],[2.34,0]],"inlet":6,"returning":3,"pans":[0,1,2,1,0],"trip":false,"reset":0,"feed":true,"locked":true,"keelEarned":true,"stroke":1,"panSlot":[0,1,0,0,1],"sun":0.4178108610258996,"luna":0.5465762733446747,"fork":0.372,"seatEarned":true,"dieRear":1.48,"dieFront":-1.48,"dieSlide":0,"pitcher":0,"bronze":1,"cured":1,"extract":0.6,"keelFit":true,"ks":3.35,"seatFit":true,"chair":1.06,"cs":1.25,"weightHung":true,"mass":1.6,"ringFit":true,"rail":1.87,"spin":15.518044009186918,"padL":0.22,"padR":0.31,"ringTrue":true,"cable":0,"clevis":0.7399999999999999,"dock":true,"height":[1.8960000000000001,1.344,0.792,0.24],"stuck":[true,true,true,true],"shellFit":true,"canopyFit":true,"visor":0,"roofDrop":1.08,"leverA":0.2,"leverB":0.2,"stage":6,"bx":1.774,"bv":0,"brake":0,"weight":true,"delivery":1,"raiser":0,"by":0,"pastFixed":false,"ramLift":0,"ramVel":0,"spill":0,"sluice":0,"iceSplit":false,"lampRaft":0,"basinLevel":0,"spindle":0.75,"cheekL":0,"cheekR":0,"sealA":0,"sealB":0,"collar":-1.2,"coreSpin":0,"coreStroke":0,"hubTravel":0,"boarded":false,"beltL":0,"beltR":0,"glassDraw":0,"trim":-1,"rpm":0,"throttle":0,"dwell":0,"scoutLift":0,"burst":false,"clipY":0,"overruns":0,"massRadius":-1,"springSeat":-1,"coolingPath":-1,"slugL":-1,"slugR":-1,"negative":null,"seen":[5,0,1,2,4,3]}</script>
 <div id=glass></div><div id=dots></div><div id=pins></div>
@@ -1273,17 +1275,32 @@ function commitBuild(){
  sfx('heavy',4)
  save()
 }
+function coveredPassage(){
+ const a=S.incident,c=S.calibrated
+ return S.era==='now'&&S.coreFit&&a&&investigation(S)==='known'&&
+   (!a.wet||c.pump)&&(!a.hot||c.heat)&&(!a.late||c.signal)
+}
+function recoverClear(){
+ const last=S.records.at(-1)
+ if(S.era!=='now'||S.coreFit||S.fabricated||!last?.witnessed||last.outcome!=='saved'||
+    S.cycle!==last.cycle+1||!last.parts.every((v,i)=>v===currentBuild().parts[i]))return
+ Object.assign(S,{era:'home',cycle:last.cycle,incident:{...last},outcome:'saved',
+   witnessed:true,evidence:true,coreFit:true,fabricated:true,visor:0,pose:null})
+}
 window.recordEvidence=()=>{
  if(!window.salvaged()||S.evidence)return
+ archiveRecord(S.negative?.instrument||"survey")
+ save()
+}
+function archiveRecord(instrument){
  S.evidence=true
  const a=S.incident
  const cal=S.calibrated
  if(a.wet)cal.pump=true
  if(a.hot)cal.heat=true
  if(a.late)cal.signal=true
- S.records.push({...a,instrument:S.negative?.instrument||'survey',cycle:S.cycle,witnessed:false})
+ S.records.push({...a,instrument,cycle:S.cycle,witnessed:false})
  S.trace.push({kind:'archive',cycle:S.cycle})
- save()
 }
 window.observeNow=()=>{
  if(S.era!=='home'||S.witnessed||!S.evidence)return
@@ -1294,7 +1311,7 @@ window.observeNow=()=>{
  save()
 }
 window.rebuild=()=>{
- if(S.era!=='home'||!S.witnessed||jump)return
+ if(S.era!=='home'||!S.witnessed||S.outcome==='saved'||jump)return
  // Water forced through a burnt return manifold has nowhere to go in
  // 1890. Catch it at the original sluice before lifting the old engine.
  eraShift(S.incident.hot&&S.incident.wet&&!S.pastFixed?'past':'now')
@@ -7145,7 +7162,8 @@ let jump=null,previewing=false
 specs[4].views.push({name:'Second tide',at:[0,1.647,1.927],az:.153,el:.015,d:2.36,span:1.63,width:1.43,visible:()=>S.era==='home'})
 function eraShift(destination){
  if(jump)return
- jump={to:destination,t:0}
+ const direct=destination==='future'&&coveredPassage()
+ jump={to:direct?'home':destination,t:0,direct}
  sfx('heavy',4);sfx('chime',1)
 }
 function zone(){
@@ -7168,6 +7186,7 @@ function tickTime(dt){
  if(x>=.5&&!jump.switched){
  jump.switched=true
  let dest=jump.to
+ if(jump.direct&&!S.evidence)archiveRecord('known')
  S.trace.push({from:S.era,to:dest,cycle:S.cycle})
  S.era=dest;S.run=false;S.boarded=false;S.rpm=S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0;S.trim=-1
  S.visor=dest==='home'?0:1.72
@@ -9732,7 +9751,7 @@ function tickTime(dt){
    c.setTransform(n/1000,0,0,n*.634/.162/1000,0,0)
    c.fillStyle='#011722';c.fillRect(0,0,1000,257)
    const seconds=57+Math.floor(t)
-   type(c,'03'+(t%1<.71?':':' ')+(seconds<60?'16':'17')+':'+String(seconds%60).padStart(2,'0'),499,138,211,S.witnessed&&S.outcome==='saved'?'#6cecc5':'#ffca59',946,'center')
+   type(c,S.witnessed&&S.outcome==='saved'?'LINE CLEAR':'03'+(t%1<.71?':':' ')+(seconds<60?'16':'17')+':'+String(seconds%60).padStart(2,'0'),499,138,211,S.witnessed&&S.outcome==='saved'?'#6cecc5':'#ffca59',946,'center')
    clockFace.material.map.needsUpdate=true
  }
  const hatch=group(recorder,-.217,.967,.318)
@@ -9786,7 +9805,7 @@ function tickTime(dt){
    }
  })
  bind(strip,{id:'returnStrip',name:'Return record',station:id,kind:'pull',axis:[0,1,0],
-   enabled:()=>S.era==='home'&&S.witnessed&&printed>.79,
+   enabled:()=>S.era==='home'&&S.witnessed&&S.outcome!=='saved'&&printed>.79,
    get:()=>lift,set(v){lift=cl(v,0,.415)},
    end(){if(lift>.344){sfx('latch',4,.87);window.rebuild()}lift=0}
  })
@@ -9827,7 +9846,7 @@ function tickTime(dt){
      }
      window.crossingBeat=live?(t>=3?2:1):0
      handle.rotation.x=stroke/.51*2.89
-     hatch.visible=!!S.witnessed
+     hatch.visible=!!S.witnessed&&S.outcome!=='saved'
      printed=cl(printed+dt*(S.witnessed?2.73:-4),0,1)
      hatch.position.y=.659+.202*smooth(printed)+lift
      hatch.position.z=.323+.106*smooth(printed)+lift*.124
@@ -10040,7 +10059,7 @@ const partitions=[]
  window.returnIndex=gateId
  stations.push(returnGate);names.push('Return field');returnGate.userData.id=gateId
  station(gateId,{views:[],tick(){}})
- const volume=ball(memory,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,0,0,.56)
+ const volume=ball(memory,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,0,0,.78)
  bind(memory,{station:gateId,id:'returnOrb',kind:'tap',name:'Return field',
    enabled:()=>restored()&&memory.visible&&!jump,
    hit:()=>[0,memory.position.y,1],
@@ -11206,7 +11225,7 @@ function annotations(){
  function moment(){
    if(S.era==='home'){
      if(S.witnessed)return S.outcome==='saved'
-       ?say('safe','03:18  “Dad? We’re across. I’ve still got the boat.”')
+       ?say('safe','Chapter I complete  ·  03:18  “Dad? We’re across. I’ve still got the boat.”')
        :say('slip','The line went dead again. Something stirred inside the recorder.')
      if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
      if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
@@ -11253,7 +11272,7 @@ function annotations(){
  }
  const [key,line]=moment(),m=$('memory')
  if(key!==priorStory){
-   priorStory=key;storyUntil=clock+(key==='safe'?12:6.5)
+   priorStory=key;storyUntil=clock+(key==='safe'?Infinity:6.5)
    m.textContent=line||''
    m.style.opacity='0'
  }
@@ -11351,12 +11370,12 @@ function allowed(i){
  if(S.era==='now')return S.coreFit?i===4:[0,1,2,3,4,5,coreIndex,window.assemblyIndex].includes(i)
  if(S.era==='past')return i===window.tideIndex||i===4&&S.pastFixed
  if(S.era==='home')return i===window.presentIndex
- if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=2.55
+ if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=3.16
  if(restored())return false
  return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.id==='returnOrb'?3:c.id==='enter'?4.4:8.4
+const range=c=>c.id==='returnOrb'?3.5:c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -11547,6 +11566,7 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if((S.era==='home'||S.era==='future')&&!c)return
  if(i===window.returnIndex&&c?.id!=='returnOrb')return
  if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
  const field=inspectField(i,p,c)
@@ -11601,7 +11621,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(0,1.68,cam.aspect<.6?7.28:6.56);yaw=0;pitch=-.04}
+ if(assemblyOpen()){eye.set(0,1.68,7.29);yaw=0;pitch=-.065}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -11653,7 +11673,7 @@ function confirmReset(id,label,action){
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
 window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(lockedView())return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
-window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
+window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
 joystick.onpointerdown=e=>{if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
@@ -11664,8 +11684,18 @@ function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump||window.halted||S.premonition)return
+ // A second contact cancels selection and consumes the entire gesture.
+ // Never promote the remaining finger to a look, tap or mechanical stroke.
+ if(touches.size){
+   canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
+   pinch=true;clearTimeout(longTimer);peekName();floorTap=null
+   const interrupted=drag
+   drag=null
+   interrupted?.c?.end?.()
+   return
+ }
  if(inspection?.settle<.38)return
- if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
+ if(lockedView()&&sequence&&!transitPass.active)return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
  if(transitPass.active){
@@ -11679,7 +11709,6 @@ canvas.onpointerdown=e=>{
  dismissSight();walkTo=null;stopTransition()
 
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
- if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
  let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
  d.pointer=e.pointerId
@@ -11712,8 +11741,7 @@ canvas.onpointerdown=e=>{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY
- if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
- if(pinch&&touches.size>=2){let [a,b]=[...touches.values()];zoom=cl(pinch.zoom*a.distanceTo(b)/Math.max(1,pinch.l),Math.min(1,pinch.zoom),5);syncLens();return}
+ if(pinch)return
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
@@ -11799,7 +11827,8 @@ function release(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=release
-canvas.onwheel=e=>{if(lockedView())return;stopTransition();zoom=cl(zoom*Math.exp(-e.deltaY*.00165),Math.min(zoom,1),5);syncLens()}
+canvas.onwheel=e=>e.preventDefault()
+canvas.addEventListener?.('gesturestart',e=>e.preventDefault(),{passive:false})
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
  if(S.era==='home')return window.presentFloor(a,b)
@@ -11857,7 +11886,7 @@ function walk(dt){
  if(S.boarded&&eye.distanceTo(V(0,1.71,2.26))>4.3)back()
 
 }
-const basicFov=()=>Math.min(63,100/cam.aspect)
+const basicFov=()=>cl(100/cam.aspect,53,63)
 // Camera knots in Transit rack coordinates. The view grazes the right
 // shoe, banks inboard over the rail and waits below the armillary.
 const transitRail=[
@@ -12031,7 +12060,7 @@ function pressLens(dt){
  const y=head?1.14:1.6
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
- const span=Math.max(head?2.61:2.96,3.36/cam.aspect)
+ const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
  cam.position.lerp(V(0,q.height,6.96),align)
  cam.quaternion.slerp(new T.Quaternion(),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
@@ -12195,6 +12224,7 @@ window.onpagehide=()=>{if(!replacing)save()}
 S.boarded=false;S.run=false;S.throttle=S.beltL=S.beltR=S.glassDraw=S.rpm=S.dwell=0
 if(window.storyHost?.firstVision)S.premonition=true
 if(S.premonition)S.era='now'
+recoverClear()
 zone();arrive()
 if(window.storyHost){
  const host=window.storyHost
@@ -12204,7 +12234,7 @@ if(window.storyHost){
  $('pause').onclick=()=>host.pause()
  const q=S.pose
  if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
-  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=cl(q.zoom,wideLimit(),5);syncLens()
+  eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=1;syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()

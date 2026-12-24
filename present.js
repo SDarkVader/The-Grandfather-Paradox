@@ -359,7 +359,7 @@
    c.setTransform(n/1000,0,0,n*.634/.162/1000,0,0)
    c.fillStyle='#011722';c.fillRect(0,0,1000,257)
    const seconds=57+Math.floor(t)
-   type(c,'03'+(t%1<.71?':':' ')+(seconds<60?'16':'17')+':'+String(seconds%60).padStart(2,'0'),499,138,211,S.witnessed&&S.outcome==='saved'?'#6cecc5':'#ffca59',946,'center')
+   type(c,S.witnessed&&S.outcome==='saved'?'LINE CLEAR':'03'+(t%1<.71?':':' ')+(seconds<60?'16':'17')+':'+String(seconds%60).padStart(2,'0'),499,138,211,S.witnessed&&S.outcome==='saved'?'#6cecc5':'#ffca59',946,'center')
    clockFace.material.map.needsUpdate=true
  }
  const hatch=group(recorder,-.217,.967,.318)
@@ -413,7 +413,7 @@
    }
  })
  bind(strip,{id:'returnStrip',name:'Return record',station:id,kind:'pull',axis:[0,1,0],
-   enabled:()=>S.era==='home'&&S.witnessed&&printed>.79,
+   enabled:()=>S.era==='home'&&S.witnessed&&S.outcome!=='saved'&&printed>.79,
    get:()=>lift,set(v){lift=cl(v,0,.415)},
    end(){if(lift>.344){sfx('latch',4,.87);window.rebuild()}lift=0}
  })
@@ -454,7 +454,7 @@
      }
      window.crossingBeat=live?(t>=3?2:1):0
      handle.rotation.x=stroke/.51*2.89
-     hatch.visible=!!S.witnessed
+     hatch.visible=!!S.witnessed&&S.outcome!=='saved'
      printed=cl(printed+dt*(S.witnessed?2.73:-4),0,1)
      hatch.position.y=.659+.202*smooth(printed)+lift
      hatch.position.z=.323+.106*smooth(printed)+lift*.124

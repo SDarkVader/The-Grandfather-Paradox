@@ -5,7 +5,8 @@ let jump=null,previewing=false
 specs[4].views.push({name:'Second tide',at:[0,1.647,1.927],az:.153,el:.015,d:2.36,span:1.63,width:1.43,visible:()=>S.era==='home'})
 function eraShift(destination){
  if(jump)return
- jump={to:destination,t:0}
+ const direct=destination==='future'&&coveredPassage()
+ jump={to:direct?'home':destination,t:0,direct}
  sfx('heavy',4);sfx('chime',1)
 }
 function zone(){
@@ -28,6 +29,7 @@ function tickTime(dt){
  if(x>=.5&&!jump.switched){
  jump.switched=true
  let dest=jump.to
+ if(jump.direct&&!S.evidence)archiveRecord('known')
  S.trace.push({from:S.era,to:dest,cycle:S.cycle})
  S.era=dest;S.run=false;S.boarded=false;S.rpm=S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0;S.trim=-1
  S.visor=dest==='home'?0:1.72

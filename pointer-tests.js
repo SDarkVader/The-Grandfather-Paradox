@@ -328,7 +328,7 @@ m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
  }
  verify(S.coreFit,'Core fit')
  if(!S.cycle)pilot()
- verify(S.era==='future','2140')
+ verify(S.era==='future'||S.era==='home'&&S.evidence&&!S.witnessed&&S.records.at(-1).instrument==='known','Arrival')
  verify(S.incident.parts.join('')===code,'Wrong parts')
  verify(S.incident.outcome===predictBuild(r,s,h).outcome,'Build changed at departure')
  snap('site')
@@ -359,6 +359,13 @@ function useReturnOrb(){
  advance(2.33)
 }
 function investigate(){
+ if(S.era==='home'){
+   const history=S.records.slice(0,-1)
+   verify(history.length===S.cycle&&investigation({records:history,incident:S.incident})==='known','Skipped fresh investigation')
+   for(const [fault,tool] of [['wet','pump'],['late','signal'],['hot','heat']])
+     verify(!S.incident[fault]||history.some(a=>a[fault]),'Skipped repair '+tool)
+   console.log('DIRECT',S.cycle)
+ }else{
  if(!S.beamPower){
  m('splitter',pi/4);m('opticA',pi/4);m('opticB',pi/4);advance(.6);verify(!S.beamPower,'Missed receiver')
 m('lift1',[1.245,0,0]);m('lift2',[1.695,0,0]);advance(.67);verify(!S.beamPower,'Stop block')
@@ -392,6 +399,7 @@ m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
  verify(restored(),'Record missing')
  snap('record')
  useReturnOrb()
+ }
  verify(S.era==='home','Now')
  snap('now')
  testPresent()
@@ -420,6 +428,10 @@ const trips=cases.length?cases:['111','120','021']
 for(const code of trips){
  build(code);investigate()
  console.log('PASS',innerWidth,innerHeight,code,S.outcome,JSON.stringify(S.calibrated))
- returnBed()
+ if(S.outcome==='saved'){
+   advance(.9);window.rebuild();advance(2)
+   verify(S.era==='home'&&S.witnessed&&!jump&&!controls.some(validControl),'Successful crossing reopened')
+   console.log('CLEARED',S.records.length)
+ }else returnBed()
 }
-console.log('RETURNED',S.records.length,innerWidth,innerHeight,alt)
+console.log('PROCESSED',S.records.length,innerWidth,innerHeight,alt)

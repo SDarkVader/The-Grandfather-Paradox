@@ -1,8 +1,14 @@
-# Meridian Works · 0.9.10
+# Meridian Works · 0.9.11
 
 ## Release boundary
 
 This is the installed, landscape mobile game through Chapter I. The chapter expansion is still a proposal. Keep the current save library and its separate timelines intact. To play, launch Meridian from the device home screen and take the update at the title. No manual export or APK is needed.
+
+## Focus and chapter completion
+
+A two-finger gesture on the canvas cancels selection until every finger is up. Pinching and scrolling cannot change the lens. Ignore saved magnification when resuming. Check the outer frame against the visual viewport when Android changes its system bars. In focus, Back replaces Walk. The spring bed and engine head must fit throughout their strokes.
+
+A witnessed safe crossing ends Chapter I in Now. There is no return slip. An old save one cycle past a witnessed success with the original settings still on the open bed recovers that ending on load. Preserve changed refits and independent branches. Use a checkpoint to experiment after completion.
 
 ## Playing this build
 
@@ -14,13 +20,13 @@ The spring bed and engine head share a front inspection view. Only exposed, mova
 
 A new story begins with the premonition, empty crossing history and no inherited repairs. The first survey establishes a baseline. On later passages the archive compares the latest engine with the last recorded crossing. Changes that move a response across its failure threshold have priority. The magnitude of the change breaks ties. A combination of changes can bring up Double Exposure. Structural Memory, Causal Interference and Temporal Fracture can appear in different orders or never appear at all.
 
-Each timeline remembers its own completed instruments. An exact match to a witnessed failed engine returns to the editable spring bed before travel. An altered engine with no new relevant investigation receives a static archive record when station repairs are complete. No impact replay runs in the archive on that path. The crossing still plays out. The player can change the build again. Do not add busywork to fill this gap. The two taps on the orb remain a travel decision.
+Each timeline remembers its own completed instruments. An exact match to a witnessed failed engine returns to the editable spring bed before travel. When all relevant repairs and investigations are already recorded, the engine travels straight to Now. Archive the build once during transfer and leave the crossing unwitnessed until the player acts. If work remains in 2140, approach the return field after recovery. One tap focuses the orb and a second enters it.
 
 The archive stores the selected instrument and its movable parts in the save. Older untagged records count as the initial survey followed by plate investigations. Preserve an unfinished first set of plates and any captured sample. A rewind to an earlier checkpoint restores the history at that point. A new story has independent progress.
 
 ## Regression checks
 
-Check the actual motion and framing before changing expected results. Run node return-touch.cjs and repeat with SKIP_CHASE=1 to check touch input, a missed grip, the return approach and the pier. Run node routing-test.cjs for all 729 ordered build pairs. Run npm test for pointer-driven crossings and restored snapshots. Run node e2e.cjs for the title, story opening, separate profiles, update and offline paths. Include a physical phone and tablet pass before judging touch comfort or frame pacing.
+Check the actual motion and framing before changing expected results. Run node installed-test.cjs for page scale, finger gestures, four landscape sizes and focus lock. Run node return-touch.cjs and repeat with SKIP_CHASE=1 to check touch input, a missed grip, the return approach and the pier. Run node routing-test.cjs for all 729 ordered build pairs. Run npm test for pointer-driven crossings and restored snapshots. Run node e2e.cjs for the title, story opening, separate profiles, update and offline paths. Include a physical phone and tablet pass before judging touch comfort or frame pacing.
 
 ## Next design review
 

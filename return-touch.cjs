@@ -69,5 +69,21 @@ try{
  await slide(rx,ry,rx,ry-75)
  await run('step(126)')
  assert(await run("S.era==='now'&&assemblyOpen()&&S.cycle===5"))
+ // Reuse the same pier with a passing incident. A stale return event
+ // and an unmodified 0.9.10 return save must both preserve the ending.
+ await run(`const clearBuild=predictBuild(0,2,1)
+ Object.assign(S,{era:'home',incident:clearBuild,outcome:clearBuild.outcome,coreFit:true,fabricated:true,
+   massRadius:0,springSeat:2,coolingPath:1,slugL:0,slugR:0,evidence:true,witnessed:false})
+ S.records.push({...clearBuild,cycle:S.cycle,witnessed:false})
+ zone();arrive();step(45)`)
+ await touch('timeBrake');await run('step(45)')
+ assert(await run('!S.witnessed&&!window.crossingBeat'))
+ const [cx,cy]=await pos('timeBrake')
+ await slide(cx,cy,cx,cy+72)
+ await run('step(615);window.rebuild();step(150);annotations()')
+ assert(await run("S.era==='home'&&S.witnessed&&!controls.some(validControl)&&!$('memory').hidden"))
+ await run("S.era='now';backToWorks();recoverClear()")
+ assert(await run("S.era==='home'&&S.witnessed&&S.cycle===5&&S.records.length===6"))
+ console.log('Chapter ending, stale return and old clear recovery passed')
  console.log('Touch approach, focus, manual crossing and pier controls passed')
 }finally{await b.close()}})()

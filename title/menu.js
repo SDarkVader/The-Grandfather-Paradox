@@ -247,6 +247,20 @@ function leave(){
  old.remove();panel.close();el('loading').hidden=true
  el('landing').hidden=false;render();lights(true)
 }
+// Fit the actual visible surface as system bars and fullscreen change.
+// The portrait fallback rotates the entire parent, including this frame.
+function fitGame(){
+ if(!frame)return
+ const v=window.visualViewport,portrait=matchMedia('(orientation:portrait)').matches
+ const w=Math.min(innerWidth,v?.width||innerWidth),h=Math.min(innerHeight,v?.height||innerHeight)
+ frame.style.width=Math.floor(portrait?h:w)+'px'
+ frame.style.height=Math.floor(portrait?w:h)+'px'
+ frame.style.left=(portrait?v?.offsetTop||0:v?.offsetLeft||0)+'px'
+ frame.style.top=(portrait?innerWidth-w-(v?.offsetLeft||0):v?.offsetTop||0)+'px'
+}
+window.visualViewport?.addEventListener('resize',fitGame)
+window.visualViewport?.addEventListener('scroll',fitGame)
+window.addEventListener('resize',fitGame)
 function launch(){
  if(frame)return
  panel.close()
@@ -277,6 +291,7 @@ function launch(){
   }}
  window.Meridian=session
  frame.srcdoc=GAME
+ fitGame()
  document.body.append(frame)
 }
 panel.addEventListener('close',()=>{
