@@ -8,6 +8,9 @@ const denseDisplay=devicePixelRatio>=2&&renderer.capabilities?.isWebGL2
 const renderLevels=[[1.2,1080000],[1.65,1680000],[2,2350000],[2.55,3100000],[3.5,4350000]]
 // Large touch surfaces can quadruple fill cost at native density.
 const tabletSurface=window.navigator?.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)>=600
+// Tablet fill and shadow budgets already favor responsive rendering. Keep
+// shared primitive tessellation on the same budget without changing dimensions.
+const denseGeometry=denseDisplay&&!tabletSurface
 const topLevel=tabletSurface?2:denseDisplay?4:2
 let renderLevel=topLevel
 function renderScale(){
@@ -44,11 +47,11 @@ function masonry(deck){
 }
 const brick=masonry(false),floor=masonry(true),mat=(color,shininess=45)=>new T.MeshPhongMaterial({color,shininess,specular:0x665849}),flat=color=>new T.MeshBasicMaterial({color}),iron=mat(0x233538),steel=mat(0x526466),black=mat(0x111819),brass=mat(0xc08742,70),gold=mat(0xf1bc65,82),red=mat(0xb33b1b),oak=mat(0x603b28),green=mat(0x124944),cream=mat(0xded1ae),lit=flat(0xffe2a1),ice=flat(0xbadadd),fire=flat(0xff9428),blue=mat(0x21818b),glass=new T.MeshPhongMaterial({color:0x89ccd5,transparent:true,opacity:.31,side:T.DoubleSide})
 function add(p,o,x=0,y=0,z=0){p.add(o);o.position.set(x,y,z);return o}
-const group=(p,...a)=>add(p,new T.Group,...a),cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,denseDisplay?48:32),sphere=new T.SphereGeometry(1,24,16)
+const group=(p,...a)=>add(p,new T.Group,...a),cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,denseGeometry?48:32),sphere=new T.SphereGeometry(1,24,16)
 function mesh(p,g,m,x,y,z,a=1,b=1,c=1){let o=add(p,new T.Mesh(g,m),x,y,z);o.scale.set(a,b,c);return o}
 const box=(p,m,x,y,z,a,b,c)=>mesh(p,cube,m,x,y,z,a,b,c),ball=(p,m,x,y,z,r)=>mesh(p,sphere,m,x,y,z,r,r,r)
 function cyl(p,m,x,y,z,r,h,axis='y'){let o=mesh(p,cylinder,m,x,y,z,r,h,r);if(axis=='z')o.rotation.x=pi/2;if(axis=='x')o.rotation.z=pi/2;return o}
-function ring(p,m,x,y,z,r,t,axis='z',len=tau){let o=mesh(p,new T.TorusGeometry(r,t,8,denseDisplay&&r>.17?112:64,len),m,x,y,z);if(axis=='y')o.rotation.x=pi/2;if(axis=='x')o.rotation.y=pi/2;return o}
+function ring(p,m,x,y,z,r,t,axis='z',len=tau){let o=mesh(p,new T.TorusGeometry(r,t,8,denseGeometry&&r>.17?112:64,len),m,x,y,z);if(axis=='y')o.rotation.x=pi/2;if(axis=='x')o.rotation.y=pi/2;return o}
 function rod(p,m,a,b,r){let v=V(...b).sub(V(...a)),q=V(...a).addScaledVector(v,.5),o=cyl(p,m,q.x,q.y,q.z,r,v.length());o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());return o}
 function line(p,m,a,r){for(let i=1;i<a.length;i++){rod(p,m,a[i-1],a[i],r);ball(p,m,...a[i],r*1.13)}}
 const soft=tex((c,n)=>{let g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'white');g.addColorStop(.24,'#ffffff80');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,n,n)},256)
