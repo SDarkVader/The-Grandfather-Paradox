@@ -21,6 +21,8 @@ const http=require('node:http'),fs=require('node:fs'),assert=require('node:asser
   await p.getByText('Start at the workbench',{exact:true}).tap()
   await p.locator('#loading').waitFor({state:'hidden'})
   const frame=p.frames()[1]
+  const primitiveDetail=`(()=>{const testRoot=new T.Group(),testRing=ring(testRoot,steel,0,0,0,.4,.02),segments=[cylinder.parameters.radialSegments,testRing.geometry.parameters.tubularSegments];testRing.geometry.dispose();return segments})()`
+  assert.deepEqual(await frame.evaluate(primitiveDetail),[48,112])
   assert.deepEqual(await frame.evaluate('[canvas.width,canvas.height,sun.shadow.mapSize.x]'),[2796,1290,2048])
   assert.equal(await p.locator('#warning').isVisible(),false)
   if(process.env.MERIDIAN_SHOTS)await p.screenshot({path:process.env.MERIDIAN_SHOTS+'/dense-core.jpg',quality:96})
@@ -34,6 +36,7 @@ const http=require('node:http'),fs=require('node:fs'),assert=require('node:asser
   await p.locator('#play').tap()
   await p.locator('#loading').waitFor({state:'hidden'})
   const slate=p.frames()[1]
+  assert.deepEqual(await slate.evaluate(primitiveDetail),[32,64])
   assert.deepEqual(await slate.evaluate('[tabletSurface,canvas.width*canvas.height<=1770000,sun.shadow.mapSize.x,renderer.shadowMap.autoUpdate]'),[true,true,1024,false])
   assert.deepEqual(await slate.evaluate('for(let i=0;i<60;i++)adapt(.05);[renderLevel,canvas.width*canvas.height<=760000]'),[0,true])
   assert.equal(await slate.evaluate('for(let i=0;i<1500;i++)adapt(1/60);renderLevel'),2)
