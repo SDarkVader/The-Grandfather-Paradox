@@ -300,7 +300,7 @@ let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
  {name:'Governor',at:world(1.971,2.115,1.62),az:0,el:.09,d:3.55,span:4.52,width:3.46}],
-note:'The gauges share one circuit. The rack climbs while both needles ride the coloured arcs. The cap reseats under low pressure.',
+note:'Father recorded two readings for every stroke of the waterworks. Both gauges carry the same inspection stamp.',
 status:()=>S.trip?'The relief cap is steaming.':driven()?S.cast?'The belt carries the new load.':'The pressure rack has lifted the keel free.':pumpReady()?'The accumulator is filling.':pressureOK()&&speedOK()?'The fork has room to swing.':'The gauges follow the loads on the pans.',
 tick(dt){
  const inlet=supported(1),returning=supported(2)

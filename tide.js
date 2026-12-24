@@ -810,7 +810,7 @@
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
     rewind(){clearFlow();purge=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
-    status:()=>'',note:'A pinch isolates a column of water. Half a tank will prime the siphon and free the receiver. Water always seeks the lowest open vessel. In the old well a white line marks the lamp sill. An open sluice cannot support a crossing. The overflow drains back to the well.',
+    status:()=>'',note:'The old foundation well and the survey station appear at the same point on two maps, centuries apart.',
     tick(dt){
       const glimpse=previewing&&inFlood()
       p.visible=tomorrow()||yesterday()||glimpse;sea.visible=future.visible=tomorrow()||glimpse;past.visible=yesterday()

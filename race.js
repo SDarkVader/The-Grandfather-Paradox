@@ -172,7 +172,7 @@
  batch(g,true)
  station(5,{views:[{name:'Balance beams',at:[-6.73,2.05,2.07],az:0,el:.045,d:4.89,span:5.99,width:5.96},
  {name:'Transfer',at:[-6.73,2.47,2.09],az:0,el:.095,d:4.63,span:3.84,width:5.64}],
- note:'The upper two beams share a bridle underneath. Raise one end and look down at the third beam. There is a sprung catch on the return run.',
+ note:'I can hear the bearings moving under the race even when the upper beams are still.',
  status:()=>S.weight?'The loaded cup has released the counterweight.':S.stage===6?'The spring compresses beneath the flyweight.':S.stage===5?'The return lift holds the rejected ball.':S.stage===4?'The ball rolls into the return channel.':S.stage===1?'The spring stop checks the ball.':'Shared bridle. The shutters share a linkage.',
  tick(dt){
  slopes().forEach((v,i)=>{pivot[i].rotation.z=v

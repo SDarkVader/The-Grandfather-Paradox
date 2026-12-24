@@ -78,84 +78,41 @@ function pick(x,y,hits){
 }
 function peekName(name){$('hover').textContent=name||'';$('hover').hidden=!name}
 function announce(s){peekName(s);clearTimeout(showTimer);showTimer=setTimeout(()=>peekName(),3400)}
-// The eye gives one short sightline on request. Choose from things the
-// current load can move, independently of which parts were tried before.
+// A bearing belongs to a station. It never tracks a grip or a solution.
 function sightline(){
- const active=controls.filter(validControl)
- const at=(...ids)=>ids.map(id=>active.find(c=>c.id===id)).find(Boolean)
- const station=i=>active.find(c=>c.station===i)
- const cue=c=>c&&grip(c)
- if(S.boarded)return cue(at(S.burst?'reseat':S.beltL<.17?'beltL':S.beltR<.17?'beltR':S.glassDraw<.33?'draw':'clutch'))
- if(S.era==='home')return cue(at('returnStrip','timeBrake'))
- if(S.era==='past')return cue(at('enter','hammer','sluice','lampRaft'))
+ const bay=(i,label=names[i],at=specs[i]?.views?.[0]?.at)=>({label,spot:vec(at),i})
+ if(S.boarded)return bay(cabinIndex,'Helm')
+ if(S.era==='home')return bay(window.presentIndex,'Service pier',[0,1.55,2.74])
+ if(S.era==='past')return S.pastFixed?bay(4):bay(window.tideIndex,'Foundation well')
  if(S.era==='future'){
-   if(S.evidence)return V(0,1.6,1)
-   if(!S.beamPower)return cue(station(window.opticsIndex))
-   if(inFlood()&&!S.futureDry)return cue(at(S.primed?'receiver':'throat','fieldL','fieldR'))
-   if(inSolar()&&!S.shadeFit)return cue(station(window.shadeIndex))
-   if(inSolar()&&!S.cellFit)return cue(at('magnet'))
-   return cue(station(window.archiveIndex))
+   const [label,x,z]=destination()
+   return {label,spot:V(x,1.8,z)}
  }
- if(S.coreFit)return cue(at('enter'))
- if(assemblyOpen()){
-   const id=S.slugL<0?'slugL':S.slugR<0?'slugR':S.springSeat<0?'springPin':S.coolingPath<0?'jacketHose':S.slugL!==S.slugR?'slugL':'bedPress'
-   return cue(at(id)||station(window.assemblyIndex))
- }
- if(S.fabricated&&driven()){
-   if(S.hubTravel>=.957&&S.coreSpin<tau)return null
-   const id=S.cheekL<1||S.cheekR<1?Math.abs(sin(S.spindle))>.125?'spindle':S.cheekL<1?'cheekL':'cheekR':
-     S.sealA<1&&S.sealB>.81?'sealB':S.sealA<1?'sealA':S.sealB<1?'sealB':Math.abs(S.collar)>.11?'sleeve':
-     S.hubTravel<.957?'governor':'ram'
-   return cue(at(id)||station(coreIndex))
- }
+ if(S.coreFit)return bay(4)
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[0,1.45,3.23])
+ if(S.fabricated&&driven())return bay(coreIndex)
+ const active=new Set(controls.filter(validControl).map(c=>c.station))
+ if(S.dock&&!S.shellFit&&active.has(3))active.add(4) // Hull sections ride the gantry into the cradle.
+ const cradle=S.keelEarned&&!S.keelFit||S.cast&&!S.ringTrue||S.weight&&!S.weightHung||S.seatEarned&&!S.seatFit||S.dock&&(!S.canopyFit||!S.shellFit||S.visor>.04)
+ const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),cradle,!S.weight]
  const work=[]
- const offer=(c,spot)=>{if(c)work.push({c,spot:spot||grip(c)})}
- if(!driven()){
-   if(S.trip&&head()<=2)offer(at('reset'))
-   else if(!S.trip&&pressureOK()&&speedOK()){
-     if(!S.feed)offer(at('feed'))
-   }else offer(at('weight1'),V(-4.29,1.56,-3.4))
- }
- if(!S.seatEarned)offer(S.locked?at('seatGrip','fan','lens'):at('bob','fork'))
- if(!S.weight){
-   if(S.stage===5)offer(at('cage'))
-   else if(S.stage<3)offer(at(S.stage===1&&S.bx<-.28&&S.brake<.24?'catch':S.stage===1?'rail1':'rail0'))
- }
- if(!S.cast){
-   const opened=S.dieRear>=1.05&&S.dieFront<=-1.05
-   if(S.cured>=1&&opened)offer(at('casting'))
-   else if(S.bronze===0||S.cured>=1){
-    if(S.dieSlide>.012||S.cured>=1)offer(at(opened?'dieSlide':S.dieFront> -1.05?'dieFront':'dieRear'))
-    else if(S.dieRear>.11||S.dieFront<-.11)offer(at(S.dieRear>.11?'dieRear':'dieFront'))
-    else if(hot())offer(at('ladle'))
-   }else if(hot())offer(at('ladle'))
- }
- offer(at('counter'));offer(at('keel'))
- if(!S.dock&&(S.keelFit||S.weightHung)){
-    const x=S.travel/2
-    offer(at(x<=.055?(S.cable>.032?'brakeLine':'clevis'):x>3.74&&S.cable<1.99?'hoistLine':x>1.38&&x<3.74&&S.cable>.75?'brakeLine':'traverse'))
- }
- if(S.dock&&!S.shellFit){
-    const side=S.boundShoe||(!S.stuck[1]&&(S.stuck[2]||S.height[1]/1.344<=S.height[2]/.792)?1:2)
-    offer(at(!S.stuck[0]?'fin1':S.stuck[1]&&S.stuck[2]?'fin4':'fin'+(side+1)))
- }
- if(S.shellFit&&S.weightHung)offer(at('canopy'))
- if(S.seatEarned&&!S.seatFit)offer(at(S.canopyFit&&S.visor<1.33?'hatch':S.cs<1.25?'couch':'seatback'))
- if(S.seatFit&&S.canopyFit&&S.visor>.04)offer(at('hatch'))
- if(S.cast&&!S.ringTrue)offer(at(!S.ringFit?'ringRail':Math.abs(S.padL-.22)>.025?'padL':Math.abs(S.padR-.31)>.025?'padR':'spin'))
- const score=({c,spot})=>spot.distanceTo(eye)-(focus===c.station?5:0)-2*cam.getWorldDirection(V()).dot(spot.clone().sub(eye).normalize())
- return work.sort((a,b)=>score(a)-score(b))[0]?.spot
+ pending.forEach((needed,i)=>{if(needed&&active.has(i))work.push(bay(i))})
+ const forward=cam.getWorldDirection(V())
+ const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
+ return work.sort((a,b)=>score(a)-score(b))[0]
 }
+const bearingName=document.createElement('span')
+bearingName.hidden=true;$('dots').append(bearingName)
 const cueMark=document.createElement('i')
 cueMark.hidden=true;$('dots').append(cueMark)
 let sight=null,until=0
 function dismissSight(){
- sight=null;cueMark.hidden=true;$('marks').classList.remove('on')
+ sight=null;bearingName.hidden=cueMark.hidden=true;$('marks').classList.remove('on')
 }
 function markerUpdate(){
  if(!sight)return
  if(drag||jump||clock>until||!$('info').hidden){dismissSight();return}
- const v=cam.worldToLocal(sight.clone()),q=sight.clone().project(cam)
+ const v=cam.worldToLocal(sight.spot.clone()),q=sight.spot.clone().project(cam)
  const inside=v.z<0&&Math.abs(q.x)<.86&&Math.abs(q.y)<.69
  const w=innerWidth,h=innerHeight
  let x=q.x*w*.5,y=-q.y*h*.5,a=0
@@ -168,7 +125,10 @@ function markerUpdate(){
  cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
  cueMark.style.opacity=cl((until-clock)*2,0,1)
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
- cueMark.hidden=false
+ cueMark.hidden=inside
+ bearingName.textContent=sight.label
+ bearingName.style.opacity=cueMark.style.opacity
+ bearingName.hidden=false
 }
 // A tap frames the swept volume, including the ends of the stroke. The
 // projection is recomputed from the player's eye. No dolly or floor warp.
@@ -344,7 +304,7 @@ $('marks').onclick=()=>{
  if(sight){$('marks').classList.add('on');markerUpdate()}
 }
 $('notes').onclick=showNotebook
-$('close').onclick=()=>$('info').hidden=true
+$('close').onclick=closeBook
 let replacing=false
 function confirmReset(id,label,action){
  let key=$(id),sure=false
@@ -352,7 +312,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -789,7 +749,7 @@ function passengerView(dt){
  c.globalAlpha=1
 }
 function frame(now){
- if(window.halted){last=now;requestAnimationFrame(frame);return}
+ if(window.halted||!$('info').hidden){last=now;requestAnimationFrame(frame);return}
  if(S.premonition){passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt

@@ -11,7 +11,7 @@ The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140
 
 ### Play on your phone
 
-**Landscape only.** Turn your phone sideways and open the game in Safari or Chrome. The browser and installed game share the same landscape layout. The title scene follows the active timeline. The two trains crossing the title tell you whether the time loop still holds.
+**Landscape only.** Launch from your home screen. Meridian requests landscape automatically and keeps the controls in landscape when the system declines the lock. The title scene follows the active timeline. The two trains crossing the title tell you whether the time loop still holds.
 
 Choose **New game**. Each start gets its own timeline.
 
@@ -25,7 +25,7 @@ After sampling the archive in 2140, follow the returning light to the centre. At
 
 Back in the workshop, change the weights on both arms. To change the leaf span, lift the saddle pin before sliding it. If you have already pressed the bed, pull the governor past the left stop or use **Pause → Reopen spring bed** before the ram seats the drive. Once committed, use the story map to branch from the press or finish that crossing.
 
-Tap a machine to inspect it. A missed drag stays in that view. Use the back arrow or walk away to look around.
+The eye gives a station bearing. The field journal pauses the scene on its own full screen. Tap a machine to inspect it. A missed drag stays in that view. Use the back arrow or walk away to look around.
 
 ### Saves and updates
 

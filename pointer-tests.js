@@ -192,9 +192,9 @@ if(!quick){
 verify(cueMark.hidden&&!sight,'No unsolicited cues')
 let camState=[...eye.toArray(),yaw,pitch,zoom]
 $('marks').onclick();advance(.08)
-verify(sight&& !cueMark.hidden,'One requested cue')
+verify(sight&&sight.label&&!bearingName.hidden&&sight.spot.isVector3,'One requested cue')
 advance(2.7)
-verify(!sight&&cueMark.hidden,'Cue expired')
+verify(!sight&&bearingName.hidden&&cueMark.hidden,'Cue expired')
 for(const xy of [[innerWidth*.5,innerHeight*.5],[innerWidth*.372,innerHeight*.85]]){
  const e={clientX:xy[0],clientY:xy[1],pointerId:72,button:0}
  canvas.onpointerdown(e);canvas.onpointerup(e);advance(.55)

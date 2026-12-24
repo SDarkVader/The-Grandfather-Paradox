@@ -247,7 +247,7 @@
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
  rewind(){start=lastPoint=null;blink=tension=0;caught=false;check();rebuild()},
- note:'Creases pull on adjacent triangles. Hot copper shows a fold under strain. The amber shuttle carries enough filament to reach the next slot. Pulling a sewn fold opens the seam again.',
+ note:'Sunlight leaks through the old shield. The seams are scorched.',
  tick(dt){
    p.visible=inSolar()
    const old=tension

@@ -173,7 +173,7 @@
  }
  station(id,{views:[{name:'Photonics',at:[X,Y,Z],el:.022,az:0,d:5.1,span:4.95,width:6.02}],
  rewind(){hold=prior=closure=0;for(const c of combs)c.angle=0},
- note:'Two receivers powered the bridge signal. Both timestamps need light. The white carriers lift off their diamond mounts. Amber tips swivel the glass. A blue plate passes half the light straight through. The black heat sinks swallow light.',
+ note:'Two signal records survived on the relay glass. They carry the same time.',
  tick(dt){
    cable.visible=p.visible=inSignal()
    glimmer.intensity=p.visible?11:0

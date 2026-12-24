@@ -49,10 +49,23 @@ def blob(path):
 parent = '<script>window.storyHost=parent.Meridian;window.workbench=window.storyHost.state</script>'
 game = page.replace('<body>', '<body>'+parent, 1)
 version = json.loads((root / 'package.json').read_text())['version']
+def landscape_css():
+    # Rotate the launcher and its game frame together. Top-layer dialogs
+    # have their own viewport, independent of body transforms.
+    css = read('menu.css')
+    rotated = re.sub(r'(?<=\d)(d?v)([wh])', lambda m: m[1]+('w' if m[2]=='h' else 'h'), css)
+    rotated = re.sub(r'((?:max|min)-)(width|height):', lambda m:m[1]+('height' if m[2]=='width' else 'width')+':',rotated)
+    rotated = rotated.replace('orientation:landscape','orientation:portrait').replace('min-aspect-ratio:21/10','max-aspect-ratio:10/21').replace('max-aspect-ratio:5/4','min-aspect-ratio:4/5')
+    return '@media(orientation:landscape){'+css+'} @media(orientation:portrait){'+rotated+"""
+    html{overflow:hidden;background:#040d12}
+    body{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);width:100dvh;height:100dvw;overflow:hidden}
+    dialog{rotate:90deg;inset:-100vmax;max-width:96dvh;max-height:94dvw}
+    }"""
+
 parts = {
     'ICON': blob('touch.png'), 'PAINT': json.dumps({k:'data:image/webp;base64,' + blob(k+'.webp') for k in ['pod','glass','well','works','crossing']}), 'FONT': blob('space-grotesk.woff2'), 'UIFONT': blob('dm-sans.woff2'), 'PLATE': plate(), 'DESK':desk(), 'KEY':key(), 'START':key(True),
     'BENCH': state, 'GAME': json.dumps(game,ensure_ascii=False).replace('<',r'\u003c'),
-    'CSS': read('menu.css'), 'VERSION':version, 'LICENSE':(read('OFL.txt')+read('DM-OFL.txt')).replace('--','- -'),
+    'CSS': landscape_css(), 'VERSION':version, 'LICENSE':(read('OFL.txt')+read('DM-OFL.txt')).replace('--','- -'),
     'CODE':(root/'landscape.js').read_text(encoding='utf-8')+'\n'+'\n'.join(read(s+'.js') for s in ['ledger','light','drawing','menu','offline'])
 }
 doc = read('menu.html')

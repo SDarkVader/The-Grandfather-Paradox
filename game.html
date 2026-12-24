@@ -28,7 +28,6 @@ button:hover,button.on{background:#d6fff1;color:#0d3437}
 #dots i.offscreen:after{left:22px}
 
 #hover{position:fixed;top:12%;left:50%;transform:translateX(-50%);font:15px Georgia;padding:9px 15px;background:#082531e6;border-radius:24px;pointer-events:none}
-aside{position:fixed;top:6vh;bottom:6vh;right:3vw;width:min(470px,94vw);background-color:#ebead8;color:#193b41;border-radius:3px;box-shadow:0 20px 100px #06171fad;padding:24px 27px;overflow:auto;background-image:linear-gradient(#226a7512 1px,transparent 1px),linear-gradient(90deg,#226a7512 1px, transparent 1px);background-size:20px 20px}
 aside,aside *{touch-action:pan-y}
 aside button{font:14px Georgia,serif;background:transparent;border:none;box-shadow:none;color:#193b41}
 #imprint{display:block;float:left;margin:-3px 14px 8px 0;width:75px;height:75px;stroke-width:1.6;color:#17494c;transform:rotate(-7deg)}
@@ -72,6 +71,18 @@ header button:active{transform:translateY(2px)}
 #nub:after{content:"";width:43%;height:43%;border-radius:50%;box-shadow:0 0 5px #7bd9e655,inset 0 0 5px #7bd9e655;border:1px solid #8cdadf}
 #hover{border-radius:0;border:0;background:linear-gradient(90deg,transparent,#05171fce 22%,#05171fce 78%,transparent);padding-inline:32px}
 #memory{background:radial-gradient(ellipse,#04141cea 12%,#04141cb5 56%,transparent 75%);text-shadow:0 1px 4px #000,0 1px 6px #000}
+#dots span{position:absolute;top:12%;left:50%;transform:translateX(-50%);font:600 clamp(12px,1.6vw,19px) monospace;text-transform:uppercase;letter-spacing:.15em;text-shadow:0 1px 4px #000,0 0 10px #001a1f;color:#defff9;white-space:nowrap}
+#info{position:fixed;inset:0;z-index:20;padding:0;display:grid;grid-template-columns:34% 1fr;background:#eae7d6;color:#183c41}
+#leaves{padding:8vh 2vw 4vh max(4vw,env(safe-area-inset-left));background:linear-gradient(90deg,#0003,transparent 7%,transparent 92%,#001a1eb0),repeating-linear-gradient(45deg,#ffffff04 0 1px,transparent 1px 4px),#103238;color:#e7e5d4;overflow:auto;border-right:double 5px #ad9671}
+#leaves h1{font:italic clamp(23px,4vw,54px) Georgia;margin:0 0 6vh}
+#leaves button{border-radius:0;width:100%;height:clamp(42px,12vh,72px);display:block;text-align:left;color:#adc4bf;font:clamp(14px,2.1vw,24px) Georgia;backdrop-filter:none}
+#leaves [aria-pressed=true]{color:#fff8e1;font-style:italic}
+#leaves [aria-pressed=true]:after{content:" ◇";color:#70e6d7}
+#paper{min-width:0;padding:6vh max(5vw,env(safe-area-inset-right)) 8vh 5vw;overflow:auto;background:linear-gradient(90deg,#49352044,transparent 5%),repeating-linear-gradient(0deg,#3569650b 0 1px,transparent 1px 24px)}
+#paper h2{font:italic clamp(22px,3.3vw,45px) Georgia;margin:5px 0 25px}
+#paper p{font-size:clamp(16px,2vw,23px);max-width:60ch}
+#close{position:sticky;top:0;background:#eae7d6;z-index:1}
+#edition{letter-spacing:.1em}
 </style>
 <body>
 <div id=glass></div><div id=dots></div><div id=pins></div>
@@ -79,15 +90,15 @@ header button:active{transform:translateY(2px)}
 <header><button id=back aria-label="Release lens"></button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
 <div id=pad aria-label="Walk"><div id=nub></div></div>
 <div id=hover hidden></div>
-<aside id=info hidden><button id=close aria-label="Close"></button><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
+<aside id=info hidden aria-label="Field journal"><nav id=leaves><h1>Field journal</h1><button data-leaf="entry">I　Dispatch</button><button data-leaf="entries">II　Machinery</button><button data-leaf="reports">III　Crossings</button><button id=reset>Restart chapter</button></nav><div id=paper><button id=close aria-label="Return to game"></button><section id=entry><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
 <circle r="46"/><circle r="43" stroke-width="0.7"/><path d="M-37 -6A37 37 0 0 1 37 -6" stroke-dasharray="1 4" stroke-width="5"/>
 <path d="M-13 -17L0 -20L15 -18M0 -20L-3 -34" stroke-width="3"/><circle cy="-20" r="2"/>
 <text id=folioYear y="9" x="1" text-anchor="middle"></text>
 <path d="M-35 15H35M-32 22V19H32V22M-30 25Q-24 13 -18 25V33M-17 27A8 8 0 0 1 -1 27V39M1 39V27A8 8 0 0 1 17 27V33M18 33V25Q24 13 30 25"/>
-</svg><small id=edition></small><h1>Field journal</h1>
+</svg><small id=edition></small><h2 id=placeName></h2>
 <p id=log></p>
-<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tap the frame of a mechanism to see its full travel from where you stand. Touch the scene to stop a transition. Drag a part directly to work it. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. This browser saves your work when local storage is available.</p></details>
-<section id=reports></section><section id=entries></section><button id=reset>Restart chapter</button></aside><div id=flash></div>
+<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tap the frame of a mechanism to see its full travel from where you stand. Touch the scene to stop a transition. Drag a part directly to work it. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. The game saves your work when local storage is available.</p></details>
+</section><section id=reports hidden></section><section id=entries hidden></section></div></aside><div id=flash></div>
 <script src="three.min.js"></script>
 <script src="audio.js"></script>
 <script src="hall.js"></script>

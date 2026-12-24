@@ -35,7 +35,7 @@ try {
  assert(await run("!document.querySelector('#stamp,#wake,#bearing,#date')"))
  await run('showNotebook()')
  assert.equal(await run("$('folioYear').textContent"),'1890')
- assert(await run("$('edition').textContent.includes('Meridian Works')"))
+ assert(await run("$('placeName').textContent.includes('Meridian Works')"))
  await shot('folio');await run('showNotebook()')
  await p.keyboard.press('ArrowLeft')
  await p.waitForTimeout(450)

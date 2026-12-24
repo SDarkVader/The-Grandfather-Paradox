@@ -230,7 +230,7 @@ function tickTime(dt){
  mesh(fascia,new T.PlaneGeometry(.082,.099),new T.MeshBasicMaterial({map:face}),0,-.154,.006)
  let signal=cyl(cockpit,black,0,-.121,.01,.008,.014,'z'),overload=0
  let eyeView={name:'Helm',at:[0,1.825,1.64],az:pi,el:0,d:.518,span:.85,width:1.01,locked:true}
- station(id,{views:[eyeView],note:'My palm covered the ribbed exhaust leaf. Pressure rose at once. The ring took longer. Lift too late and the seal blows down its guides.',
+ station(id,{views:[eyeView],note:'The instruments at the helm have different scales. Someone scratched a date into the brass between them.',
  tick(dt){
   outside.visible=S.coreFit&&!podCycle.loading&&!S.boarded&&S.era!=='home';
   tongue.material=possible()?S.era==='now'?scarlet:lamp:black;litBuckle.visible=possible()&&S.era!=='now'

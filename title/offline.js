@@ -29,7 +29,7 @@ window.addEventListener('beforeinstallprompt',e=>{
 })
 window.addEventListener('appinstalled',()=>{added=true;promptInstall=null;refreshInstall()})
 function installPage(){
- screen('Install & download','Meridian Works','install')
+ menuScreen('Install & download','Meridian Works','install')
  if(fromDisk){
   const link=add(node('a','primary','Open installable game'))
   link.href=liveGame+'#install'
@@ -68,7 +68,7 @@ function watchUpdate(worker){
 }
 async function checkUpdate(){
  if(fromDisk){
-  screen('Get the latest version','Downloaded edition')
+  menuScreen('Get the latest version','Downloaded edition')
   note('Open the live game for automatic updates. A downloaded copy has its own local progress.')
 
   const a=add(node('a','primary','Open live game'));a.href='https://sdarkvader.github.io/The-Grandfather-Paradox/'
@@ -83,7 +83,7 @@ async function checkUpdate(){
  }catch{notify('Could not reach GitHub Pages. Your saves are still here.')}
 }
 function updatePage(){
- screen('Update ready','Meridian Works')
+ menuScreen('Update ready','Meridian Works')
  note('The new game is cached. Reload to switch versions. Your saved timelines stay on this device.')
  button('Reload updated game',acceptUpdate,'primary')
  button('Later',()=>panel.close())

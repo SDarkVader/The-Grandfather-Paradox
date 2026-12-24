@@ -433,7 +433,7 @@
  lightFlare.scale.setScalar(5)
  station(id,{
    views:[],rewind,
-   note:'At the service pier, my recorder has caught the last seconds before 03.17. The striped brake slips in my hand. The cameras move with it. When time runs on, the machine prints the date I came from.',
+   note:'The service pier recorder stopped at 03.17. The windows of the first carriage are still lit.',
    tick(dt){
      const home=S.era==='home'
      desk.visible=site.visible=home

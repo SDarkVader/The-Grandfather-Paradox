@@ -345,7 +345,7 @@
  glow(flash,0,0,.108,.817,0x74ffe1)
  station(id,{
    views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
-   note:'Two jaws carry the old glass survey. Its gold spans once lay exactly over the blue viaduct. Each returning wave records a different distance to the same event. Two traces can cross twice. Only the lower cradle can read a captured sample.',
+   note:'The survey glass preserves the bridge as it stood on the morning of the crossing.',
    rewind(){S.negative=null;slip=exposure=0;held=false;deploy=.001;previous=''},
    tick(dt){
      p.visible=S.era==='future'&&!!S.incident

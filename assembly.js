@@ -339,7 +339,7 @@
  }
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
-   note:'Two identical bobweights. A loaded side falls. The outer holes carry more inertia. I had to lift the red saddle pin over the cast teeth before the spring would reseat. A longer span yields under load. The return union draws from any of three points along the copper. The red crank is the proof.',
+   note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
      // Retract down the guides behind the winding bed. A second pair of
      // trunnions lays the assembly flat as the complete engine boards.

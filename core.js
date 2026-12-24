@@ -301,7 +301,7 @@ const coreIndex=stations.length
  const podLamp=light(0,.9,2.23,0x81f9ff,0,3.9)
  station(id,{
  views:[{name:'Rotor',at:cx,az:-.016,el:.12,d:3.3,span:2.79,width:3.02},{name:'Spindle',at:[0,1.09,3.4],az:.06,el:.06,d:1.97,span:1.68,width:1.71}],
- note:'The shaft flats have to clear both forks. The green jacket overlaps the white lip. Slide the regulator into the centre to print the three test traces. The red line marks the nominal load. The ram transfers the whole assembly.',
+ note:'The drum on the engine head carries three traces. A fine red line runs beneath them.',
  tick(dt){
  const prior=placed
  placed=S.coreFit?Math.min(1,placed+dt/(S.cycle?1.42:2.26)):0

@@ -8,7 +8,7 @@ The launcher source is in `title/`. Edit the title composition in `menu.html`, c
 
 ### Landscape rendering
 
-The manifest requests landscape. [landscape.js](landscape.js) covers the browser and standalone editions where the OS controls orientation. Turning upright stops the active simulation and releases held parts through the normal save path. Turning back restores the game. A manually paused run stays paused.
+The installed game requests landscape through the manifest and [landscape.js](landscape.js). If the OS refuses, [pack.py](pack.py) swaps the launcher dimensions and rotates the game frame and top-layer menus. The game receives landscape coordinates. The field journal freezes scene time until dismissed.
 
 The title uses the open pod, workshop, glass hall and flooded works from the VTX blueprint plus the crossing. `backdrop()` derives the plate from the active timeline. Unrepaired heat, water and signal faults affect the glass hall separately. The trains under the lettering pass after a witnessed successful crossing.
 

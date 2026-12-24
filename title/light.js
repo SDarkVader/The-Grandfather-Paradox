@@ -158,7 +158,7 @@ function illuminate(){
  function loop(reset){
   cancelAnimationFrame(raf)
   document.body.classList.toggle('still',!library.motion)
-  if(document.hidden||frame||innerWidth<=innerHeight)return
+  if(document.hidden||frame)return
   select();fit()
   if(reset||!library.motion)paint(library.motion?performance.now()*.001:0)
   if(library.motion)raf=requestAnimationFrame(draw)

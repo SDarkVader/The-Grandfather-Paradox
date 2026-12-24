@@ -994,7 +994,7 @@ ring(gate,brass,0,0,.05,.606,.033)
 let plume=[]
 for(let j=0;j<38;j++)plume.push(ball(forge,j%2?fire:lit,0,0,0,.011+rnd()*.014))
 station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Tide mirror',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
-note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour. The seat runner’s handle folds into the back of the mirror.',
+note:'The transit instrument kept time for the whole works. Even the glass bears the mark of the observatory.',
 status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)

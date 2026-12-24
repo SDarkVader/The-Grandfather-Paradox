@@ -56,7 +56,7 @@ function row(key,title,body,action,selected=false){
  n.innerHTML='<i>'+icon(key)+'</i><span></span><i>'+icon(selected?'check':'next')+'</i>'
  n.children[1].append(node('strong','',title),node('em','',body));return n
 }
-function screen(name,kicker='Meridian Works',view=''){
+function menuScreen(name,kicker='Meridian Works',view=''){
  panel.dataset.view=view
  el('notice').hidden=true
  el('heading').textContent=name;el('kicker').textContent=kicker
@@ -66,7 +66,7 @@ function screen(name,kicker='Meridian Works',view=''){
  el('dismiss').focus({preventScroll:true})
 }
 function ask(title,placeholder,value,submit,action,back){
- screen(title,current().name)
+ menuScreen(title,current().name)
  const form=add(node('form')),input=node('input')
  input.placeholder=placeholder;input.setAttribute('aria-label',placeholder)
  input.value=value;input.maxLength=32;input.required=true
@@ -77,7 +77,7 @@ function ask(title,placeholder,value,submit,action,back){
  input.focus();input.select()
 }
 function profiles(){
- screen('Profiles','On this device')
+ menuScreen('Profiles','On this device')
  for(let p of library.profiles){
   row('user',p.name,p.slots.length+' saved '+(p.slots.length===1?'game':'games'),()=>{
    library.active=p.id;persist();render();panel.close()
@@ -108,7 +108,7 @@ function podCheckpoint(){
  })
 }
 function newGame(){
- screen('New game',current().name,'start')
+ menuScreen('New game',current().name,'start')
  const crossing=add(node('div','lastTrain'))
  crossing.style.backgroundImage='url('+BAYS.crossing+')'
  const clock=node('span','', '03:16:57')
@@ -123,7 +123,7 @@ function newGame(){
 const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 function saves(){
  const p=current()
- screen('Save games',p.name)
+ menuScreen('Save games',p.name)
  if(!p.slots.length)note('Your first save begins when you start a game.')
  for(const s of [...p.slots].sort((a,b)=>b.time-a.time)){
   row(s.mode==='core'?'tool':s.mode==='pod'?'pod':'book',s.name,describe(s.state)+' · '+date(s.time),()=>details(s),s===playing())
@@ -132,7 +132,7 @@ function saves(){
 
 }
 function details(s){
- screen(s.name,describe(s.state),'save')
+ menuScreen(s.name,describe(s.state),'save')
  sectionDrawing(s.state||{})
  const report=s.state?.records||[]
  note(date(s.time)+' · '+report.length+' archived '+(report.length===1?'crossing':'crossings')+(savedTrain(s.state)?' · Chapter cleared':''))
@@ -145,7 +145,7 @@ function details(s){
   s.name=name;persist();render();details(s)
  },()=>details(s)))
  button('Delete save',()=>{
-  screen('Delete save?',s.name)
+  menuScreen('Delete save?',s.name)
   note('This will remove this timeline and its rewind points. Other saves will stay intact.')
   button('Cancel',()=>details(s),'primary')
   button('Delete this timeline',()=>{
@@ -158,7 +158,7 @@ function details(s){
 }
 function storyMap(slot){
  const s=slot?.state||{}
- screen('Story map',slot?.name||'Chapter I · The Last Crossing','chart')
+ menuScreen('Story map',slot?.name||'Chapter I · The Last Crossing','chart')
  if(slot)note(describe(s)+' · Passage '+((s.cycle||0)+1))
  else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
  sectionDrawing(s,slot?.marks)
@@ -218,7 +218,7 @@ function pauseGame(){
  pauseMenu()
 }
 function pauseMenu(){
- screen('Paused',current().name+' · '+playing().name,'pause')
+ menuScreen('Paused',current().name+' · '+playing().name,'pause')
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')

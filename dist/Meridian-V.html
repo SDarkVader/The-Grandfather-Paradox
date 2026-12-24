@@ -28,7 +28,6 @@ button:hover,button.on{background:#d6fff1;color:#0d3437}
 #dots i.offscreen:after{left:22px}
 
 #hover{position:fixed;top:12%;left:50%;transform:translateX(-50%);font:15px Georgia;padding:9px 15px;background:#082531e6;border-radius:24px;pointer-events:none}
-aside{position:fixed;top:6vh;bottom:6vh;right:3vw;width:min(470px,94vw);background-color:#ebead8;color:#193b41;border-radius:3px;box-shadow:0 20px 100px #06171fad;padding:24px 27px;overflow:auto;background-image:linear-gradient(#226a7512 1px,transparent 1px),linear-gradient(90deg,#226a7512 1px, transparent 1px);background-size:20px 20px}
 aside,aside *{touch-action:pan-y}
 aside button{font:14px Georgia,serif;background:transparent;border:none;box-shadow:none;color:#193b41}
 #imprint{display:block;float:left;margin:-3px 14px 8px 0;width:75px;height:75px;stroke-width:1.6;color:#17494c;transform:rotate(-7deg)}
@@ -72,6 +71,18 @@ header button:active{transform:translateY(2px)}
 #nub:after{content:"";width:43%;height:43%;border-radius:50%;box-shadow:0 0 5px #7bd9e655,inset 0 0 5px #7bd9e655;border:1px solid #8cdadf}
 #hover{border-radius:0;border:0;background:linear-gradient(90deg,transparent,#05171fce 22%,#05171fce 78%,transparent);padding-inline:32px}
 #memory{background:radial-gradient(ellipse,#04141cea 12%,#04141cb5 56%,transparent 75%);text-shadow:0 1px 4px #000,0 1px 6px #000}
+#dots span{position:absolute;top:12%;left:50%;transform:translateX(-50%);font:600 clamp(12px,1.6vw,19px) monospace;text-transform:uppercase;letter-spacing:.15em;text-shadow:0 1px 4px #000,0 0 10px #001a1f;color:#defff9;white-space:nowrap}
+#info{position:fixed;inset:0;z-index:20;padding:0;display:grid;grid-template-columns:34% 1fr;background:#eae7d6;color:#183c41}
+#leaves{padding:8vh 2vw 4vh max(4vw,env(safe-area-inset-left));background:linear-gradient(90deg,#0003,transparent 7%,transparent 92%,#001a1eb0),repeating-linear-gradient(45deg,#ffffff04 0 1px,transparent 1px 4px),#103238;color:#e7e5d4;overflow:auto;border-right:double 5px #ad9671}
+#leaves h1{font:italic clamp(23px,4vw,54px) Georgia;margin:0 0 6vh}
+#leaves button{border-radius:0;width:100%;height:clamp(42px,12vh,72px);display:block;text-align:left;color:#adc4bf;font:clamp(14px,2.1vw,24px) Georgia;backdrop-filter:none}
+#leaves [aria-pressed=true]{color:#fff8e1;font-style:italic}
+#leaves [aria-pressed=true]:after{content:" ◇";color:#70e6d7}
+#paper{min-width:0;padding:6vh max(5vw,env(safe-area-inset-right)) 8vh 5vw;overflow:auto;background:linear-gradient(90deg,#49352044,transparent 5%),repeating-linear-gradient(0deg,#3569650b 0 1px,transparent 1px 24px)}
+#paper h2{font:italic clamp(22px,3.3vw,45px) Georgia;margin:5px 0 25px}
+#paper p{font-size:clamp(16px,2vw,23px);max-width:60ch}
+#close{position:sticky;top:0;background:#eae7d6;z-index:1}
+#edition{letter-spacing:.1em}
 </style>
 <body>
 <div id=glass></div><div id=dots></div><div id=pins></div>
@@ -79,15 +90,15 @@ header button:active{transform:translateY(2px)}
 <header><button id=back aria-label="Release lens"></button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
 <div id=pad aria-label="Walk"><div id=nub></div></div>
 <div id=hover hidden></div>
-<aside id=info hidden><button id=close aria-label="Close"></button><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
+<aside id=info hidden aria-label="Field journal"><nav id=leaves><h1>Field journal</h1><button data-leaf="entry">I　Dispatch</button><button data-leaf="entries">II　Machinery</button><button data-leaf="reports">III　Crossings</button><button id=reset>Restart chapter</button></nav><div id=paper><button id=close aria-label="Return to game"></button><section id=entry><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
 <circle r="46"/><circle r="43" stroke-width="0.7"/><path d="M-37 -6A37 37 0 0 1 37 -6" stroke-dasharray="1 4" stroke-width="5"/>
 <path d="M-13 -17L0 -20L15 -18M0 -20L-3 -34" stroke-width="3"/><circle cy="-20" r="2"/>
 <text id=folioYear y="9" x="1" text-anchor="middle"></text>
 <path d="M-35 15H35M-32 22V19H32V22M-30 25Q-24 13 -18 25V33M-17 27A8 8 0 0 1 -1 27V39M1 39V27A8 8 0 0 1 17 27V33M18 33V25Q24 13 30 25"/>
-</svg><small id=edition></small><h1>Field journal</h1>
+</svg><small id=edition></small><h2 id=placeName></h2>
 <p id=log></p>
-<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tap the frame of a mechanism to see its full travel from where you stand. Touch the scene to stop a transition. Drag a part directly to work it. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. This browser saves your work when local storage is available.</p></details>
-<section id=reports></section><section id=entries></section><button id=reset>Restart chapter</button></aside><div id=flash></div>
+<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Use two fingers or the mouse wheel to zoom. Tap the frame of a mechanism to see its full travel from where you stand. Touch the scene to stop a transition. Drag a part directly to work it. The arrow or Escape clears magnification.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. The game saves your work when local storage is available.</p></details>
+</section><section id=reports hidden></section><section id=entries hidden></section></div></aside><div id=flash></div>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -1590,7 +1601,7 @@ let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
  {name:'Governor',at:world(1.971,2.115,1.62),az:0,el:.09,d:3.55,span:4.52,width:3.46}],
-note:'The gauges share one circuit. The rack climbs while both needles ride the coloured arcs. The cap reseats under low pressure.',
+note:'Father recorded two readings for every stroke of the waterworks. Both gauges carry the same inspection stamp.',
 status:()=>S.trip?'The relief cap is steaming.':driven()?S.cast?'The belt carries the new load.':'The pressure rack has lifted the keel free.':pumpReady()?'The accumulator is filling.':pressureOK()&&speedOK()?'The fork has room to swing.':'The gauges follow the loads on the pans.',
 tick(dt){
  const inlet=supported(1),returning=supported(2)
@@ -2615,7 +2626,7 @@ ring(gate,brass,0,0,.05,.606,.033)
 let plume=[]
 for(let j=0;j<38;j++)plume.push(ball(forge,j%2?fire:lit,0,0,0,.011+rnd()*.014))
 station(1,{views:[{name:'Orrery',at:world(0,2.93,.6),az:0,el:.035,d:5.75,span:7,width:4.98},{name:'Escapement',at:world(0,1.83,1.15),az:0,el:.04,d:3.89,span:4.28,width:4.4},{name:'Tide mirror',at:world(0,.62,1.055),az:0,el:.054,d:2.49,span:1.77,width:2.63}],
-note:'Draw the long bob up the empty arc and let it go. Its hammer lends the shorter one a beat. A falling fork needs daylight through both shutters. The fork also lifts the stops on the silvered mirror. Each tide port has its own colour. The seat runner’s handle folds into the back of the mirror.',
+note:'The transit instrument kept time for the whole works. Even the glass bears the mark of the observatory.',
 status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)
@@ -5771,7 +5782,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  batch(g,true)
  station(5,{views:[{name:'Balance beams',at:[-6.73,2.05,2.07],az:0,el:.045,d:4.89,span:5.99,width:5.96},
  {name:'Transfer',at:[-6.73,2.47,2.09],az:0,el:.095,d:4.63,span:3.84,width:5.64}],
- note:'The upper two beams share a bridle underneath. Raise one end and look down at the third beam. There is a sprung catch on the return run.',
+ note:'I can hear the bearings moving under the race even when the upper beams are still.',
  status:()=>S.weight?'The loaded cup has released the counterweight.':S.stage===6?'The spring compresses beneath the flyweight.':S.stage===5?'The return lift holds the rejected ball.':S.stage===4?'The ball rolls into the return channel.':S.stage===1?'The spring stop checks the ball.':'Shared bridle. The shutters share a linkage.',
  tick(dt){
  slopes().forEach((v,i)=>{pivot[i].rotation.z=v
@@ -6619,7 +6630,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
     rewind(){clearFlow();purge=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
-    status:()=>'',note:'A pinch isolates a column of water. Half a tank will prime the siphon and free the receiver. Water always seeks the lowest open vessel. In the old well a white line marks the lamp sill. An open sluice cannot support a crossing. The overflow drains back to the well.',
+    status:()=>'',note:'The old foundation well and the survey station appear at the same point on two maps, centuries apart.',
     tick(dt){
       const glimpse=previewing&&inFlood()
       p.visible=tomorrow()||yesterday()||glimpse;sea.visible=future.visible=tomorrow()||glimpse;past.visible=yesterday()
@@ -6989,7 +7000,7 @@ const coreIndex=stations.length
  const podLamp=light(0,.9,2.23,0x81f9ff,0,3.9)
  station(id,{
  views:[{name:'Rotor',at:cx,az:-.016,el:.12,d:3.3,span:2.79,width:3.02},{name:'Spindle',at:[0,1.09,3.4],az:.06,el:.06,d:1.97,span:1.68,width:1.71}],
- note:'The shaft flats have to clear both forks. The green jacket overlaps the white lip. Slide the regulator into the centre to print the three test traces. The red line marks the nominal load. The ram transfers the whole assembly.',
+ note:'The drum on the engine head carries three traces. A fine red line runs beneath them.',
  tick(dt){
  const prior=placed
  placed=S.coreFit?Math.min(1,placed+dt/(S.cycle?1.42:2.26)):0
@@ -7295,7 +7306,7 @@ function tickTime(dt){
  mesh(fascia,new T.PlaneGeometry(.082,.099),new T.MeshBasicMaterial({map:face}),0,-.154,.006)
  let signal=cyl(cockpit,black,0,-.121,.01,.008,.014,'z'),overload=0
  let eyeView={name:'Helm',at:[0,1.825,1.64],az:pi,el:0,d:.518,span:.85,width:1.01,locked:true}
- station(id,{views:[eyeView],note:'My palm covered the ribbed exhaust leaf. Pressure rose at once. The ring took longer. Lift too late and the seal blows down its guides.',
+ station(id,{views:[eyeView],note:'The instruments at the helm have different scales. Someone scratched a date into the brass between them.',
  tick(dt){
   outside.visible=S.coreFit&&!podCycle.loading&&!S.boarded&&S.era!=='home';
   tongue.material=possible()?S.era==='now'?scarlet:lamp:black;litBuckle.visible=possible()&&S.era!=='now'
@@ -7503,7 +7514,7 @@ function tickTime(dt){
  }
  station(id,{views:[{name:'Photonics',at:[X,Y,Z],el:.022,az:0,d:5.1,span:4.95,width:6.02}],
  rewind(){hold=prior=closure=0;for(const c of combs)c.angle=0},
- note:'Two receivers powered the bridge signal. Both timestamps need light. The white carriers lift off their diamond mounts. Amber tips swivel the glass. A blue plate passes half the light straight through. The black heat sinks swallow light.',
+ note:'Two signal records survived on the relay glass. They carry the same time.',
  tick(dt){
    cable.visible=p.visible=inSignal()
    glimmer.intensity=p.visible?11:0
@@ -7782,7 +7793,7 @@ function tickTime(dt){
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
  rewind(){start=lastPoint=null;blink=tension=0;caught=false;check();rebuild()},
- note:'Creases pull on adjacent triangles. Hot copper shows a fold under strain. The amber shuttle carries enough filament to reach the next slot. Pulling a sewn fold opens the seam again.',
+ note:'Sunlight leaks through the old shield. The seams are scorched.',
  tick(dt){
    p.visible=inSolar()
    const old=tension
@@ -8044,7 +8055,7 @@ function tickTime(dt){
      for(const o of tail)o.position.set(x,y,plane)
      place()
    },
-   note:'The bead hung between three pale claws. When I pulled too hard, the field slipped free. A touch against a hot rib scattered it. Only the shaded wick stayed cool enough to drink.',
+   note:'The cell is still hot. A single bead of coolant survived.',
    tick(dt){
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
@@ -8451,7 +8462,7 @@ function tickTime(dt){
  }
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
-   note:'Two identical bobweights. A loaded side falls. The outer holes carry more inertia. I had to lift the red saddle pin over the cast teeth before the spring would reseat. A longer span yields under load. The return union draws from any of three points along the copper. The red crank is the proof.',
+   note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
      // Retract down the guides behind the winding bed. A second pair of
      // trunnions lays the assembly flat as the complete engine boards.
@@ -8911,7 +8922,7 @@ function tickTime(dt){
  glow(flash,0,0,.108,.817,0x74ffe1)
  station(id,{
    views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
-   note:'Two jaws carry the old glass survey. Its gold spans once lay exactly over the blue viaduct. Each returning wave records a different distance to the same event. Two traces can cross twice. Only the lower cradle can read a captured sample.',
+   note:'The survey glass preserves the bridge as it stood on the morning of the crossing.',
    rewind(){S.negative=null;slip=exposure=0;held=false;deploy=.001;previous=''},
    tick(dt){
      p.visible=S.era==='future'&&!!S.incident
@@ -9409,7 +9420,7 @@ function tickTime(dt){
  lightFlare.scale.setScalar(5)
  station(id,{
    views:[],rewind,
-   note:'At the service pier, my recorder has caught the last seconds before 03.17. The striped brake slips in my hand. The cameras move with it. When time runs on, the machine prints the date I came from.',
+   note:'The service pier recorder stopped at 03.17. The windows of the first carriage are still lit.',
    tick(dt){
      const home=S.era==='home'
      desk.visible=site.visible=home
@@ -10737,7 +10748,7 @@ function logEntry(){
  if(S.era==='home'){
    if(!S.witnessed)return 'Three seconds before the call ends. The brake on my field recorder is holding the train still.'
    if(S.outcome==='saved')return '03:18. Her voice comes back. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.'
-   return faultReport(S.incident)+' My recorder has printed a return slip. I can go back with what I know.'
+   return faultReport(S.incident)+' The recorder kept a trace of the crossing.'
  }
  if(S.era==='future'){
    if(S.evidence)return faultReport(S.incident)+' I can step into the field at the centre and return to the moment before it happened.'
@@ -10747,14 +10758,14 @@ function logEntry(){
    return S.shadeFit?'The thermal wick has boiled dry. The bead will follow its field if it can keep up.':'The relay caught fire. The sun shield has torn across its folds. Hot triangles pull against the seam.'
  }
  if(S.era==='past')return S.pastFixed?'The lamp is on the sill. I can reach the carriage.':'Water from the ruptured relay has broken through to 1847. My return route lies under the ice.'
- if(S.coreFit)return 'The engine is aboard. The cradle lies just inside the open door. Its two tongues share a buckle. The brake leaf lets the chamber breathe.'
- if(S.cycle)return 'I brought back the record. The dotted traces on the drum are the last test. A wider swing stores more energy. A long spring spares the pier but can let the signal run late. More copper sheds heat and takes longer to circulate. A heavy rotor smooths the beat but hits the foundations harder.'
- if(S.fabricated)return 'The bearing bed is in place. My father’s engraving on the winding reads “Seat the flats before closing the jacket.” The three pens share a governor.'
- if(S.locked&&S.receiverCount===2)return 'The little jaws on the back of the mirror have let go. Two dovetails run straight up to the rim.'
- if(S.locked)return S.receiverCount&&S.tideFold<.52?'The warm bolt has slid out of the folded screen. Its outer hinge is fixed. The red edge can travel.':'The fork has lifted the stops on the silver mirror. The two tide ports are cut for different colours of light.'
- if(S.seatEarned&&!S.seatFit&&S.used.seatGrip)return 'The folding grip fits the front of the pilot seat. The carriage tracks run straight into the pod.'
- if(S.dock&&!S.stuck[0])return 'The hull in the pit has a lifting grip on its back. The shoulders have nowhere to seat until the two catches rise with it.'
- if(S.boundShoe)return 'The '+(S.boundShoe===1?'port':'starboard')+' catch has bitten into its runner. Pressure from the other side only seats it deeper. I can feel the strain through the red grip.'
+ if(S.coreFit)return 'The engine is aboard. The pilot’s station is lit.'
+ if(S.cycle)return 'The drum still carries the dotted traces from the last crossing. I copied the readings into the crossing record.'
+ if(S.fabricated)return 'The bearing bed is seated. Father’s three pens are still above the drum.'
+ if(S.locked&&S.receiverCount===2)return 'Something shifted inside the mirror housing when the second port caught the light.'
+ if(S.locked)return 'The silver mirror has come free at the transit instrument.'
+ if(S.seatEarned&&!S.seatFit&&S.used.seatGrip)return 'The transit instrument carries the same stamp as the pilot’s cradle.'
+ if(S.dock&&!S.stuck[0])return 'The hull has reached the assembly pit. Two empty shoulders flank the rear frame.'
+ if(S.boundShoe)return 'The hull is under strain. I can hear the runners creaking in the assembly pit.'
  if(S.dock&&!S.shellFit)return 'The polished edges of the two runners bear on one bridge. Too much load on either side tips it. A row of red shoes marks where the pressure is trapped.'
  if(S.shellFit&&!S.canopyFit)return 'The overhead arms carry the same weight as the counterpoise on the west side. The canopy springs back without it.'
  if(S.canopyFit&&!S.seatFit)return 'The pilot’s harness folds flat for loading. The headrest sweeps through the space occupied by the curved glass.'
@@ -10778,17 +10789,17 @@ function annotations(){
    if(S.era==='home'){
      if(S.witnessed)return S.outcome==='saved'
        ?say('safe','03:18  “Dad? We’re across. I’ve still got the boat.”')
-       :say('slip','The line went dead again. The recorder printed a return slip. I can pull it free.')
+       :say('slip','The line went dead again. Something stirred inside the recorder.')
      if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
      if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
-     return say('brake','Three seconds before her call cuts out. My hand on the brake is all that’s holding the 03:17.')
+     return say('brake','Three seconds before her call cuts out. The service pier is frozen in time.')
    }
-   if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well can drain.'):S.iceSplit?say('break','Water under the ice. The lamp can float up to the white line.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
+   if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well is still full.'):S.iceSplit?say('break','Water under the ice. There’s a light below the surface.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
    if(a){
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
-       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader is below the glass.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
+       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The archive is still listening.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
      }
      return say(a[0],({
        'Beam relay':'2140. Two trains took the same signal. The broken light paths end at the relay.',
@@ -10797,18 +10808,18 @@ function annotations(){
        'Thermal cell':'The seam is holding. One drop of coolant has to reach the wick.'
      })[a[0]])
    }
-   if(S.boarded)return say('pilot','Her train is still two centuries away. The year drums move when both needles hold steady.')
+   if(S.boarded)return say('pilot','Her train is still two centuries away. The instruments at the helm are waking up.')
    if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
-   if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. I can withdraw the governor to revise it, or lift the ram to commit.'):say('head','The press has seated the weights. Pull the governor fully left to reopen the spring bed.')
+   if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. The engine is still on the test stand.'):say('head','The press has seated the weights. The engine head has come forward.')
    if(assemblyOpen()){
-     if(S.slugL!==S.slugR)return say('balance','One side falls harder. Both weights need the same reach.')
+     if(S.slugL!==S.slugR)return say('balance','One side falls harder. I can feel the vibration through the bed.')
      if(old)return say('refit'+S.cycle,faultReport(old))
      return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
    }
    if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
    if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
-   if(S.seatEarned)return say('seat','The grip came free. It fits the seat on the pod runners.')
+   if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
    if(S.cast)return say('cast','The casting has reached the journal bench. Father used this ring to steady the drive.')
    if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
    if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
@@ -10825,13 +10836,28 @@ function annotations(){
  if(!m.hidden)m.style.opacity=String(Math.min(1,remaining*2,Number(m.style.opacity||0)+.09))
  else if(releaseView||transitPass.active||jump)storyUntil=clock+5.8
 }
+function openLeaf(id){
+ for(const button of document.querySelectorAll('#leaves [data-leaf]')){
+   const active=button.dataset.leaf===id
+   button.setAttribute('aria-pressed',String(active))
+   $(button.dataset.leaf).hidden=!active
+ }
+ $('paper').scrollTop=0
+}
+function closeBook(){
+ $('info').hidden=true;last=performance.now();$('notes').focus()
+}
 function showNotebook(){
+ if(drag||pinch||jump)return
+ dismissSight();keys={};stick=[0,0];walkTo=null
+
  const info=$('info');info.hidden=!info.hidden
  if(info.hidden)return
  $('memory').hidden=true
  const place={now:'Meridian Works',home:'Meridian Viaduct',past:'Foundation well',future:'Survey station'}
  $('folioYear').textContent=dates[S.era].slice(-4)
- $('edition').textContent=place[S.era]+' · Passage '+(S.cycle+1)
+ $('placeName').textContent=place[S.era]
+ $('edition').textContent='Passage '+(S.cycle+1)+'  /  '+dates[S.era]
  $('imprint').setAttribute('aria-hidden','false')
  $('imprint').setAttribute('aria-label',dates[S.era])
  $('log').textContent=logEntry()
@@ -10847,7 +10873,10 @@ function showNotebook(){
  }).reverse().join('')
  $('reports').innerHTML=evidence?'<small>Rotor / Leaf span / Cooling</small><p>100% is the working limit. Changes are in percentage points against the previous crossing.</p>'+evidence:''
  $('entries').innerHTML=list
- info.scrollTop=0
+ if(!evidence)$('reports').textContent='No crossings recorded yet.'
+ for(const button of document.querySelectorAll('#leaves [data-leaf]'))button.onclick=()=>openLeaf(button.dataset.leaf)
+ openLeaf('entry')
+ $('close').focus()
 }
 
 </script>
@@ -10932,84 +10961,41 @@ function pick(x,y,hits){
 }
 function peekName(name){$('hover').textContent=name||'';$('hover').hidden=!name}
 function announce(s){peekName(s);clearTimeout(showTimer);showTimer=setTimeout(()=>peekName(),3400)}
-// The eye gives one short sightline on request. Choose from things the
-// current load can move, independently of which parts were tried before.
+// A bearing belongs to a station. It never tracks a grip or a solution.
 function sightline(){
- const active=controls.filter(validControl)
- const at=(...ids)=>ids.map(id=>active.find(c=>c.id===id)).find(Boolean)
- const station=i=>active.find(c=>c.station===i)
- const cue=c=>c&&grip(c)
- if(S.boarded)return cue(at(S.burst?'reseat':S.beltL<.17?'beltL':S.beltR<.17?'beltR':S.glassDraw<.33?'draw':'clutch'))
- if(S.era==='home')return cue(at('returnStrip','timeBrake'))
- if(S.era==='past')return cue(at('enter','hammer','sluice','lampRaft'))
+ const bay=(i,label=names[i],at=specs[i]?.views?.[0]?.at)=>({label,spot:vec(at),i})
+ if(S.boarded)return bay(cabinIndex,'Helm')
+ if(S.era==='home')return bay(window.presentIndex,'Service pier',[0,1.55,2.74])
+ if(S.era==='past')return S.pastFixed?bay(4):bay(window.tideIndex,'Foundation well')
  if(S.era==='future'){
-   if(S.evidence)return V(0,1.6,1)
-   if(!S.beamPower)return cue(station(window.opticsIndex))
-   if(inFlood()&&!S.futureDry)return cue(at(S.primed?'receiver':'throat','fieldL','fieldR'))
-   if(inSolar()&&!S.shadeFit)return cue(station(window.shadeIndex))
-   if(inSolar()&&!S.cellFit)return cue(at('magnet'))
-   return cue(station(window.archiveIndex))
+   const [label,x,z]=destination()
+   return {label,spot:V(x,1.8,z)}
  }
- if(S.coreFit)return cue(at('enter'))
- if(assemblyOpen()){
-   const id=S.slugL<0?'slugL':S.slugR<0?'slugR':S.springSeat<0?'springPin':S.coolingPath<0?'jacketHose':S.slugL!==S.slugR?'slugL':'bedPress'
-   return cue(at(id)||station(window.assemblyIndex))
- }
- if(S.fabricated&&driven()){
-   if(S.hubTravel>=.957&&S.coreSpin<tau)return null
-   const id=S.cheekL<1||S.cheekR<1?Math.abs(sin(S.spindle))>.125?'spindle':S.cheekL<1?'cheekL':'cheekR':
-     S.sealA<1&&S.sealB>.81?'sealB':S.sealA<1?'sealA':S.sealB<1?'sealB':Math.abs(S.collar)>.11?'sleeve':
-     S.hubTravel<.957?'governor':'ram'
-   return cue(at(id)||station(coreIndex))
- }
+ if(S.coreFit)return bay(4)
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[0,1.45,3.23])
+ if(S.fabricated&&driven())return bay(coreIndex)
+ const active=new Set(controls.filter(validControl).map(c=>c.station))
+ if(S.dock&&!S.shellFit&&active.has(3))active.add(4) // Hull sections ride the gantry into the cradle.
+ const cradle=S.keelEarned&&!S.keelFit||S.cast&&!S.ringTrue||S.weight&&!S.weightHung||S.seatEarned&&!S.seatFit||S.dock&&(!S.canopyFit||!S.shellFit||S.visor>.04)
+ const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),cradle,!S.weight]
  const work=[]
- const offer=(c,spot)=>{if(c)work.push({c,spot:spot||grip(c)})}
- if(!driven()){
-   if(S.trip&&head()<=2)offer(at('reset'))
-   else if(!S.trip&&pressureOK()&&speedOK()){
-     if(!S.feed)offer(at('feed'))
-   }else offer(at('weight1'),V(-4.29,1.56,-3.4))
- }
- if(!S.seatEarned)offer(S.locked?at('seatGrip','fan','lens'):at('bob','fork'))
- if(!S.weight){
-   if(S.stage===5)offer(at('cage'))
-   else if(S.stage<3)offer(at(S.stage===1&&S.bx<-.28&&S.brake<.24?'catch':S.stage===1?'rail1':'rail0'))
- }
- if(!S.cast){
-   const opened=S.dieRear>=1.05&&S.dieFront<=-1.05
-   if(S.cured>=1&&opened)offer(at('casting'))
-   else if(S.bronze===0||S.cured>=1){
-    if(S.dieSlide>.012||S.cured>=1)offer(at(opened?'dieSlide':S.dieFront> -1.05?'dieFront':'dieRear'))
-    else if(S.dieRear>.11||S.dieFront<-.11)offer(at(S.dieRear>.11?'dieRear':'dieFront'))
-    else if(hot())offer(at('ladle'))
-   }else if(hot())offer(at('ladle'))
- }
- offer(at('counter'));offer(at('keel'))
- if(!S.dock&&(S.keelFit||S.weightHung)){
-    const x=S.travel/2
-    offer(at(x<=.055?(S.cable>.032?'brakeLine':'clevis'):x>3.74&&S.cable<1.99?'hoistLine':x>1.38&&x<3.74&&S.cable>.75?'brakeLine':'traverse'))
- }
- if(S.dock&&!S.shellFit){
-    const side=S.boundShoe||(!S.stuck[1]&&(S.stuck[2]||S.height[1]/1.344<=S.height[2]/.792)?1:2)
-    offer(at(!S.stuck[0]?'fin1':S.stuck[1]&&S.stuck[2]?'fin4':'fin'+(side+1)))
- }
- if(S.shellFit&&S.weightHung)offer(at('canopy'))
- if(S.seatEarned&&!S.seatFit)offer(at(S.canopyFit&&S.visor<1.33?'hatch':S.cs<1.25?'couch':'seatback'))
- if(S.seatFit&&S.canopyFit&&S.visor>.04)offer(at('hatch'))
- if(S.cast&&!S.ringTrue)offer(at(!S.ringFit?'ringRail':Math.abs(S.padL-.22)>.025?'padL':Math.abs(S.padR-.31)>.025?'padR':'spin'))
- const score=({c,spot})=>spot.distanceTo(eye)-(focus===c.station?5:0)-2*cam.getWorldDirection(V()).dot(spot.clone().sub(eye).normalize())
- return work.sort((a,b)=>score(a)-score(b))[0]?.spot
+ pending.forEach((needed,i)=>{if(needed&&active.has(i))work.push(bay(i))})
+ const forward=cam.getWorldDirection(V())
+ const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
+ return work.sort((a,b)=>score(a)-score(b))[0]
 }
+const bearingName=document.createElement('span')
+bearingName.hidden=true;$('dots').append(bearingName)
 const cueMark=document.createElement('i')
 cueMark.hidden=true;$('dots').append(cueMark)
 let sight=null,until=0
 function dismissSight(){
- sight=null;cueMark.hidden=true;$('marks').classList.remove('on')
+ sight=null;bearingName.hidden=cueMark.hidden=true;$('marks').classList.remove('on')
 }
 function markerUpdate(){
  if(!sight)return
  if(drag||jump||clock>until||!$('info').hidden){dismissSight();return}
- const v=cam.worldToLocal(sight.clone()),q=sight.clone().project(cam)
+ const v=cam.worldToLocal(sight.spot.clone()),q=sight.spot.clone().project(cam)
  const inside=v.z<0&&Math.abs(q.x)<.86&&Math.abs(q.y)<.69
  const w=innerWidth,h=innerHeight
  let x=q.x*w*.5,y=-q.y*h*.5,a=0
@@ -11022,7 +11008,10 @@ function markerUpdate(){
  cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
  cueMark.style.opacity=cl((until-clock)*2,0,1)
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
- cueMark.hidden=false
+ cueMark.hidden=inside
+ bearingName.textContent=sight.label
+ bearingName.style.opacity=cueMark.style.opacity
+ bearingName.hidden=false
 }
 // A tap frames the swept volume, including the ends of the stroke. The
 // projection is recomputed from the player's eye. No dolly or floor warp.
@@ -11198,7 +11187,7 @@ $('marks').onclick=()=>{
  if(sight){$('marks').classList.add('on');markerUpdate()}
 }
 $('notes').onclick=showNotebook
-$('close').onclick=()=>$('info').hidden=true
+$('close').onclick=closeBook
 let replacing=false
 function confirmReset(id,label,action){
  let key=$(id),sure=false
@@ -11206,7 +11195,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -11643,7 +11632,7 @@ function passengerView(dt){
  c.globalAlpha=1
 }
 function frame(now){
- if(window.halted){last=now;requestAnimationFrame(frame);return}
+ if(window.halted||!$('info').hidden){last=now;requestAnimationFrame(frame);return}
  if(S.premonition){passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
@@ -11688,33 +11677,18 @@ window.storyHost?.ready()
 
 </script>
 <script>
-// Enforce the same landscape play surface in the installed app, web tab
-// and single-file editions. The host also covers any open modal dialog.
+// The installed app owns orientation. Some mobile systems ignore the manifest
+// or reject runtime locking. Keep a landscape viewport for the game in either case.
 ;(()=>{
- if(!window.matchMedia)return
- const upright=matchMedia('(orientation: portrait)')
- let wasPlaying=false
- if(window===window.top){
-  const guard=document.createElement('div')
-  guard.id='landscape'
-  guard.innerHTML='<svg width="88" height="68" viewBox="0 0 88 68" fill="none" stroke-width="2"><path d="M8 23V7h20M8 7l19 17" stroke="#f29649"/><rect x="15" y="26" width="63" height="35" rx="5" stroke="#9ddfe0"/><path d="M71 39v9" stroke="#9ddfe0"/></svg><span>Rotate to landscape</span>'
-  const style=document.createElement('style')
-  style.textContent='#landscape{display:none}@media(orientation:portrait){body{background:#05151d;overflow:hidden}body>*:not(#landscape){visibility:hidden!important}dialog::backdrop{background:transparent;backdrop-filter:none}#landscape{display:flex;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#05151d;color:#dce9e4;font:600 14px monospace;text-transform:uppercase;letter-spacing:.09em}#landscape svg{width:88px;height:68px}}'
-  document.head.append(style)
-  document.body.append(guard)
+ if(window!==window.top)return
+ const lock=async()=>{
+   try{await window.screen?.orientation?.lock?.('landscape')}catch{}
  }
- function orient(){
-  if(!window.haltGame)return
-  if(upright.matches){
-   wasPlaying=!window.halted
-   if(wasPlaying)window.haltGame(true)
-  }else if(wasPlaying){
-   wasPlaying=false
-   window.haltGame(false)
-  }
- }
- upright.addEventListener('change',orient)
- orient()
+ const installed=()=>window.navigator?.standalone||window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches
+ if(installed())lock()
+ document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)lock()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&installed())lock()})
+ window.addEventListener('pageshow',()=>{if(installed())lock()})
 })()
 
 </script>

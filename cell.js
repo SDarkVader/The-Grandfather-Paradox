@@ -216,7 +216,7 @@
      for(const o of tail)o.position.set(x,y,plane)
      place()
    },
-   note:'The bead hung between three pale claws. When I pulled too hard, the field slipped free. A touch against a hot rib scattered it. Only the shaded wick stayed cool enough to drink.',
+   note:'The cell is still hot. A single bead of coolant survived.',
    tick(dt){
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
