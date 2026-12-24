@@ -78,3 +78,7 @@ jobs:
           check density 300s node density-test.cjs
           check e2e 600s node e2e.cjs
           exit "$failed"
+      - name: Measure hosted save and rendering costs
+        shell: bash
+        run: |
+          timeout --kill-after=15s 600s node measure-hosted.cjs
