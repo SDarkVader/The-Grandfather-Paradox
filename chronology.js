@@ -37,6 +37,8 @@ const futureInitial=()=>({
  shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
 })
 init({cycle:0,records:[],incident:null,outcome:null,fabricated:false,calibrated:{},...futureInitial()})
+// Recover saves made with an open hatch behind a completed press.
+if(S.era==='now'&&S.fabricated&&!S.coreFit){S.visor=0;S.hubTravel=Math.max(0,S.hubTravel||0)}
 window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||S.futureDry)&&(!inSolar()||S.cellFit)
 window.finishAssembly=()=>{
  if(!assemblyOpen()||![S.massRadius,S.springSeat,S.coolingPath].every(n=>Number.isInteger(n)&&n>=0&&n<=2))return
@@ -94,4 +96,16 @@ function backToWorks(){
  Object.assign(S,futureInitial(),{fabricated:false,coreFit:false,incident:null,outcome:null,visor:0,
   coreStroke:0,hubTravel:0,coreSpin:0,burst:false,clipY:0,used:{},run:false})
  for(const spec of specs)spec.rewind?.()
+}
+
+// Back the carrier out before the ram transfers it. Keep the three settings,
+// fitting work and the original record of the crossing for a direct comparison.
+function reopenBed(){
+ if(S.era!=='now'||!S.fabricated||S.coreFit||jump)return false
+ Object.assign(S,{fabricated:false,coreStroke:0,coreSpin:0,hubTravel:0,visor:0})
+ if(S.trace.at(-1)?.kind==='fabrication')S.trace.pop()
+ specs[window.assemblyIndex].rewind()
+ sfx('release',4)
+ save()
+ return true
 }

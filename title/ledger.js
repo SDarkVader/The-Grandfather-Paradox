@@ -12,6 +12,7 @@ function workshop(s){
 }
 function progress(s){
  if(!s)return 'The workshop'
+ if(s.premonition)return 'Premonition · 03:16:57'
  if(s.era==='past')return 'Foundation well'
  if(s.era==='home')return s.witnessed?outcomes[s.outcome]:'Meridian Viaduct'
  if(s.era==='future')return s.evidence?'Return field':'Survey station'

@@ -21,7 +21,12 @@ The game needs no model, API key or network inference. Keep personal saves and c
 
 [Pod review](playground/pod.txt) follows one hand from the bridge to the final pressure proof. Start with **New game → Build the pod** for the hull. **Begin the story** also includes the hoist. The [Transit review](playground/transit.txt) remains available for the fork and armillary.
 
-## State of the game at 0.9.0
+## State of the game at 0.9.2
+
+The story begins with a passenger’s view through wet glass. The paper boat links this memory to the first carriage in Now. The opening never runs the crossing simulation. Only a fresh story starts it. Preserve the separate pod and workbench starts.
+
+The story map branches from bearing presses. A live refit can also reverse a proof until ram transfer. Test the first failed crossing, partial refit, saved proof and second departure. Keep the historical attempt when revising the working build. Chapter expansion remains future work.
+
 
 - **Transit** uses four physical rings. The driving bob's eccentric moves one crosshead. Contact between the pendulums moves the other. The two inner carriers inherit their parent's orientation and have a timed drive. A successful fork stroke stores the angles. A pulse crosses the scale, travels up the right guide and releases one cycle of the clutch. The four carriers settle at the captured angles. Two different planet positions supply the actual incident rays. The second port rolls the mirror over. A short pull reseats the folding grip. A full lift moves that object to the pilot carriage. A repeat stroke leaves an earned seat intact.
 - **Waterworks** measures the difference and sum of seated weights. A suspended weight contributes to neither. The overpressure cap latches. A candidate change must preserve overload, unloading, reset and recovery. Check that 10 against 4 reads 6 and 14.

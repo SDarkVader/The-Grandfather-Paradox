@@ -352,7 +352,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -381,7 +381,12 @@ canvas.onpointerdown=e=>{
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
  let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
- if(!c)return
+ if(!c){
+   let part=h[0]?.object
+   while(part&&part.userData.id===undefined)part=part.parent
+   d.onMachine=!!part&&allowed(part.userData.id)&&h[0].distance<6.8
+   return
+ }
  clearTimeout(longTimer);longTimer=setTimeout(()=>{if(c.kind!=='hold'&&drag===d&&!d.moved){peekName(c.name);d.reading=true}},460)
  c.start?.()
  if(c.kind==='tap'||c.kind==='hold')return
@@ -404,7 +409,9 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
- if(!d.c){if(!d.moved)return;if(inspection)inspection.field=null;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
+ if(!d.c){
+   if(!d.moved||inspection||S.boarded||d.onMachine)return
+   yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
  if(c.kind==='plane'){
@@ -441,6 +448,10 @@ function release(e){
  let c=d.c,tap=!d.moved&&!d.reading&&e.type!=='pointercancel'
  if(c){
    remember(c.station)
+   if(d.moved&&!inspection&&!S.boarded){
+     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
+     syncLens()
+   }
    if(inspection&&(inspection.station!==c.station||!inspection.field)&&(d.moved||c.tap)){
      // A new grip establishes a fresh view after a manual interruption.
      inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
@@ -452,7 +463,7 @@ function release(e){
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
- }else if(tap&&!d.interrupting&&d.button!==2){
+ }else if(tap&&!inspection&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
    if(o){floorTap=null;if(d.h.distance<11.5){
@@ -662,26 +673,124 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=false,fastWindows=0
+let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0
 function adapt(dt){
  if(document.hidden||dt<=0||dt>.6)return
  sampleTime+=dt;sampleN++
- if(sampleTime<1.6)return
+ if(sampleTime<(tabletSurface?.95:1.6))return
  const average=sampleTime/sampleN,old=renderLevel
  // Keep headroom for fast touches. Raise detail only after several good windows.
- if(average>1/28)renderLevel=Math.max(0,renderLevel-(average>.064?2:1))
+ if(average>1/(tabletSurface?35:28))renderLevel=Math.max(0,renderLevel-(average>.064?2:1))
  fastWindows=average<1/49?fastWindows+1:0
- if(fastWindows>=4){renderLevel=Math.min(topLevel,renderLevel+1);fastWindows=0}
+ if(fastWindows>=(tabletSurface?10:4)){renderLevel=Math.min(topLevel,renderLevel+1);fastWindows=0}
  if(old!==renderLevel){
    renderer.setPixelRatio(renderScale())
-   lightMode=renderLevel<=1
+   lightMode=tabletSurface||renderLevel<=1
    renderer.shadowMap.autoUpdate=!lightMode;renderer.shadowMap.needsUpdate=true
  }
  sampleTime=sampleN=0
 }
 let last=performance.now(),lastSave=0,lastThroat=S.throat
+// A passenger's memory. The real viaduct simulation runs only on the return.
+let dreamTime=0,windowGlass,primed=false
+function passengerView(dt){
+ if(!windowGlass){
+   windowGlass=document.createElement('canvas')
+   windowGlass.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#030a11'
+   document.body.append(windowGlass)
+ }
+ const t=dreamTime+=dt
+ if(!primed&&t>=5.7){
+   // Submit the first workshop render beneath the blackout.
+   primed=true;for(const spec of specs)spec.tick(0)
+   tickHall(0);view(0);renderer.render(scene,cam)
+ }
+ if(t>=10){
+   windowGlass.remove();windowGlass=null;S.premonition=false;S.sawCrash=true
+   priorStory='';save();return
+ }
+ const v=windowGlass,w=Math.round(800*innerWidth/innerHeight)
+ if(v.width!==w||v.height!==800){v.width=w;v.height=800}
+ const c=v.getContext('2d'),x=w/2
+ const ramp=(a,b)=>cl((t-a)/(b-a),0,1)
+ function rect(color,l,y,a,b){c.fillStyle=color;c.fillRect(l,y,a,b)}
+ function grad(y,end,...colors){
+   const g=c.createLinearGradient(0,y,0,end)
+   colors.forEach((q,i)=>g.addColorStop(i/(colors.length-1),q));return g
+ }
+ function patch(color,...pts){
+   c.fillStyle=color;c.beginPath()
+   for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
+   c.closePath();c.fill()
+ }
+ function light(u,y,r,col){
+   const g=c.createRadialGradient(u,y,0,u,y,r)
+   g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00')
+   rect(g,u-r,y-r,2*r,2*r)
+ }
+ function lettering(s,y,size,color,font='Georgia'){
+   c.textAlign='center';c.font=size+'px '+font;c.fillStyle=color;c.fillText(s,x,y,w*.91)
+ }
+ const shock=ramp(4.9,5.55)**2
+ c.save()
+ c.translate(x,400);c.rotate(.006*sin(t*4)-shock*.18);c.scale(1.12+t*.012,1.12+t*.012);c.translate(-x,-400)
+ c.save()
+ c.beginPath();c.roundRect(x-w*.44,-165,w*.88,715,94)
+ c.clip()
+ rect(grad(-20,550,'#03121f','#19445c','#819ca1','#244153','#092837'),0,-120,w,700)
+ for(let i=0;i<84;i++){
+   let u=(i*93+90*t)%(w+160)-80,h=38+64*sin(i*31)**2
+   rect('#102838',u,335-h,90,h)
+   for(let n=0;n<8;n++)if((i+n)%3)rect('#ffdc9c88',u+n*10,344-h+7*(i%3),5,3)
+   for(let j=0;j<4;j++)rect((i+j)%3?'#ffd096aa':'#94ecebaa',u+j*15,352+sin(i)*7,4,1+sin(i+j)**2*47)
+   rect('#ffd8ac',u,320,29,4);light(u,320,34,'#ffaf6544')
+ }
+ for(let j=0;j<220;j++)rect('#90d5e933',(j*71+t*120)%(w+80)-80,340+j%71*3,57,1.3)
+ for(let i=-1;i<w/410+1;i++){
+   let u=i*410+(t*664)%410
+   patch('#081722',u,-30,u+42,-30,u+415,570,u+370,570)
+   rect('#06131e',u,0,44,565);rect('#507283',u,0,4,560)
+   rect('#ffc68e',u-10,209,68,6);light(u,210,97,'#ff975e80')
+ }
+ rect('#0d1a24',0,413,w,13);rect('#83acb9',0,413,w,2)
+ for(let i=0;i<370;i++){
+   const u=i*239%w,y=(i*79+t*(i%7+2))%555
+   rect('#b9e8ed55',u,y,2,3+i%5);rect('#02152466',u-1,y+3+i%5,4,2)
+ }
+ c.globalCompositeOperation='screen'
+ for(let j of [-1,1]){
+   const u=x+170+j*97,y=270+shock*138,r=6+shock*72
+   light(u,y,r*8,'#d0faff');light(u,y,r*2,'#ffffff');rect('#bbf8ff66',u-r*9,y,r*18,3)
+ }
+ patch('#ffedce22',x-540,27,x+250,27,x+355,48,x-475,48)
+ c.restore()
+ rect(grad(540,690,'#020c13','#63808c','#172b38','#081926','#030a11'),0,540,w,370)
+ rect('#c1e0db88',0,560,w,2)
+ lettering('M E R I D I A N     /     0 1                                      03 · 16 · 57',131,23,'#dcf7f6','monospace')
+ c.translate(x-80+shock*590,558-112*shock+sin(16*t)*2);c.rotate(-shock*.59)
+ light(0,0,208,'#ffa87344')
+ patch('#fcdfaa',-157,-74,0,-120,144,-74,0,-48)
+ patch('#b6966b',-157,-74,0,-98,144,-74,0,-48)
+ patch('#fff1ce',-95,-39,0,-164,0,-12);patch('#c19f79',0,-164,98,-39,0,-12)
+ patch(grad(-65,0,'#ffedc6','#d59f6b'),-157,-74,0,-43,93,0,-90,0)
+ patch('#fff6db',144,-74,90,0,-91,0)
+ c.restore()
+ rect(grad(550,790,'#020b1300','#020b13'),0,550,w,250)
+ rect('rgba(2,8,14,'+Math.max(1-ramp(0,.5),ramp(5.48,5.59))+')',0,0,w,800)
+ if(t<5.5){
+   c.globalAlpha=Math.min(ramp(.25,.7),1-ramp(4.95,5.4))
+   lettering(t<3?'“Dad, I kept the boat you folded.”':'“Can you see me from the bridge?”',710,39,'#fff1df')
+ }else{
+   c.globalAlpha=Math.min(ramp(5.85,6.4),1-ramp(9.4,10))
+   lettering('03 · 17',303,32,'#9ad8df','monospace')
+   lettering('My daughter takes that train tomorrow.',404,46,'#fff1df')
+   lettering('I have until then to stop it.',469,40,'#fff1df')
+ }
+ c.globalAlpha=1
+}
 function frame(now){
  if(window.halted){last=now;requestAnimationFrame(frame);return}
+ if(S.premonition){passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
  for(let spec of specs)spec.tick(dt)
@@ -695,6 +804,8 @@ function frame(now){
 }
 window.onpagehide=()=>{if(!replacing)save()}
 S.boarded=false;S.run=false;S.throttle=S.beltL=S.beltR=S.glassDraw=S.rpm=S.dwell=0
+if(window.storyHost?.firstVision)S.premonition=true
+if(S.premonition)S.era='now'
 zone();arrive()
 if(window.storyHost){
  const host=window.storyHost
@@ -709,6 +820,8 @@ if(window.storyHost){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()
 }
+window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight()}}
 window.haltGame=on=>{
   if(on){
    window.halted=true;walkTo=null;window.onblur();$('nub').style.transform='';WorksSound.mute?.()

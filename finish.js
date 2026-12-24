@@ -55,7 +55,7 @@
    m.envMap=cubeMap;m.reflectivity=rim?.205:.067;m.combine=T.MixOperation
  })
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
- sun.castShadow=true;const shadowSize=denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
+ sun.castShadow=true;renderer.shadowMap.autoUpdate=!tabletSurface;const shadowSize=tabletSurface?1024:denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
  Object.assign(sun.shadow.camera,{left:-13,right:13,top:11,bottom:-12,near:.3,far:48})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00012

@@ -6,11 +6,13 @@ document.body.prepend(canvas);scene.background=new T.Color(0x23383f);scene.fog=n
 // Keep a fixed camera and world scale when the drawing buffer changes.
 const denseDisplay=devicePixelRatio>=2&&renderer.capabilities?.isWebGL2
 const renderLevels=[[1.2,1080000],[1.65,1680000],[2,2350000],[2.55,3100000],[3.5,4350000]]
-const topLevel=denseDisplay?4:2
+// Large touch surfaces can quadruple fill cost at native density.
+const tabletSurface=window.navigator?.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)>=600
+const topLevel=tabletSurface?2:denseDisplay?4:2
 let renderLevel=topLevel
 function renderScale(){
  const [limit,budget]=renderLevels[renderLevel]
- return Math.min(devicePixelRatio,limit,Math.sqrt(budget/(innerWidth*innerHeight)))
+ return Math.min(devicePixelRatio,limit,Math.sqrt((tabletSurface?[760000,1190000,1770000][renderLevel]:budget)/(innerWidth*innerHeight)))
 }
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=64
@@ -18,7 +20,7 @@ function resize(){
  renderer.setPixelRatio(renderScale());renderer.setSize(innerWidth,innerHeight)
 }
 onresize=resize;resize()
-function tex(draw,n=512){let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=denseDisplay?8:4;return t}
+function tex(draw,n=512){let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=denseDisplay&&!tabletSurface?8:4;return t}
 // Painted ribbed deck plates. Rivets follow the plate joints.
 function masonry(deck){
  const t=tex((c,n)=>{

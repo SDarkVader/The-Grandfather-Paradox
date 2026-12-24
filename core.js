@@ -56,7 +56,7 @@ const coreIndex=stations.length
  grab(arbor,'spindle','Crosshead','turn',[0,0,1],()=>S.spindle,a=>{
  if(S.cheekL>.81||S.cheekR>.81||S.sealA>.1||S.sealB>.1)return jam()
  S.spindle=a
- },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}})
+ },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}},()=>S.cheekL<=.81&&S.cheekR<=.81&&S.sealA<=.1&&S.sealB<=.1)
  const cheeks=[],halves=[],flanges=[]
  for(let s of [-1,1]){
  const piece=group(center),key=s===-1?'cheekL':'cheekR',angle=s===1?0:pi
@@ -180,8 +180,8 @@ const coreIndex=stations.length
    regulator.position.z=.06*(.149-h)/.078
  }
  grab(carriage,'governor','Centrifugal regulator','pull',[1,0,0],()=>S.hubTravel,v=>{
-  S.hubTravel=cl(v,0,.96)
- },()=>{if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
+  S.hubTravel=cl(v,-.26,.96)
+ },()=>{if(S.hubTravel<-.18){reopenBed();return}if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
  // Revolving paper drum. Three sprung pencils respond to actual test loads.
  // Paper travel is locked to the governor, with the last trace retained.
  const plot=group(center,0,.953,.098),band=group(plot)

@@ -1,7 +1,7 @@
 {
   "name": "meridian-works",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "A mechanical time-travel puzzle built with Three.js",
   "scripts": {
     "build": "python3 pack.py",

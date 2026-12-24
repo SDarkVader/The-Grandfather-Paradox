@@ -621,7 +621,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  bind(door,{station:4,id:'hatch',kind:'pull',axis:[1,0,0],name:'Pressure glass',
    hit:()=>pull.getWorldPosition(V()).toArray(),origin:()=>pull.getWorldPosition(V()).toArray(),
-   enabled:()=>S.canopyFit&&!S.coreFit,get:()=>-S.visor,
+   enabled:()=>S.canopyFit&&!S.coreFit&&!S.fabricated,get:()=>-S.visor,
    set:v=>{S.visor=cl(-v,S.seatFit?0:.41,1.72)},
    end:()=>{if(S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
  // Mounts under the two shoulder sections. Short service trays leave the

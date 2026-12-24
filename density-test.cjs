@@ -29,6 +29,15 @@ const http=require('node:http'),fs=require('node:fs'),assert=require('node:asser
   assert.deepEqual(low,[0,1.2,false])
   const after=await frame.evaluate('for(let i=0;i<1800;i++)adapt(1/60);[renderer.getPixelRatio(),renderer.shadowMap.autoUpdate,project(grip(controls.find(c=>c.id==="slugL"))).toArray()]')
   assert.deepEqual(after,[3,true,before])
+  await p.setViewportSize({width:1280,height:800})
+  await p.reload()
+  await p.locator('#play').tap()
+  await p.locator('#loading').waitFor({state:'hidden'})
+  const slate=p.frames()[1]
+  assert.deepEqual(await slate.evaluate('[tabletSurface,canvas.width*canvas.height<=1770000,sun.shadow.mapSize.x,renderer.shadowMap.autoUpdate]'),[true,true,1024,false])
+  assert.deepEqual(await slate.evaluate('for(let i=0;i<60;i++)adapt(.05);[renderLevel,canvas.width*canvas.height<=760000]'),[0,true])
+  assert.equal(await slate.evaluate('for(let i=0;i<1500;i++)adapt(1/60);renderLevel'),2)
+  console.log('Tablet pixel cap, throttled shadows, load reduction and recovery passed')
   assert.deepEqual(errors,[])
   console.log('2796 × 1290, 2048 shadow map, reduced and restored density without moving grip')
  }finally{server.close();await b.close()}

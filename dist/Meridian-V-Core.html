@@ -1047,11 +1047,13 @@ document.body.prepend(canvas);scene.background=new T.Color(0x23383f);scene.fog=n
 // Keep a fixed camera and world scale when the drawing buffer changes.
 const denseDisplay=devicePixelRatio>=2&&renderer.capabilities?.isWebGL2
 const renderLevels=[[1.2,1080000],[1.65,1680000],[2,2350000],[2.55,3100000],[3.5,4350000]]
-const topLevel=denseDisplay?4:2
+// Large touch surfaces can quadruple fill cost at native density.
+const tabletSurface=window.navigator?.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)>=600
+const topLevel=tabletSurface?2:denseDisplay?4:2
 let renderLevel=topLevel
 function renderScale(){
  const [limit,budget]=renderLevels[renderLevel]
- return Math.min(devicePixelRatio,limit,Math.sqrt(budget/(innerWidth*innerHeight)))
+ return Math.min(devicePixelRatio,limit,Math.sqrt((tabletSurface?[760000,1190000,1770000][renderLevel]:budget)/(innerWidth*innerHeight)))
 }
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=64
@@ -1059,7 +1061,7 @@ function resize(){
  renderer.setPixelRatio(renderScale());renderer.setSize(innerWidth,innerHeight)
 }
 onresize=resize;resize()
-function tex(draw,n=512){let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=denseDisplay?8:4;return t}
+function tex(draw,n=512){let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=denseDisplay&&!tabletSurface?8:4;return t}
 // Painted ribbed deck plates. Rivets follow the plate joints.
 function masonry(deck){
  const t=tex((c,n)=>{
@@ -1211,6 +1213,8 @@ const futureInitial=()=>({
  shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
 })
 init({cycle:0,records:[],incident:null,outcome:null,fabricated:false,calibrated:{},...futureInitial()})
+// Recover saves made with an open hatch behind a completed press.
+if(S.era==='now'&&S.fabricated&&!S.coreFit){S.visor=0;S.hubTravel=Math.max(0,S.hubTravel||0)}
 window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||S.futureDry)&&(!inSolar()||S.cellFit)
 window.finishAssembly=()=>{
  if(!assemblyOpen()||![S.massRadius,S.springSeat,S.coolingPath].every(n=>Number.isInteger(n)&&n>=0&&n<=2))return
@@ -1268,6 +1272,18 @@ function backToWorks(){
  Object.assign(S,futureInitial(),{fabricated:false,coreFit:false,incident:null,outcome:null,visor:0,
   coreStroke:0,hubTravel:0,coreSpin:0,burst:false,clipY:0,used:{},run:false})
  for(const spec of specs)spec.rewind?.()
+}
+
+// Back the carrier out before the ram transfers it. Keep the three settings,
+// fitting work and the original record of the crossing for a direct comparison.
+function reopenBed(){
+ if(S.era!=='now'||!S.fabricated||S.coreFit||jump)return false
+ Object.assign(S,{fabricated:false,coreStroke:0,coreSpin:0,hubTravel:0,visor:0})
+ if(S.trace.at(-1)?.kind==='fabrication')S.trace.pop()
+ specs[window.assemblyIndex].rewind()
+ sfx('release',4)
+ save()
+ return true
 }
 
 </script>
@@ -4810,7 +4826,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  bind(door,{station:4,id:'hatch',kind:'pull',axis:[1,0,0],name:'Pressure glass',
    hit:()=>pull.getWorldPosition(V()).toArray(),origin:()=>pull.getWorldPosition(V()).toArray(),
-   enabled:()=>S.canopyFit&&!S.coreFit,get:()=>-S.visor,
+   enabled:()=>S.canopyFit&&!S.coreFit&&!S.fabricated,get:()=>-S.visor,
    set:v=>{S.visor=cl(-v,S.seatFit?0:.41,1.72)},
    end:()=>{if(S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
  // Mounts under the two shoulder sections. Short service trays leave the
@@ -6728,7 +6744,7 @@ const coreIndex=stations.length
  grab(arbor,'spindle','Crosshead','turn',[0,0,1],()=>S.spindle,a=>{
  if(S.cheekL>.81||S.cheekR>.81||S.sealA>.1||S.sealB>.1)return jam()
  S.spindle=a
- },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}})
+ },()=>{if(index()){S.spindle=Math.round(S.spindle/pi)*pi;sfx('latch',4)}},()=>S.cheekL<=.81&&S.cheekR<=.81&&S.sealA<=.1&&S.sealB<=.1)
  const cheeks=[],halves=[],flanges=[]
  for(let s of [-1,1]){
  const piece=group(center),key=s===-1?'cheekL':'cheekR',angle=s===1?0:pi
@@ -6852,8 +6868,8 @@ const coreIndex=stations.length
    regulator.position.z=.06*(.149-h)/.078
  }
  grab(carriage,'governor','Centrifugal regulator','pull',[1,0,0],()=>S.hubTravel,v=>{
-  S.hubTravel=cl(v,0,.96)
- },()=>{if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
+  S.hubTravel=cl(v,-.26,.96)
+ },()=>{if(S.hubTravel<-.18){reopenBed();return}if(S.hubTravel>.91){S.hubTravel=.96;sfx('latch',4)}else S.hubTravel=0},()=>clamped()&&S.fabricated,()=>[S.hubTravel-.96,1.09,3.69])
  // Revolving paper drum. Three sprung pencils respond to actual test loads.
  // Paper travel is locked to the governor, with the last trace retained.
  const plot=group(center,0,.953,.098),band=group(plot)
@@ -9229,6 +9245,18 @@ function tickTime(dt){
          for(let j of [-1,1])box(g,smoke,x+.181*j,1.832,side*1.214,.249,.49,.039)
        }else{
          box(g,i===0||i===5?sea:warm,x,1.846,side*1.155,.619,.513,.046)
+         if(!maintenance&&!coach&&i===5&&side===1){
+           // The passenger's folded ticket sits on the dark window sill.
+           const paper=group(g,x,1.711,1.212)
+           for(const s of [-1,1]){
+             const fold=new T.BufferGeometry()
+             fold.setAttribute('position',new T.Float32BufferAttribute([
+               0,0,0, .149*s,0,0, .235*s,.117,.026,
+               0,0,0, .235*s,.117,.026, 0,.079,.052,
+               0,.079,.052, .104*s,.096,.034, 0,.239,0],3))
+             fold.computeVertexNormals();mesh(paper,fold,new T.MeshBasicMaterial({side:T.DoubleSide,color:s<0?0xffdbaa:0xffffff}),0,0,0)
+           }
+         }
          box(g,tar,x-.076,1.834,side*1.19,.022,.528,.012)
          box(g,slate,x,1.632,side*1.185,.641,.076,.025)
        }
@@ -9315,11 +9343,15 @@ function tickTime(dt){
  vent(shell,-.217,.845,.317,.55,.25,slate)
  const strip=group(hatch)
  box(strip,silver,0,0,0,.535,.254,.054)
- plate(strip,0,0,.03,.496,.209,(c,w,h)=>{
+ const tickets=['1890','1847'].map(year=>{
+ const paper=group(strip)
+ plate(paper,0,0,.03,.496,.209,(c,w,h)=>{
    c.fillStyle='#0e414e';c.fillRect(0,0,w,h)
-   type(c,'1890',461,h*.55,312,'#ffefd0',699,'center')
+   type(c,year,461,h*.55,312,'#ffefd0',699,'center')
    c.fillStyle='#ffdd92';c.beginPath();c.moveTo(830,216);c.lineTo(890,102);c.lineTo(954,216);c.fill()
  },256)
+ return paper
+ })
  box(strip,safe,0,.132,0,.522,.033,.068)
  const returnLight=group(strip);glow(returnLight,0,.142,.051,.784,0x5affe8)
  const handle=group(recorder,.368,.938,.316),brake=group(handle)
@@ -9356,7 +9388,7 @@ function tickTime(dt){
      else sfx('latch',4,.58)
    }
  })
- bind(strip,{id:'returnStrip',name:'Return record · 1890',station:id,kind:'pull',axis:[0,1,0],
+ bind(strip,{id:'returnStrip',name:'Return record',station:id,kind:'pull',axis:[0,1,0],
    enabled:()=>S.era==='home'&&S.witnessed&&printed>.79,
    get:()=>lift,set(v){lift=cl(v,0,.415)},
    end(){if(lift>.344){sfx('latch',4,.87);window.rebuild()}lift=0}
@@ -9381,10 +9413,12 @@ function tickTime(dt){
    tick(dt){
      const home=S.era==='home'
      desk.visible=site.visible=home
-     if(!home)return
+     if(!home){lastCycle=-1;return}
      if(lastCycle!==S.cycle){lastCycle=S.cycle;rewind()}
      const hit=S.incident||{},wet=hit.shock>1,hot=hit.heat>1,signal=hit.drift>1,fail=wet||hot||signal
      const lastT=t
+     tickets[1].visible=!!(hit.hot&&hit.wet&&!S.pastFixed)
+     tickets[0].visible=!tickets[1].visible
      if(S.witnessed){stroke=.51;t=complete}
      else if(!live){
        if(!held)stroke=Math.max(0,stroke-dt*.89)
@@ -9394,6 +9428,7 @@ function tickTime(dt){
        t=Math.min(complete,t+dt)
        if(t===complete){live=false;window.observeNow();sfx('latch',4,.65)}
      }
+     window.crossingBeat=live?(t>=3?2:1):0
      handle.rotation.x=stroke/.51*2.89
      hatch.visible=!!S.witnessed
      printed=cl(printed+dt*(S.witnessed?2.73:-4),0,1)
@@ -9405,7 +9440,7 @@ function tickTime(dt){
      if(live){
        if(crossed(2.1))sfx('bell',-1,.86)
        if(crossed(2.46))sfx('strike',5,.84)
-       if(crossed(2.75))sfx('bell',-1,.8)
+       if(fail&&crossed(2.75))sfx('bell',-1,.8)
        if(crossed(3.02))sfx(fail?'heavy':'strike',4,.95)
        if(crossed(3.09)&&signal)sfx('grind',4,.79)
        if(crossed(3.28)&&wet)sfx('crack',4,.98)
@@ -9615,19 +9650,19 @@ const partitions=[]
    eraRoom.visible=ancient
    for(let o of partitions)o.visible=ancient
    returnGate.visible=S.era==='future'
-   routes.visible=returnGate.visible&&!restored()
+   routes.visible=returnGate.visible
    if(!returnGate.visible){open=0;return}
    open+=(Number(restored())-open)*(1-Math.exp(-3.6*dt))
    const surface=surfaceLevel()
    if(routes.visible){
-     const [,x,z]=destination(),len=Math.hypot(x,z-1)
+     const [,x,z]=restored()?['Archive',-5.35,-4.1]:destination(),len=Math.hypot(x,z-1)
      strand.position.set(0,surface+.04,1)
      strand.rotation.y=Math.atan2(x,z-1)
      conduit.position.z=1.12
      conduit.scale.z=len-2.14
-     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+clock*.56-j*.014)%1)))
+     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+(restored()?-1:1)*(clock*.56-j*.014)%1)%1)))
    }
-   trail.color.setHex(inSolar()?0xffbb61:0x43f9ff)
+   trail.color.setHex(restored()?0x94edb5:inSolar()?0xffbb61:0x43f9ff)
    cerulean.color.setHex(restored()?0xb0ffae:inSolar()?0xff964a:0x73eaff)
    panels.forEach((p,i)=>p.position.x=(i?1:-1)*open*.8)
    memory.position.y=1.6+surface*.35+.081*sin(clock*1.53)
@@ -10317,7 +10352,7 @@ const partitions=[]
    m.envMap=cubeMap;m.reflectivity=rim?.205:.067;m.combine=T.MixOperation
  })
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
- sun.castShadow=true;const shadowSize=denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
+ sun.castShadow=true;renderer.shadowMap.autoUpdate=!tabletSurface;const shadowSize=tabletSurface?1024:denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
  Object.assign(sun.shadow.camera,{left:-13,right:13,top:11,bottom:-12,near:.3,far:48})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00012
@@ -10689,7 +10724,7 @@ const partitions=[]
 <script>
 "use strict"
 const dates={now:'1890',future:'2140',past:'1847',home:'NOW  /  2026'}
-const opening='My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.'
+const opening='1890. Father’s workshop. If I can rebuild his pod, I can get back before she reaches the bridge.'
 function faultReport(a){
  const line=[]
  if(a.wet)line.push('A shock split the pier below the high water mark. Each tide opened it a little further.')
@@ -10735,27 +10770,60 @@ function destination(){
  if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
  return ['Fracture archive',-5.35,-4.1]
 }
-let priorStory=''
+let priorStory='',storyUntil=0
 function annotations(){
- const a=destination()
- const msg=S.era==='home'?(S.witnessed?S.outcome:'brake'):S.era==='past'?(S.pastFixed?'well':'ice'):S.era==='future'?(S.evidence?'evidence':a[0]):S.boarded?'pilot':S.coreFit?'carriage':S.fabricated?'head':S.cycle?'return':assemblyOpen()?'core':'start'
- if(msg!==priorStory){
-   priorStory=msg
-   const line=({
-     start:opening,core:S.cycle?'':opening,head:'The winding head slides over the bearing bed.',
-     carriage:'The pilot cradle is inside the carriage.',pilot:'The gauges run at different speeds.',
-     brake:'Three seconds left. The brake is holding time still.',
-     well:'The light is safe. Back to the carriage.',ice:'The displaced water froze here, before the works existed.',
-     return:'My evidence came back with me. The engine is still warm.',
-     saved:'03:18     “Dad? We’re across.”',collapse:'The footing gave way.',fire:'The relay caught fire.',
-     cascade:'Several systems failed together.',collision:'The second train never saw a red light.',
-     evidence:'Record recovered. The return field has opened.'
-   })[msg]||''
-   $('memory').textContent=line
-   $('memory').hidden=!line
-   clearTimeout(annotations.timer)
-   annotations.timer=setTimeout(()=>$('memory').hidden=true,msg==='saved'?12000:6200)
+ const a=destination(),old=S.records.at(-1)
+ const say=(key,line)=>[key,line]
+ function moment(){
+   if(S.era==='home'){
+     if(S.witnessed)return S.outcome==='saved'
+       ?say('safe','03:18  “Dad? We’re across. I’ve still got the boat.”')
+       :say('slip','The line went dead again. The recorder printed a return slip. I can pull it free.')
+     if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
+     if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
+     return say('brake','Three seconds before her call cuts out. My hand on the brake is all that’s holding the 03:17.')
+   }
+   if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well can drain.'):S.iceSplit?say('break','Water under the ice. The lamp can float up to the white line.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
+   if(a){
+     if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
+     if(window.salvaged()){
+       const stage=S.negative?.stage||0
+       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader is below the glass.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
+     }
+     return say(a[0],({
+       'Beam relay':'2140. Two trains took the same signal. The broken light paths end at the relay.',
+       Siphon:'The pier cracked under load. Water has reached the records. The siphon can clear it.',
+       'Sun shield':'Relay heat tore the sun shield. I can see daylight through the seam.',
+       'Thermal cell':'The seam is holding. One drop of coolant has to reach the wick.'
+     })[a[0]])
+   }
+   if(S.boarded)return say('pilot','Her train is still two centuries away. The year drums move when both needles hold steady.')
+   if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. I can withdraw the governor to revise it, or lift the ram to commit.'):say('head','The press has seated the weights. Pull the governor fully left to reopen the spring bed.')
+   if(assemblyOpen()){
+     if(S.slugL!==S.slugR)return say('balance','One side falls harder. Both weights need the same reach.')
+     if(old)return say('refit'+S.cycle,faultReport(old))
+     return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
+   }
+   if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
+   if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
+   if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
+   if(S.seatEarned)return say('seat','The grip came free. It fits the seat on the pod runners.')
+   if(S.cast)return say('cast','The casting has reached the journal bench. Father used this ring to steady the drive.')
+   if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
+   if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
+   return say('start',opening)
  }
+ const [key,line]=moment(),m=$('memory')
+ if(key!==priorStory){
+   priorStory=key;storyUntil=clock+(key==='safe'?12:6.5)
+   m.textContent=line||''
+   m.style.opacity='0'
+ }
+ const remaining=storyUntil-clock
+ m.hidden=!line||remaining<=0||!!releaseView||transitPass.active||!!drag||!!jump||!$('info').hidden
+ if(!m.hidden)m.style.opacity=String(Math.min(1,remaining*2,Number(m.style.opacity||0)+.09))
+ else if(releaseView||transitPass.active||jump)storyUntil=clock+5.8
 }
 function showNotebook(){
  const info=$('info');info.hidden=!info.hidden
@@ -11138,7 +11206,7 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();if(!replacing)save()}
 let joystick=$('pad')
@@ -11167,7 +11235,12 @@ canvas.onpointerdown=e=>{
  if(touches.size===2){drag?.c?.end?.();drag=null;let [a,b]=[...touches.values()];pinch={l:a.distanceTo(b),zoom};return}
  const x=e.clientX,y=e.clientY,h=rayHits(x,y),c=e.button===2?null:pick(x,y,h)
  let d=drag={x,y,yaw,pitch,h:h[0],c,interrupting,button:e.button,moved:false}
- if(!c)return
+ if(!c){
+   let part=h[0]?.object
+   while(part&&part.userData.id===undefined)part=part.parent
+   d.onMachine=!!part&&allowed(part.userData.id)&&h[0].distance<6.8
+   return
+ }
  clearTimeout(longTimer);longTimer=setTimeout(()=>{if(c.kind!=='hold'&&drag===d&&!d.moved){peekName(c.name);d.reading=true}},460)
  c.start?.()
  if(c.kind==='tap'||c.kind==='hold')return
@@ -11190,7 +11263,9 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  let dx=x-d.x,dy=y-d.y
  if(Math.hypot(dx,dy)>4){d.moved=true;if(d.reading){d.reading=false;peekName()}}
- if(!d.c){if(!d.moved)return;if(inspection)inspection.field=null;yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
+ if(!d.c){
+   if(!d.moved||inspection||S.boarded||d.onMachine)return
+   yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
  if(c.kind==='plane'){
@@ -11227,6 +11302,10 @@ function release(e){
  let c=d.c,tap=!d.moved&&!d.reading&&e.type!=='pointercancel'
  if(c){
    remember(c.station)
+   if(d.moved&&!inspection&&!S.boarded){
+     inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
+     syncLens()
+   }
    if(inspection&&(inspection.station!==c.station||!inspection.field)&&(d.moved||c.tap)){
      // A new grip establishes a fresh view after a manual interruption.
      inspection={station:c.station,field:c.id,before:{yaw,pitch,zoom}}
@@ -11238,7 +11317,7 @@ function release(e){
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
- }else if(tap&&!d.interrupting&&d.button!==2){
+ }else if(tap&&!inspection&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
    while(o&&o.userData.id===undefined)o=o.parent
    if(o){floorTap=null;if(d.h.distance<11.5){
@@ -11448,26 +11527,124 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=false,fastWindows=0
+let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0
 function adapt(dt){
  if(document.hidden||dt<=0||dt>.6)return
  sampleTime+=dt;sampleN++
- if(sampleTime<1.6)return
+ if(sampleTime<(tabletSurface?.95:1.6))return
  const average=sampleTime/sampleN,old=renderLevel
  // Keep headroom for fast touches. Raise detail only after several good windows.
- if(average>1/28)renderLevel=Math.max(0,renderLevel-(average>.064?2:1))
+ if(average>1/(tabletSurface?35:28))renderLevel=Math.max(0,renderLevel-(average>.064?2:1))
  fastWindows=average<1/49?fastWindows+1:0
- if(fastWindows>=4){renderLevel=Math.min(topLevel,renderLevel+1);fastWindows=0}
+ if(fastWindows>=(tabletSurface?10:4)){renderLevel=Math.min(topLevel,renderLevel+1);fastWindows=0}
  if(old!==renderLevel){
    renderer.setPixelRatio(renderScale())
-   lightMode=renderLevel<=1
+   lightMode=tabletSurface||renderLevel<=1
    renderer.shadowMap.autoUpdate=!lightMode;renderer.shadowMap.needsUpdate=true
  }
  sampleTime=sampleN=0
 }
 let last=performance.now(),lastSave=0,lastThroat=S.throat
+// A passenger's memory. The real viaduct simulation runs only on the return.
+let dreamTime=0,windowGlass,primed=false
+function passengerView(dt){
+ if(!windowGlass){
+   windowGlass=document.createElement('canvas')
+   windowGlass.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#030a11'
+   document.body.append(windowGlass)
+ }
+ const t=dreamTime+=dt
+ if(!primed&&t>=5.7){
+   // Submit the first workshop render beneath the blackout.
+   primed=true;for(const spec of specs)spec.tick(0)
+   tickHall(0);view(0);renderer.render(scene,cam)
+ }
+ if(t>=10){
+   windowGlass.remove();windowGlass=null;S.premonition=false;S.sawCrash=true
+   priorStory='';save();return
+ }
+ const v=windowGlass,w=Math.round(800*innerWidth/innerHeight)
+ if(v.width!==w||v.height!==800){v.width=w;v.height=800}
+ const c=v.getContext('2d'),x=w/2
+ const ramp=(a,b)=>cl((t-a)/(b-a),0,1)
+ function rect(color,l,y,a,b){c.fillStyle=color;c.fillRect(l,y,a,b)}
+ function grad(y,end,...colors){
+   const g=c.createLinearGradient(0,y,0,end)
+   colors.forEach((q,i)=>g.addColorStop(i/(colors.length-1),q));return g
+ }
+ function patch(color,...pts){
+   c.fillStyle=color;c.beginPath()
+   for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
+   c.closePath();c.fill()
+ }
+ function light(u,y,r,col){
+   const g=c.createRadialGradient(u,y,0,u,y,r)
+   g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00')
+   rect(g,u-r,y-r,2*r,2*r)
+ }
+ function lettering(s,y,size,color,font='Georgia'){
+   c.textAlign='center';c.font=size+'px '+font;c.fillStyle=color;c.fillText(s,x,y,w*.91)
+ }
+ const shock=ramp(4.9,5.55)**2
+ c.save()
+ c.translate(x,400);c.rotate(.006*sin(t*4)-shock*.18);c.scale(1.12+t*.012,1.12+t*.012);c.translate(-x,-400)
+ c.save()
+ c.beginPath();c.roundRect(x-w*.44,-165,w*.88,715,94)
+ c.clip()
+ rect(grad(-20,550,'#03121f','#19445c','#819ca1','#244153','#092837'),0,-120,w,700)
+ for(let i=0;i<84;i++){
+   let u=(i*93+90*t)%(w+160)-80,h=38+64*sin(i*31)**2
+   rect('#102838',u,335-h,90,h)
+   for(let n=0;n<8;n++)if((i+n)%3)rect('#ffdc9c88',u+n*10,344-h+7*(i%3),5,3)
+   for(let j=0;j<4;j++)rect((i+j)%3?'#ffd096aa':'#94ecebaa',u+j*15,352+sin(i)*7,4,1+sin(i+j)**2*47)
+   rect('#ffd8ac',u,320,29,4);light(u,320,34,'#ffaf6544')
+ }
+ for(let j=0;j<220;j++)rect('#90d5e933',(j*71+t*120)%(w+80)-80,340+j%71*3,57,1.3)
+ for(let i=-1;i<w/410+1;i++){
+   let u=i*410+(t*664)%410
+   patch('#081722',u,-30,u+42,-30,u+415,570,u+370,570)
+   rect('#06131e',u,0,44,565);rect('#507283',u,0,4,560)
+   rect('#ffc68e',u-10,209,68,6);light(u,210,97,'#ff975e80')
+ }
+ rect('#0d1a24',0,413,w,13);rect('#83acb9',0,413,w,2)
+ for(let i=0;i<370;i++){
+   const u=i*239%w,y=(i*79+t*(i%7+2))%555
+   rect('#b9e8ed55',u,y,2,3+i%5);rect('#02152466',u-1,y+3+i%5,4,2)
+ }
+ c.globalCompositeOperation='screen'
+ for(let j of [-1,1]){
+   const u=x+170+j*97,y=270+shock*138,r=6+shock*72
+   light(u,y,r*8,'#d0faff');light(u,y,r*2,'#ffffff');rect('#bbf8ff66',u-r*9,y,r*18,3)
+ }
+ patch('#ffedce22',x-540,27,x+250,27,x+355,48,x-475,48)
+ c.restore()
+ rect(grad(540,690,'#020c13','#63808c','#172b38','#081926','#030a11'),0,540,w,370)
+ rect('#c1e0db88',0,560,w,2)
+ lettering('M E R I D I A N     /     0 1                                      03 · 16 · 57',131,23,'#dcf7f6','monospace')
+ c.translate(x-80+shock*590,558-112*shock+sin(16*t)*2);c.rotate(-shock*.59)
+ light(0,0,208,'#ffa87344')
+ patch('#fcdfaa',-157,-74,0,-120,144,-74,0,-48)
+ patch('#b6966b',-157,-74,0,-98,144,-74,0,-48)
+ patch('#fff1ce',-95,-39,0,-164,0,-12);patch('#c19f79',0,-164,98,-39,0,-12)
+ patch(grad(-65,0,'#ffedc6','#d59f6b'),-157,-74,0,-43,93,0,-90,0)
+ patch('#fff6db',144,-74,90,0,-91,0)
+ c.restore()
+ rect(grad(550,790,'#020b1300','#020b13'),0,550,w,250)
+ rect('rgba(2,8,14,'+Math.max(1-ramp(0,.5),ramp(5.48,5.59))+')',0,0,w,800)
+ if(t<5.5){
+   c.globalAlpha=Math.min(ramp(.25,.7),1-ramp(4.95,5.4))
+   lettering(t<3?'“Dad, I kept the boat you folded.”':'“Can you see me from the bridge?”',710,39,'#fff1df')
+ }else{
+   c.globalAlpha=Math.min(ramp(5.85,6.4),1-ramp(9.4,10))
+   lettering('03 · 17',303,32,'#9ad8df','monospace')
+   lettering('My daughter takes that train tomorrow.',404,46,'#fff1df')
+   lettering('I have until then to stop it.',469,40,'#fff1df')
+ }
+ c.globalAlpha=1
+}
 function frame(now){
  if(window.halted){last=now;requestAnimationFrame(frame);return}
+ if(S.premonition){passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
  for(let spec of specs)spec.tick(dt)
@@ -11481,6 +11658,8 @@ function frame(now){
 }
 window.onpagehide=()=>{if(!replacing)save()}
 S.boarded=false;S.run=false;S.throttle=S.beltL=S.beltR=S.glassDraw=S.rpm=S.dwell=0
+if(window.storyHost?.firstVision)S.premonition=true
+if(S.premonition)S.era='now'
 zone();arrive()
 if(window.storyHost){
  const host=window.storyHost
@@ -11495,6 +11674,8 @@ if(window.storyHost){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()
 }
+window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight()}}
 window.haltGame=on=>{
   if(on){
    window.halted=true;walkTo=null;window.onblur();$('nub').style.transform='';WorksSound.mute?.()

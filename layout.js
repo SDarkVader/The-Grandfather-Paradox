@@ -110,19 +110,19 @@ const partitions=[]
    eraRoom.visible=ancient
    for(let o of partitions)o.visible=ancient
    returnGate.visible=S.era==='future'
-   routes.visible=returnGate.visible&&!restored()
+   routes.visible=returnGate.visible
    if(!returnGate.visible){open=0;return}
    open+=(Number(restored())-open)*(1-Math.exp(-3.6*dt))
    const surface=surfaceLevel()
    if(routes.visible){
-     const [,x,z]=destination(),len=Math.hypot(x,z-1)
+     const [,x,z]=restored()?['Archive',-5.35,-4.1]:destination(),len=Math.hypot(x,z-1)
      strand.position.set(0,surface+.04,1)
      strand.rotation.y=Math.atan2(x,z-1)
      conduit.position.z=1.12
      conduit.scale.z=len-2.14
-     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+clock*.56-j*.014)%1)))
+     pulse.forEach((o,j)=>o.position.set(0,.014,1.12+(len-2.14)*((1+(restored()?-1:1)*(clock*.56-j*.014)%1)%1)))
    }
-   trail.color.setHex(inSolar()?0xffbb61:0x43f9ff)
+   trail.color.setHex(restored()?0x94edb5:inSolar()?0xffbb61:0x43f9ff)
    cerulean.color.setHex(restored()?0xb0ffae:inSolar()?0xff964a:0x73eaff)
    panels.forEach((p,i)=>p.position.x=(i?1:-1)*open*.8)
    memory.position.y=1.6+surface*.35+.081*sin(clock*1.53)

@@ -1,6 +1,6 @@
 "use strict"
 const dates={now:'1890',future:'2140',past:'1847',home:'NOW  /  2026'}
-const opening='My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.'
+const opening='1890. Father’s workshop. If I can rebuild his pod, I can get back before she reaches the bridge.'
 function faultReport(a){
  const line=[]
  if(a.wet)line.push('A shock split the pier below the high water mark. Each tide opened it a little further.')
@@ -46,27 +46,60 @@ function destination(){
  if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
  return ['Fracture archive',-5.35,-4.1]
 }
-let priorStory=''
+let priorStory='',storyUntil=0
 function annotations(){
- const a=destination()
- const msg=S.era==='home'?(S.witnessed?S.outcome:'brake'):S.era==='past'?(S.pastFixed?'well':'ice'):S.era==='future'?(S.evidence?'evidence':a[0]):S.boarded?'pilot':S.coreFit?'carriage':S.fabricated?'head':S.cycle?'return':assemblyOpen()?'core':'start'
- if(msg!==priorStory){
-   priorStory=msg
-   const line=({
-     start:opening,core:S.cycle?'':opening,head:'The winding head slides over the bearing bed.',
-     carriage:'The pilot cradle is inside the carriage.',pilot:'The gauges run at different speeds.',
-     brake:'Three seconds left. The brake is holding time still.',
-     well:'The light is safe. Back to the carriage.',ice:'The displaced water froze here, before the works existed.',
-     return:'My evidence came back with me. The engine is still warm.',
-     saved:'03:18     “Dad? We’re across.”',collapse:'The footing gave way.',fire:'The relay caught fire.',
-     cascade:'Several systems failed together.',collision:'The second train never saw a red light.',
-     evidence:'Record recovered. The return field has opened.'
-   })[msg]||''
-   $('memory').textContent=line
-   $('memory').hidden=!line
-   clearTimeout(annotations.timer)
-   annotations.timer=setTimeout(()=>$('memory').hidden=true,msg==='saved'?12000:6200)
+ const a=destination(),old=S.records.at(-1)
+ const say=(key,line)=>[key,line]
+ function moment(){
+   if(S.era==='home'){
+     if(S.witnessed)return S.outcome==='saved'
+       ?say('safe','03:18  “Dad? We’re across. I’ve still got the boat.”')
+       :say('slip','The line went dead again. The recorder printed a return slip. I can pull it free.')
+     if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
+     if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
+     return say('brake','Three seconds before her call cuts out. My hand on the brake is all that’s holding the 03:17.')
+   }
+   if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well can drain.'):S.iceSplit?say('break','Water under the ice. The lamp can float up to the white line.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
+   if(a){
+     if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
+     if(window.salvaged()){
+       const stage=S.negative?.stage||0
+       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader is below the glass.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
+     }
+     return say(a[0],({
+       'Beam relay':'2140. Two trains took the same signal. The broken light paths end at the relay.',
+       Siphon:'The pier cracked under load. Water has reached the records. The siphon can clear it.',
+       'Sun shield':'Relay heat tore the sun shield. I can see daylight through the seam.',
+       'Thermal cell':'The seam is holding. One drop of coolant has to reach the wick.'
+     })[a[0]])
+   }
+   if(S.boarded)return say('pilot','Her train is still two centuries away. The year drums move when both needles hold steady.')
+   if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. I can withdraw the governor to revise it, or lift the ram to commit.'):say('head','The press has seated the weights. Pull the governor fully left to reopen the spring bed.')
+   if(assemblyOpen()){
+     if(S.slugL!==S.slugR)return say('balance','One side falls harder. Both weights need the same reach.')
+     if(old)return say('refit'+S.cycle,faultReport(old))
+     return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
+   }
+   if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
+   if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
+   if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
+   if(S.seatEarned)return say('seat','The grip came free. It fits the seat on the pod runners.')
+   if(S.cast)return say('cast','The casting has reached the journal bench. Father used this ring to steady the drive.')
+   if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
+   if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
+   return say('start',opening)
  }
+ const [key,line]=moment(),m=$('memory')
+ if(key!==priorStory){
+   priorStory=key;storyUntil=clock+(key==='safe'?12:6.5)
+   m.textContent=line||''
+   m.style.opacity='0'
+ }
+ const remaining=storyUntil-clock
+ m.hidden=!line||remaining<=0||!!releaseView||transitPass.active||!!drag||!!jump||!$('info').hidden
+ if(!m.hidden)m.style.opacity=String(Math.min(1,remaining*2,Number(m.style.opacity||0)+.09))
+ else if(releaseView||transitPass.active||jump)storyUntil=clock+5.8
 }
 function showNotebook(){
  const info=$('info');info.hidden=!info.hidden

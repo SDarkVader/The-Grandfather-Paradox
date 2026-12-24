@@ -15,9 +15,17 @@ The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140
 
 Choose **New game**. Each start gets its own timeline.
 
-- **Begin the story** opens the complete workshop. Find the parts and build the escape pod from the floor up.
+- **Begin the story** starts inside the first carriage. The brief vision leads into the 1890 workshop. Find the parts and build the escape pod from the floor up.
 - **Build the pod** starts at the docked chassis. Raise the rear bulkhead, fit the shoulders, seat and canopy, then build the core.
 - **Start at the workbench** opens the bearing bed inside an assembled pod.
+
+### Changing a crossing
+
+After sampling the archive in 2140, follow the returning light to the centre. At the crossing, pull the striped brake and watch the first carriage. After failure, lift the printed date slip. A compound failure may take you through 1847 first.
+
+Back in the workshop, change the weights on both arms. To change the leaf span, lift the saddle pin before sliding it. If you have already pressed the bed, pull the governor past the left stop or use **Pause → Reopen spring bed** before the ram seats the drive. Once committed, use the story map to branch from the press or finish that crossing.
+
+Tap a machine to inspect it. A missed drag stays in that view. Use the back arrow or walk away to look around.
 
 ### Saves and updates
 

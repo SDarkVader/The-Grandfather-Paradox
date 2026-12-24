@@ -127,6 +127,11 @@ function testInspection(){
        const p=project(grip(ctl(id)))
        verify(p.y>14&&p.y<h-14&&pick(p.x,p.y)===ctl(id),'Clipped or blocked '+id)
      }
+     const steady=pose()
+     const miss={clientX:w*.09,clientY:h*.1,pointerId:29,button:0}
+     canvas.onpointerdown(miss)
+     canvas.onpointermove({...miss,clientX:w*.8,clientY:h*.7})
+     canvas.onpointerup(miss);advance(.1);checkPose(steady)
      back();advance(.81);checkPose(before)
    }
  }
@@ -257,6 +262,17 @@ function pilot(){
 
 function build(code){
  const [r,s,h]=code.split('').map(Number)
+ if(S.cycle===1){
+   const previous=S.records.at(-1),count=S.records.length
+   assembleCore(...previous.parts)
+   advance(.72)
+   m('governor',.97);advance(.3)
+   m('governor',-.245);advance(.5)
+   verify(assemblyOpen()&&S.records.length===count&&!S.coreSpin,'Governor did not reopen the spring bed')
+   for(const key of ['slugL','slugR','springPin','jacketHose']){
+     verify(validControl(controls.find(c=>c.id===key)),'Missing refit grip '+key)
+   }
+ }
  assembleCore(r,s,h,!S.cycle)
  advance(1)
  snap('head')

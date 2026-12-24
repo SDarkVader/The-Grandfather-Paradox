@@ -113,9 +113,9 @@ function newGame(){
  crossing.style.backgroundImage='url('+BAYS.crossing+')'
  const clock=node('span','', '03:16:57')
  crossing.append(clock)
- note('My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.')
+ note('Meridian Works  /  First passage')
  const p=current(),next=p.slots.length+1
- row('book','Begin the story','Earn the parts in the 1890 workshop.',()=>start(makeSlot('Story '+next,'story')))
+ row('book','Begin the story','Three seconds before the collision.',()=>start(makeSlot('Story '+next,'story')))
  row('pod','Build the pod','Fit the hull, seat, canopy and core.',()=>start(makeSlot('Pod '+next,'pod',podCheckpoint())))
  row('tool','Start at the workbench','Build the core in the finished pod.',()=>start(makeSlot('Workbench '+next,'core',copy(BENCH))))
  note('Each start gets its own save.')
@@ -163,25 +163,28 @@ function storyMap(slot){
  else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
  sectionDrawing(s,slot?.marks)
  const route=add(node('div','map'))
- const step=(name,met,parent=route)=>{
+ const attempt=s.records?.find(r=>r.cycle===(s.cycle||0))
+ const step=(name,met,parent=route,here=false)=>{
   const n=node('div','node'+(met?' met':''),name)
-  n.setAttribute('aria-label',name+(met?', reached':', ahead'));parent.append(n)
+  if(here)n.setAttribute('aria-current','step')
+  n.setAttribute('aria-label',name+(here?', here':met?', reached':', ahead'));parent.append(n)
  }
- step('1890  /  Meridian Works',!!slot)
+ step('1890  /  Meridian Works',!!slot,route,s.era==='now')
  const branches=node('div','fork');route.append(branches)
  for(const [name,met] of workshop(s))step(name,met,branches)
  step('Carriage assembled',s.canopyFit&&s.ringTrue&&s.keelFit&&s.seatFit&&s.shellFit)
- step('Core fitted',s.coreFit||s.cycle)
- step('2140  /  Survey station',s.era==='future'||s.records?.length)
- const signals=[['Siphon','pump','wet'],['Solar shield','heat','hot'],['Beam relay','signal','late']].filter(([n,k,key])=>s.calibrated?.[k]||s.incident?.[key])
+ step('Core fitted',s.coreFit)
+ step('2140  /  Survey station',s.era==='future'||attempt,route,s.era==='future'&&!s.evidence)
+ const signals=[['Siphon','pump','wet'],['Solar shield','heat','hot'],['Beam relay','signal','late']].filter(([n,k,key])=>s.incident?.[key])
  if(signals.length){
   const forks=node('div','fork');route.append(forks)
   for(const [title,k,key] of signals)step(title,s.calibrated?.[k]||({wet:s.futureDry,hot:s.cellFit,late:s.beamPower})[key],forks)
  }
- step('Recover the crossing record',s.records?.length)
- step('Now  /  Meridian Viaduct',s.records?.some(r=>r.witnessed)||s.era==='home')
- if(s.pastFixed||s.era==='past')step('1847  /  Foundation well',true)
- step('Bring her home',savedTrain(s))
+ step('Recover the crossing record',attempt)
+ if(s.era==='future'&&s.evidence)step('Return field',true,route,true)
+ step('Now  /  Meridian Viaduct',attempt?.witnessed||s.era==='home',route,s.era==='home'&&!s.witnessed)
+ if(s.era==='past')step('1847  /  Foundation well',true,route,true)
+ step('Bring her home',attempt?.witnessed&&attempt.outcome==='saved')
  if(s.records?.length){
   label('Crossing history')
   for(const r of s.records.slice().reverse()){
@@ -219,6 +222,9 @@ function pauseMenu(){
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')
+ if(frame.contentWindow.canRefit?.())button('Reopen spring bed',()=>{
+  frame.contentWindow.refit();panel.close()
+ })
  displayOption()
  button('Save a copy',()=>ask('Save a copy','Save name','Checkpoint '+(current().slots.length+1),'Save game',name=>{
   const duplicate={...copy(playing()),id:uid(),name,time:Date.now()}
@@ -261,7 +267,7 @@ function launch(){
    audioContext.resume().catch(()=>{})
   }catch{}
  }
- session={id,audioContext,state:copy(slot.state||{}),sound:library.sound,
+ session={id,audioContext,firstVision:slot.mode==='story'&&!slot.state,state:copy(slot.state||{}),sound:library.sound,
   save(state){if(session?.id===id&&playing()===slot)saveFrame(state)},
   onSound(value){if(session?.id===id){library.sound=value;persist()}},
   pause:pauseGame,

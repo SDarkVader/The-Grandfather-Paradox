@@ -41,7 +41,13 @@ GitHub Pages serves `main` at `/(root)` over HTTPS. Keep `.nojekyll` and relativ
 
 The internal era names predate the current story. `now` means the **1890 workshop**, `future` the **2140 survey station**, `home` **Now in 2026** and `past` the **1847 well**.
 
-## Workshop mechanisms in 0.9.0
+## Story and recovery in 0.9.2
+
+The host sets `firstVision` on a new story. `passengerView` draws a separate ten-second prologue with the workshop underneath. A save during it resumes at the start of the vision. Finishing clears `S.premonition` and leaves the crossing records untouched. The home scene uses the real build and the archive. `backToWorks()` retains the recorded attempt and opens the bed. `reopenBed()` reverses only a pending proof. Governor withdrawal and pause share this path.
+
+Large touch displays starting at 600 CSS pixels on the short side have a separate adaptive pixel budget, 1024 shadow maps and six shadow refreshes per second. Run `npm run test:density` for the phone and tablet checks. Emulated load verifies the policy. Measure frame pacing on device before tuning it further.
+
+## Workshop mechanisms
 
 **Waterworks.** The pans accept three weights each. Suspended weights do not load a pan. Head is the signed difference and flow the total. At 10 against 4 the correct readings are 6 and 14. The cap must unload to reset. The accumulator stroke releases the keel after the belt is transferred.
 

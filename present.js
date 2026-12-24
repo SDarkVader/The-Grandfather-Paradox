@@ -269,6 +269,18 @@
          for(let j of [-1,1])box(g,smoke,x+.181*j,1.832,side*1.214,.249,.49,.039)
        }else{
          box(g,i===0||i===5?sea:warm,x,1.846,side*1.155,.619,.513,.046)
+         if(!maintenance&&!coach&&i===5&&side===1){
+           // The passenger's folded ticket sits on the dark window sill.
+           const paper=group(g,x,1.711,1.212)
+           for(const s of [-1,1]){
+             const fold=new T.BufferGeometry()
+             fold.setAttribute('position',new T.Float32BufferAttribute([
+               0,0,0, .149*s,0,0, .235*s,.117,.026,
+               0,0,0, .235*s,.117,.026, 0,.079,.052,
+               0,.079,.052, .104*s,.096,.034, 0,.239,0],3))
+             fold.computeVertexNormals();mesh(paper,fold,new T.MeshBasicMaterial({side:T.DoubleSide,color:s<0?0xffdbaa:0xffffff}),0,0,0)
+           }
+         }
          box(g,tar,x-.076,1.834,side*1.19,.022,.528,.012)
          box(g,slate,x,1.632,side*1.185,.641,.076,.025)
        }
@@ -355,11 +367,15 @@
  vent(shell,-.217,.845,.317,.55,.25,slate)
  const strip=group(hatch)
  box(strip,silver,0,0,0,.535,.254,.054)
- plate(strip,0,0,.03,.496,.209,(c,w,h)=>{
+ const tickets=['1890','1847'].map(year=>{
+ const paper=group(strip)
+ plate(paper,0,0,.03,.496,.209,(c,w,h)=>{
    c.fillStyle='#0e414e';c.fillRect(0,0,w,h)
-   type(c,'1890',461,h*.55,312,'#ffefd0',699,'center')
+   type(c,year,461,h*.55,312,'#ffefd0',699,'center')
    c.fillStyle='#ffdd92';c.beginPath();c.moveTo(830,216);c.lineTo(890,102);c.lineTo(954,216);c.fill()
  },256)
+ return paper
+ })
  box(strip,safe,0,.132,0,.522,.033,.068)
  const returnLight=group(strip);glow(returnLight,0,.142,.051,.784,0x5affe8)
  const handle=group(recorder,.368,.938,.316),brake=group(handle)
@@ -396,7 +412,7 @@
      else sfx('latch',4,.58)
    }
  })
- bind(strip,{id:'returnStrip',name:'Return record · 1890',station:id,kind:'pull',axis:[0,1,0],
+ bind(strip,{id:'returnStrip',name:'Return record',station:id,kind:'pull',axis:[0,1,0],
    enabled:()=>S.era==='home'&&S.witnessed&&printed>.79,
    get:()=>lift,set(v){lift=cl(v,0,.415)},
    end(){if(lift>.344){sfx('latch',4,.87);window.rebuild()}lift=0}
@@ -421,10 +437,12 @@
    tick(dt){
      const home=S.era==='home'
      desk.visible=site.visible=home
-     if(!home)return
+     if(!home){lastCycle=-1;return}
      if(lastCycle!==S.cycle){lastCycle=S.cycle;rewind()}
      const hit=S.incident||{},wet=hit.shock>1,hot=hit.heat>1,signal=hit.drift>1,fail=wet||hot||signal
      const lastT=t
+     tickets[1].visible=!!(hit.hot&&hit.wet&&!S.pastFixed)
+     tickets[0].visible=!tickets[1].visible
      if(S.witnessed){stroke=.51;t=complete}
      else if(!live){
        if(!held)stroke=Math.max(0,stroke-dt*.89)
@@ -434,6 +452,7 @@
        t=Math.min(complete,t+dt)
        if(t===complete){live=false;window.observeNow();sfx('latch',4,.65)}
      }
+     window.crossingBeat=live?(t>=3?2:1):0
      handle.rotation.x=stroke/.51*2.89
      hatch.visible=!!S.witnessed
      printed=cl(printed+dt*(S.witnessed?2.73:-4),0,1)
@@ -445,7 +464,7 @@
      if(live){
        if(crossed(2.1))sfx('bell',-1,.86)
        if(crossed(2.46))sfx('strike',5,.84)
-       if(crossed(2.75))sfx('bell',-1,.8)
+       if(fail&&crossed(2.75))sfx('bell',-1,.8)
        if(crossed(3.02))sfx(fail?'heavy':'strike',4,.95)
        if(crossed(3.09)&&signal)sfx('grind',4,.79)
        if(crossed(3.28)&&wet)sfx('crack',4,.98)

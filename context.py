@@ -9,7 +9,7 @@ groups = {
     'water': 'water.js water-test.cjs pump-test.cjs game.js',
     'pod': 'pod.js pod-lift.js pod-seat.js pod-hall.js rigging.js game.js pod-test.cjs pointer-tests.js bench.json',
     'sound': 'audio.js audio-test.cjs listen.cjs game.js title/menu.js',
-    'story': 'engine.js chronology.js passage.js notes.js API.md',
+    'story': 'engine.js chronology.js passage.js present.js notes.js game.js title/ledger.js title/menu.js API.md',
     'core': 'assembly.js core.js chronology.js passage.js rigging.js assembly-test.js bench.json',
     'survey': 'forensics.js optics.js tide.js membrane.js cell.js forensic-test.js',
     'profiles': 'title/ledger.js title/menu.js engine.js save-test.cjs',
