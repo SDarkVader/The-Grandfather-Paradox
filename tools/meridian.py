@@ -67,7 +67,9 @@ def request():
     text = "".join(c["text"] for o in response["output"] for c in o.get("content",[]) if c["type"]=="output_text")
     data=json.loads(text)
     check(data["edits"] and all(e["file"] in names for e in data["edits"]), "No permitted patch")
-    changes(data)
+    patch = changes(data)
+    if not os.environ.get("TASK","").strip():
+        check(set(patch)=={"chapter2/route.cjs","chapter2/route-test.cjs"}, "First ticket requires both isolated files only")
     proposal.write_text(json.dumps(data))
     print("API token usage",response.get("usage"))
 
