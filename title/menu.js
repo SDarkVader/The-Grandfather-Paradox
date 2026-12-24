@@ -308,3 +308,9 @@ window.addEventListener('storage',e=>{
  if(frame||panel.open||storageWarning){storageWarning='Another tab is using this profile. Reload to use its latest save.';showWarning()}
  else{openLibrary();render();lights(true)}
 })
+
+// Older home-screen webviews can still claim a downward drag. Cancel only
+// movement on the title artwork, leaving taps and scrollable menus alone.
+el('landing').addEventListener('touchmove',event=>{
+ if(event.cancelable)event.preventDefault()
+},{passive:false})

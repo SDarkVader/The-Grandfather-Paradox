@@ -1,6 +1,9 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--copper:#ff963b;--ice:#78e4e7;--line:#52757b69;--white:#f0f4ed;--edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right),16px);--display:"Space Grotesk",sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
-body{margin:0;background:#040d12;color:var(--white);font:500 16px/1.45 "DM Sans",sans-serif}
+/* Only a menu or journal leaf may scroll. Keep the launch surface stationary. */
+html,body{overflow:hidden;overscroll-behavior:none}
+html{height:100%}
+body{position:fixed;inset:0;margin:0;background:#040d12;color:var(--white);font:500 16px/1.45 "DM Sans",sans-serif}
 [hidden]{display:none!important}
 button,a,input{font:inherit;touch-action:manipulation;color:inherit}
 button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:12px;background:none;border:0;padding:0;min-height:44px;-webkit-tap-highlight-color:transparent;transition:color .18s,transform .18s}
@@ -10,7 +13,7 @@ button:active,a:active{transform:translateY(1px)}
 i,svg{display:block;width:21px;height:21px;flex:none}
 svg{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65}
 i{color:var(--ice)}
-#landing{position:relative;height:100vh;height:100dvh;min-height:0;isolation:isolate;overflow:hidden;--deck:min(34vh,20vw)}
+#landing{position:absolute;inset:0;touch-action:none;overscroll-behavior:none;min-height:0;isolation:isolate;overflow:hidden;--deck:min(34vh,20vw)}
 #sky,#sky img,#sky canvas,#sky:after{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 #sky{z-index:-1;height:calc(100% - var(--deck)*.32);overflow:hidden}
 #sky img{object-fit:cover;object-position:52.5% 50%}
@@ -54,7 +57,7 @@ footer button,#updates{pointer-events:auto;font:600 12px var(--mono);text-transf
 .ready .led{background:#b9ea75;box-shadow:0 0 9px #d4f66a75}
 #offline{color:#aec7c8}
 #install i,#install svg{width:17px;height:17px}
-dialog{background:none;color:var(--white);border:0;position:fixed;margin:auto;max-width:100%;width:min(490px,96vw);max-height:94vh;max-height:94dvh;padding:0 max(5px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));scrollbar-color:#37565b transparent;overscroll-behavior:contain}
+dialog{background:none;color:var(--white);border:0;position:fixed;margin:auto;max-width:100%;width:min(490px,96vw);max-height:94vh;max-height:94dvh;padding:0 max(5px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));scrollbar-color:#37565b transparent;overscroll-behavior:none;overflow-y:auto}
 dialog[open]{animation:appear .2s ease-out}
 dialog::backdrop{background:radial-gradient(ellipse at center,#00121af7 12%,#021118d9 72%,#031016a6);backdrop-filter:blur(5px)}
 .cap{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;gap:6px}

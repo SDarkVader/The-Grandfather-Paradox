@@ -12,6 +12,26 @@ await p.addInitScript(()=>{
 })
 await p.route('http://127.0.0.1:43993/**',r=>r.fulfill({path:process.cwd()+'/index.html',contentType:'text/html'}));await p.goto('http://127.0.0.1:43993/')
 assert.equal(await p.evaluate(()=>window.requested),'landscape')
+const session=await p.context().newCDPSession(p)
+await p.evaluate(()=>window.launchToken=94)
+for(const [width,height] of [[568,320],[844,390],[932,430],[390,844]]){
+ await p.setViewportSize({width,height})
+ await p.waitForTimeout(150)
+ const pull=(type,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:width*.52,y}]})
+ await pull('touchStart',height*.16)
+ for(let i=1;i<=10;i++){await p.waitForTimeout(32);await pull('touchMove',height*(.16+i*.06))}
+ await p.waitForTimeout(120)
+ await pull('touchEnd',0)
+ await p.waitForTimeout(180)
+ assert(await p.evaluate(()=>{
+   const root=document.scrollingElement,box=document.querySelector('#landing').getBoundingClientRect()
+   return window.launchToken===94&&scrollY===0&&scrollX===0&&root.scrollHeight<=innerHeight+1&&root.scrollWidth<=innerWidth+1&&
+    getComputedStyle(root).overscrollBehaviorY==='none'&&Math.abs(box.top)<1&&Math.abs(box.left)<1&&
+    Math.abs(box.width-innerWidth)<1&&Math.abs(box.height-innerHeight)<1
+ }), 'Stationary launch at '+width+' x '+height)
+}
+console.log('Opening fits and stays put through four downward swipes')
+await session.detach()
 await p.locator('#play').tap()
 await p.waitForTimeout(350)
 assert(await p.getByText('Start at the workbench',{exact:true}).isVisible())
