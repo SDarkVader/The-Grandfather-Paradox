@@ -277,6 +277,13 @@ function build(code){
    m('governor',.97);advance(.3)
    m('governor',-.245);advance(.5)
    verify(assemblyOpen()&&S.records.length===count&&!S.coreSpin,'Governor did not reopen the spring bed')
+   if(previous.outcome!=='saved'){
+     assembleCore(...previous.parts);advance(.72)
+     m('governor',.97)
+     advance(2);m('ram',.55);advance(.6)
+     verify(!jump&&S.era==='now'&&!S.coreFit,'Duplicate failed build escaped')
+   }
+   verify(assemblyOpen()&&S.records.length===count&&!S.coreSpin,'Governor did not reopen the spring bed')
    for(const key of ['slugL','slugR','springPin','jacketHose']){
      verify(validControl(controls.find(c=>c.id===key)),'Missing refit grip '+key)
    }
@@ -333,16 +340,19 @@ function useReturnOrb(){
  advance(5.3)
  verify(cam.position.distanceTo(eye)>1&&eye.equals(footing),'Signal chase camera')
  advance(2.8)
- verify(validControl(orb)&&cam.position.equals(footing),'Return orb or camera missing')
- back();advance(.86)
+ verify(!inspection&&!lockedView()&&cam.position.equals(footing),'Chase returned to spent station')
+ verify(project(grip(orb)).distanceTo(new T.Vector2(innerWidth/2,innerHeight/2))<32,'Gate out of view')
  }else advance(1)
- stand(0,4.24,0,1.6,1)
- keys.KeyW=1;advance(1);keys.KeyW=0;advance(.1)
- verify(!jump&&S.era==='future','Walking bypassed orb')
+ stand(0,5.24,0,1.6,1)
  const tap=()=>{
    const q=project(grip(orb)),e={clientX:q.x,clientY:q.y,pointerId:1,button:0}
    canvas.onpointerdown(e);canvas.onpointerup(e)
  }
+ tap();advance(.55)
+ verify(!inspection&&!jump&&!validControl(orb),'Remote gate access')
+ inspect(orb.station,grip(orb));verify(!inspection,'Frame bypassed range')
+ keys.KeyW=1;advance(1.8);keys.KeyW=0;advance(.1)
+ verify(validControl(orb)&&!jump&&S.era==='future','Approach failed')
  tap();advance(.55)
  verify(inspection?.station===orb.station&&!jump,'First orb tap')
  tap();verify(jump?.to==='home','Second orb tap')

@@ -42,10 +42,12 @@ function allowed(i){
  if(S.era==='now')return S.coreFit?i===4:[0,1,2,3,4,5,coreIndex,window.assemblyIndex].includes(i)
  if(S.era==='past')return i===window.tideIndex||i===4&&S.pastFixed
  if(S.era==='home')return i===window.presentIndex
- return i===window.returnIndex&&restored()||i===window.archiveIndex||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
+ if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=2.55
+ if(restored())return false
+ return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.id==='returnOrb'?13:c.id==='enter'?4.4:8.4
+const range=c=>c.id==='returnOrb'?3:c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -236,12 +238,18 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if(i===window.returnIndex&&c?.id!=='returnOrb')return
+ if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
  const field=inspectField(i,p,c)
  remember(i)
  inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
  walkTo=floorTap=null;stick=[0,0];keys={};walking=false
  $('nub').style.transform=''
- if(pressStation(i))inspection.settle=0
+ if(S.era==='home'||S.era==='future'){
+   inspection.fixed=stationLens(i)
+   inspection.settle=0
+ }
+ else if(pressStation(i))inspection.settle=0
  else if(field)playAngles([[field,.43]])
  syncLens()
 }
@@ -347,7 +355,7 @@ function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump||window.halted||S.premonition)return
- if(inspection&&pressStation(inspection.station)&&inspection.settle<.38)return
+ if(inspection?.settle<.38)return
  if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
@@ -601,10 +609,15 @@ const releaseShots={
  ]]}
 }
 let releaseView=null
+function faceReturn(){
+ inspection=null;sequence=look=walkTo=null;focus=-1;zoom=1
+ yaw=Math.atan2(eye.x,eye.z-1);pitch=Math.atan2(1.6-eye.y,Math.hypot(eye.x,eye.z-1))
+ syncLens()
+}
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
- if(name==='signal'){releaseView=null;return}
+ if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
  if(name!=='transfer'){
    podCycle.finish(name)
    sfx('podStop',4)
@@ -672,6 +685,29 @@ function travelLens(){
 }
 // The lens sits on the press normal. The player's saved pose stays in
 // the aisle. Both tools occupy the same fixture and share one focus lock.
+// Fit the entire swept volume, including the raised hand and the lowest
+// release point. Measure at the front face rather than the panel centre.
+function stationLens(i){
+ if(i===window.returnIndex){
+   const d=Math.hypot(eye.x,eye.z-1)
+   return [eye.x,1.6,eye.z,Math.atan2(eye.x,eye.z-1),2.18,2.18,eye.z-d]
+ }
+ if(i===window.presentIndex)return [0,1.68,5.65,0,2.52,3.52,3.42]
+ if(i===window.tideIndex)return [-5.83,1.79,1.36,pi,4.38,6.34,5.78]
+ const {x,y,z}=stations[i].position,south=z>0
+ const v=specs[i].views[0],front=z+(south?-1:1)*.83
+ return [x,y,z+(south?-1:1)*5.4,south?pi:0,v.span*1.08,v.width*1.13,front]
+}
+function frameStation(dt){
+ const q=inspection
+ if(!q?.fixed)return
+ q.settle=Math.min(.38,q.settle+dt)
+ const [x,y,z,a,h,w,front]=q.fixed,t=easeLens(q.settle/.38)
+ cam.position.lerp(V(x,y,z),t)
+ cam.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),a),t)
+ const span=Math.max(h,w/cam.aspect)
+ cam.fov+=(360/pi*Math.atan(span/(2*Math.abs(front-z)))-cam.fov)*t
+}
 function pressLens(dt){
  const q=inspection
  if(!q||!pressStation(q.station)||S.coreFit)return
@@ -692,6 +728,11 @@ function pressLens(dt){
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
 function view(dt){
+ if(restored()&&!jump&&inspection?.station!==window.returnIndex){
+   if(releaseView?.name==='signal'){
+     if(clock-releaseView.start>=7.08&&inspection)faceReturn()
+   }else if(inspection)faceReturn()
+ }
  walk(dt)
  followContact(dt)
  advanceAngles(dt)
@@ -703,7 +744,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- pressLens(dt);travelLens();frameRelease()
+ frameStation(dt);pressLens(dt);travelLens();frameRelease()
  if(jump?.to==='home'&&S.era==='future'){
    const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
    cam.position.lerp(target,1.06*f)

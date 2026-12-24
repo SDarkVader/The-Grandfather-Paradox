@@ -127,6 +127,12 @@ const partitions=[]
    const linked=restored(),t=releaseView?.name==='signal'?clock-releaseView.start:10
    const charge=linked?cl((t-6.12)/.7,0,1):0
    open+=(charge-open)*(1-Math.exp(-7*dt))
+   // The aperture indexes on its floor bearing after the charge arrives.
+   // Keep the opening clear even when approached along the archive wall.
+   const bearing=returnGate.rotation.y
+   const delta=Math.atan2(eye.x,eye.z-1)-bearing
+   if(!linked)returnGate.rotation.y=0
+   else if(t>6.95)returnGate.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-dt*6))
    const surface=surfaceLevel()
    if(routes.visible){
      const [label,x,z]=linked?['Fracture archive',-5.35,-4.1]:destination()

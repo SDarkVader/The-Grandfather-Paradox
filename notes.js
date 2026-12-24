@@ -61,6 +61,7 @@ function annotations(){
    }
    if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well is still full.'):S.iceSplit?say('break','Water under the ice. There’s a light below the surface.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
    if(a){
+     if(S.evidence&&S.negative?.instrument==='known')return say('recognised'+S.cycle,'The archive recognises the signal. '+faultReport(S.incident))
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
@@ -83,6 +84,8 @@ function annotations(){
    if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. The engine is still on the test stand.'):say('head','The press has seated the weights. The engine head has come forward.')
    if(assemblyOpen()){
      if(S.slugL!==S.slugR)return say('balance','One side falls harder. I can feel the vibration through the bed.')
+     const prior=S.records.find(r=>r.witnessed&&r.outcome!=='saved'&&r.parts.every((v,i)=>v===[S.slugL,S.springSeat,S.coolingPath][i]))
+     if(prior)return say('repeat'+prior.cycle,'I’ve already tried this engine. '+faultReport(prior))
      if(old)return say('refit'+S.cycle,faultReport(old))
      return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
    }

@@ -11,7 +11,7 @@ groups = {
     'sound': 'audio.js audio-test.cjs listen.cjs game.js title/menu.js',
     'story': 'engine.js chronology.js passage.js present.js notes.js game.js title/ledger.js title/menu.js API.md',
     'core': 'assembly.js core.js chronology.js passage.js rigging.js assembly-test.js press-touch.cjs bench.json',
-    'survey': 'chronology.js routing-test.cjs forensics.js optics.js tide.js membrane.js cell.js forensic-test.js',
+    'survey': 'chronology.js routing-test.cjs return-touch.cjs forensics.js optics.js tide.js membrane.js cell.js forensic-test.js',
     'profiles': 'title/ledger.js title/menu.js engine.js save-test.cjs',
     'title': 'title/menu.html title/menu.css title/menu.js title/light.js title/wordmark.py title/desk.py title/drawing.js landscape.js',
     'display': 'hall.js finish.js game.js game.html landscape.js density-test.cjs',

@@ -64,7 +64,14 @@ function investigation(s){
 }
 function commitBuild(){
  if(S.coreFit||!S.fabricated)return
- S.incident=currentBuild()
+ const build=currentBuild()
+ const duplicate=S.records.find(r=>r.witnessed&&r.outcome!=='saved'&&r.parts.every((v,i)=>v===build.parts[i]))
+ if(duplicate){
+   reopenBed()
+   priorStory=''
+   return
+ }
+ S.incident=build
  S.outcome=S.incident.outcome
  S.coreFit=true;S.coreStroke=.54
  S.trace.push({kind:'engine',cycle:S.cycle,build:S.incident})

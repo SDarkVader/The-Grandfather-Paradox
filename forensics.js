@@ -448,7 +448,9 @@
      end(){
        if(!start)return
        const n=N()
+       const changed=n.work.some((v,i)=>v!==start[i])
        action(start,null,true);start=null
+       if(!changed)return
        if(toolsByLoad[key].done(n))finishRecord()
        else sfx('click',2,.46)
      }})
@@ -463,7 +465,8 @@
    box(g,amber,0,0,.15,.31,.078,.03)
    for(let j=-1;j<2;j++)box(g,ink,j*.069,0,.173,.019,.061,.01)
    const jack=cyl(deck,silver,x,0,.052,.071,1)
-   shoes.push({g,jack})
+   const tips=[-1,1].map(s=>box(g,silver,s*.32,0,.161,.068,.063,.026))
+   shoes.push({g,jack,tips})
    handle(g,'shock',i,'Hydraulic shoe',()=>[x,g.position.y],(a,d,end)=>{
      if(!end)N().work[i]=cl(a[i]+Math.round(d.y/.16),-2,2)
    })
@@ -486,7 +489,9 @@
  toolsByLoad.shock.done=n=>n.work.every((_,i)=>Math.abs(pierOffset(n,i))<.001)
  toolsByLoad.shock.tick=(n,k)=>{
    const y=i=>.46+pierOffset(n,i)
-   shoes.forEach(({g,jack},i)=>{
+   shoes.forEach(({g,jack,tips},i)=>{
+     const held=drag?.c?.id==='shock'+i
+     for(const tip of tips)tip.material=held?cool:silver
      g.position.y+=(-.54+.16*n.work[i]-g.position.y)*k
      fit(jack,V(spanX(i),g.position.y,.052),V(spanX(i),y(i),.052))
    })
@@ -615,6 +620,7 @@
    end(){
      if(!held)return
      held=false
+     if(Math.hypot(N().sample[0]-offset[0],N().sample[1]-offset[1])<.008)return
      if(N().stage===1&&moved()>.169){
        const [x,y]=N().sample
        const r=waves.uniforms.hits.value
@@ -647,9 +653,12 @@
      if(ready&&n.instrument==='known'&&!S.evidence){
        n.stage=3
        window.recordEvidence()
+       faceReturn()
      }
      const stage=n.stage,tool=toolsByLoad[n.instrument]
      const [x,y,kind]=locus()
+     // A previously analysed crossing has no new motion to demonstrate.
+     if(n.instrument==='known'&&stage===3)exposure=1
      projectIncident(dt,stage===3)
      lightWell.intensity=ready?3.75:.64
      slip=Math.max(0,slip-dt)

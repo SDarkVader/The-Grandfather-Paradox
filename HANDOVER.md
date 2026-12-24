@@ -1,4 +1,4 @@
-# Meridian Works · 0.9.9
+# Meridian Works · 0.9.10
 
 ## Release boundary
 
@@ -6,7 +6,7 @@ This is the installed, landscape mobile game through Chapter I. The chapter expa
 
 ## Playing this build
 
-Tap a mechanism once to select it. That tap cannot operate it. After framing, use the physical parts. A miss leaves the view still. The movement pad returns with the back arrow. The field journal has its own full screen. The eye shows one temporary arrow toward a station. The return orb forms when the link arrives. Tap once to focus and again to cross. Interrupting the chase shot preserves the result. A camera insert can show a major transfer. The player stays at the same standing position.
+Tap a mechanism once to select it. That tap cannot operate it. After framing, use the physical parts. A miss leaves the view still. The movement pad returns with the back arrow. The field journal has its own full screen. The eye shows one temporary arrow toward a station. The return orb forms when the link arrives. Finishing or skipping the signal chase releases the inspection and restores walking from the same spot, facing the field. Approach within 2.55 metres. Tap the orb once to focus and again to cross. The frame cannot trigger travel. Interrupting the chase shot preserves the result. A camera insert can show a major transfer. The player stays at the same standing position.
 
 The spring bed and engine head share a front inspection view. Only exposed, movable parts can select the fixture from the working aisle. The lens aligns with the machine, leaving the walking position intact. The same focus follows the tool change in either direction. Mint inlays mark free grips. Test this with node press-touch.cjs.
 
@@ -14,13 +14,13 @@ The spring bed and engine head share a front inspection view. Only exposed, mova
 
 A new story begins with the premonition, empty crossing history and no inherited repairs. The first survey establishes a baseline. On later passages the archive compares the latest engine with the last recorded crossing. Changes that move a response across its failure threshold have priority. The magnitude of the change breaks ties. A combination of changes can bring up Double Exposure. Structural Memory, Causal Interference and Temporal Fracture can appear in different orders or never appear at all.
 
-Each timeline remembers its own completed instruments. A previously recorded engine or a change with no remaining relevant investigation goes directly to the return field once the station is ready. The crossing still plays out. The player can change the build again. Do not add busywork to fill this gap. The two taps on the orb remain a travel decision.
+Each timeline remembers its own completed instruments. An exact match to a witnessed failed engine returns to the editable spring bed before travel. An altered engine with no new relevant investigation receives a static archive record when station repairs are complete. No impact replay runs in the archive on that path. The crossing still plays out. The player can change the build again. Do not add busywork to fill this gap. The two taps on the orb remain a travel decision.
 
 The archive stores the selected instrument and its movable parts in the save. Older untagged records count as the initial survey followed by plate investigations. Preserve an unfinished first set of plates and any captured sample. A rewind to an earlier checkpoint restores the history at that point. A new story has independent progress.
 
 ## Regression checks
 
-Run node routing-test.cjs for all 729 ordered build pairs. Run npm test for pointer-driven crossings and restored snapshots. Run node e2e.cjs for the title, story opening, separate profiles, update and offline paths. Include a physical phone and tablet pass before judging touch comfort or frame pacing.
+Check the actual motion and framing before changing expected results. Run node return-touch.cjs and repeat with SKIP_CHASE=1 to check touch input, a missed grip, the return approach and the pier. Run node routing-test.cjs for all 729 ordered build pairs. Run npm test for pointer-driven crossings and restored snapshots. Run node e2e.cjs for the title, story opening, separate profiles, update and offline paths. Include a physical phone and tablet pass before judging touch comfort or frame pacing.
 
 ## Next design review
 

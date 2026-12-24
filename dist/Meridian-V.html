@@ -1249,7 +1249,14 @@ function investigation(s){
 }
 function commitBuild(){
  if(S.coreFit||!S.fabricated)return
- S.incident=currentBuild()
+ const build=currentBuild()
+ const duplicate=S.records.find(r=>r.witnessed&&r.outcome!=='saved'&&r.parts.every((v,i)=>v===build.parts[i]))
+ if(duplicate){
+   reopenBed()
+   priorStory=''
+   return
+ }
+ S.incident=build
  S.outcome=S.incident.outcome
  S.coreFit=true;S.coreStroke=.54
  S.trace.push({kind:'engine',cycle:S.cycle,build:S.incident})
@@ -9082,7 +9089,9 @@ function tickTime(dt){
      end(){
        if(!start)return
        const n=N()
+       const changed=n.work.some((v,i)=>v!==start[i])
        action(start,null,true);start=null
+       if(!changed)return
        if(toolsByLoad[key].done(n))finishRecord()
        else sfx('click',2,.46)
      }})
@@ -9097,7 +9106,8 @@ function tickTime(dt){
    box(g,amber,0,0,.15,.31,.078,.03)
    for(let j=-1;j<2;j++)box(g,ink,j*.069,0,.173,.019,.061,.01)
    const jack=cyl(deck,silver,x,0,.052,.071,1)
-   shoes.push({g,jack})
+   const tips=[-1,1].map(s=>box(g,silver,s*.32,0,.161,.068,.063,.026))
+   shoes.push({g,jack,tips})
    handle(g,'shock',i,'Hydraulic shoe',()=>[x,g.position.y],(a,d,end)=>{
      if(!end)N().work[i]=cl(a[i]+Math.round(d.y/.16),-2,2)
    })
@@ -9120,7 +9130,9 @@ function tickTime(dt){
  toolsByLoad.shock.done=n=>n.work.every((_,i)=>Math.abs(pierOffset(n,i))<.001)
  toolsByLoad.shock.tick=(n,k)=>{
    const y=i=>.46+pierOffset(n,i)
-   shoes.forEach(({g,jack},i)=>{
+   shoes.forEach(({g,jack,tips},i)=>{
+     const held=drag?.c?.id==='shock'+i
+     for(const tip of tips)tip.material=held?cool:silver
      g.position.y+=(-.54+.16*n.work[i]-g.position.y)*k
      fit(jack,V(spanX(i),g.position.y,.052),V(spanX(i),y(i),.052))
    })
@@ -9249,6 +9261,7 @@ function tickTime(dt){
    end(){
      if(!held)return
      held=false
+     if(Math.hypot(N().sample[0]-offset[0],N().sample[1]-offset[1])<.008)return
      if(N().stage===1&&moved()>.169){
        const [x,y]=N().sample
        const r=waves.uniforms.hits.value
@@ -9281,9 +9294,12 @@ function tickTime(dt){
      if(ready&&n.instrument==='known'&&!S.evidence){
        n.stage=3
        window.recordEvidence()
+       faceReturn()
      }
      const stage=n.stage,tool=toolsByLoad[n.instrument]
      const [x,y,kind]=locus()
+     // A previously analysed crossing has no new motion to demonstrate.
+     if(n.instrument==='known'&&stage===3)exposure=1
      projectIncident(dt,stage===3)
      lightWell.intensity=ready?3.75:.64
      slip=Math.max(0,slip-dt)
@@ -10048,6 +10064,12 @@ const partitions=[]
    const linked=restored(),t=releaseView?.name==='signal'?clock-releaseView.start:10
    const charge=linked?cl((t-6.12)/.7,0,1):0
    open+=(charge-open)*(1-Math.exp(-7*dt))
+   // The aperture indexes on its floor bearing after the charge arrives.
+   // Keep the opening clear even when approached along the archive wall.
+   const bearing=returnGate.rotation.y
+   const delta=Math.atan2(eye.x,eye.z-1)-bearing
+   if(!linked)returnGate.rotation.y=0
+   else if(t>6.95)returnGate.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-dt*6))
    const surface=surfaceLevel()
    if(routes.visible){
      const [label,x,z]=linked?['Fracture archive',-5.35,-4.1]:destination()
@@ -11192,6 +11214,7 @@ function annotations(){
    }
    if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well is still full.'):S.iceSplit?say('break','Water under the ice. There’s a light below the surface.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
    if(a){
+     if(S.evidence&&S.negative?.instrument==='known')return say('recognised'+S.cycle,'The archive recognises the signal. '+faultReport(S.incident))
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
@@ -11214,6 +11237,8 @@ function annotations(){
    if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. The engine is still on the test stand.'):say('head','The press has seated the weights. The engine head has come forward.')
    if(assemblyOpen()){
      if(S.slugL!==S.slugR)return say('balance','One side falls harder. I can feel the vibration through the bed.')
+     const prior=S.records.find(r=>r.witnessed&&r.outcome!=='saved'&&r.parts.every((v,i)=>v===[S.slugL,S.springSeat,S.coolingPath][i]))
+     if(prior)return say('repeat'+prior.cycle,'I’ve already tried this engine. '+faultReport(prior))
      if(old)return say('refit'+S.cycle,faultReport(old))
      return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
    }
@@ -11326,10 +11351,12 @@ function allowed(i){
  if(S.era==='now')return S.coreFit?i===4:[0,1,2,3,4,5,coreIndex,window.assemblyIndex].includes(i)
  if(S.era==='past')return i===window.tideIndex||i===4&&S.pastFixed
  if(S.era==='home')return i===window.presentIndex
- return i===window.returnIndex&&restored()||i===window.archiveIndex||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
+ if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=2.55
+ if(restored())return false
+ return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
-const range=c=>c.id==='returnOrb'?13:c.id==='enter'?4.4:8.4
+const range=c=>c.id==='returnOrb'?3:c.id==='enter'?4.4:8.4
 const pickedRoots=[...stations,...partitions]
 function cast(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
 function rayHits(x,y){
@@ -11520,12 +11547,18 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if(i===window.returnIndex&&c?.id!=='returnOrb')return
+ if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
  const field=inspectField(i,p,c)
  remember(i)
  inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
  walkTo=floorTap=null;stick=[0,0];keys={};walking=false
  $('nub').style.transform=''
- if(pressStation(i))inspection.settle=0
+ if(S.era==='home'||S.era==='future'){
+   inspection.fixed=stationLens(i)
+   inspection.settle=0
+ }
+ else if(pressStation(i))inspection.settle=0
  else if(field)playAngles([[field,.43]])
  syncLens()
 }
@@ -11631,7 +11664,7 @@ function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
  if(jump||window.halted||S.premonition)return
- if(inspection&&pressStation(inspection.station)&&inspection.settle<.38)return
+ if(inspection?.settle<.38)return
  if(lockedView()&&(touches.size||sequence&&!transitPass.active))return
  if(!$('info').hidden){back();return}
  if(releaseView){stopTransition();view(0);return}
@@ -11885,10 +11918,15 @@ const releaseShots={
  ]]}
 }
 let releaseView=null
+function faceReturn(){
+ inspection=null;sequence=look=walkTo=null;focus=-1;zoom=1
+ yaw=Math.atan2(eye.x,eye.z-1);pitch=Math.atan2(1.6-eye.y,Math.hypot(eye.x,eye.z-1))
+ syncLens()
+}
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
- if(name==='signal'){releaseView=null;return}
+ if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
  if(name!=='transfer'){
    podCycle.finish(name)
    sfx('podStop',4)
@@ -11956,6 +11994,29 @@ function travelLens(){
 }
 // The lens sits on the press normal. The player's saved pose stays in
 // the aisle. Both tools occupy the same fixture and share one focus lock.
+// Fit the entire swept volume, including the raised hand and the lowest
+// release point. Measure at the front face rather than the panel centre.
+function stationLens(i){
+ if(i===window.returnIndex){
+   const d=Math.hypot(eye.x,eye.z-1)
+   return [eye.x,1.6,eye.z,Math.atan2(eye.x,eye.z-1),2.18,2.18,eye.z-d]
+ }
+ if(i===window.presentIndex)return [0,1.68,5.65,0,2.52,3.52,3.42]
+ if(i===window.tideIndex)return [-5.83,1.79,1.36,pi,4.38,6.34,5.78]
+ const {x,y,z}=stations[i].position,south=z>0
+ const v=specs[i].views[0],front=z+(south?-1:1)*.83
+ return [x,y,z+(south?-1:1)*5.4,south?pi:0,v.span*1.08,v.width*1.13,front]
+}
+function frameStation(dt){
+ const q=inspection
+ if(!q?.fixed)return
+ q.settle=Math.min(.38,q.settle+dt)
+ const [x,y,z,a,h,w,front]=q.fixed,t=easeLens(q.settle/.38)
+ cam.position.lerp(V(x,y,z),t)
+ cam.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),a),t)
+ const span=Math.max(h,w/cam.aspect)
+ cam.fov+=(360/pi*Math.atan(span/(2*Math.abs(front-z)))-cam.fov)*t
+}
 function pressLens(dt){
  const q=inspection
  if(!q||!pressStation(q.station)||S.coreFit)return
@@ -11976,6 +12037,11 @@ function pressLens(dt){
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
 function view(dt){
+ if(restored()&&!jump&&inspection?.station!==window.returnIndex){
+   if(releaseView?.name==='signal'){
+     if(clock-releaseView.start>=7.08&&inspection)faceReturn()
+   }else if(inspection)faceReturn()
+ }
  walk(dt)
  followContact(dt)
  advanceAngles(dt)
@@ -11987,7 +12053,7 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- pressLens(dt);travelLens();frameRelease()
+ frameStation(dt);pressLens(dt);travelLens();frameRelease()
  if(jump?.to==='home'&&S.era==='future'){
    const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
    cam.position.lerp(target,1.06*f)
