@@ -1,7 +1,8 @@
 // Real play controls, moved with projected world points over multiple frames.
 // Operate the spring rack only after lifting its pin above the cast teeth.
 function assembleCore(radius,seat,path,probe=false){
-  stand(0,7.28,0,1.51,3.42,innerWidth<560?1:1.14)
+  if(window.bedInMotion())advance(3.1)
+  stand(window.bedX,7.28,window.bedX,1.51,3.42,innerWidth<560?1:1.14)
   function dragTo(key,route){
     let c=controls.find(o=>o.id===key)
     selectForTest(c)
@@ -10,7 +11,7 @@ function assembleCore(radius,seat,path,probe=false){
     canvas.onpointerdown(ev(p))
     let last=a,q=p
     for(const [x,y,steps] of route){
-      const end=V(x,y,a.z)
+      const end=V(window.bedX+x,y,a.z)
       for(let i=1;i<=steps;i++){
         q=project(last.clone().lerp(end,i/steps))
         verify(q.x>0&&q.x<innerWidth&&q.y>0&&q.y<innerHeight,key+' exceeds viewport')

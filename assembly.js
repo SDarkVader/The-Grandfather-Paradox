@@ -3,11 +3,16 @@
 // carries the rotor, a laminated spring transfers the load onto paired saddles,
 // and the return fitting determines how many lengths of tube are in circuit.
 {
- const id=stations.length, Z=3.23, p=group(scene,0,0,Z)
+ const id=stations.length, X=-2.57,Z=3.23, p=group(scene,X,0,Z)
  window.assemblyIndex=id;p.userData.id=id;stations.push(p);names.push('Spring bed & flywheel')
  init({massRadius:-1,springSeat:-1,coolingPath:-1})
  init({slugL:S.massRadius,slugR:S.massRadius})
- const open=()=>S.era==='now'&&assemblyOpen()
+ window.bedX=X
+ let deployed=assemblyOpen(),elapsed=deployed?3:0
+ const open=()=>assemblyOpen()&&elapsed>=3
+ window.bedInMotion=()=>deployed&&elapsed<3&&assemblyOpen()
+ window.finishBedLift=()=>{if(window.bedInMotion())elapsed=3}
+
  const nickel=mat(0xa6b9b7,82),sage=mat(0x2a6464),dark=mat(0x102931,22)
  const copper=mat(0xb75a34),ironBlue=mat(0x192a38),alabaster=mat(0xf0e8cf)
  const gripRed=mat(0xc23c20,73),lightEdge=flat(0xf8ebcd),cool=flat(0x88e5e5),fault=flat(0xff6d35)
@@ -277,7 +282,7 @@
  box(rodEnd,steel,0,0,0,.22,.104,.091)
  cyl(rodEnd,brass,0,0,.071,.041,.063,'z')
  const arm=()=>.945-stroke*1.933
- const hand=()=>[.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
+ const hand=()=>[p.position.x+.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
  let startY=0
  bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[0,0,1],
    enabled:()=>open()&&!finished,get:()=>stroke,hit:hand,origin:hand,
@@ -317,6 +322,7 @@
    o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
  }
  function rewind(){
+   deployed=true;elapsed=3
    angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
@@ -337,20 +343,57 @@
    box(fork,dark,0,0,.079,.045,.009,.005)
    keepers.push({s,fork})
  }
+ // Reuse the space vacated by the bearing carriage. Two flush leaves
+ // withdraw into the floor before the cassette rises on paired columns.
+ const pit=group(scene,X,0,Z),leaves=[],columns=[]
+ pit.name='West cassette well'
+ box(pit,dark,0,.016,0,2.76,.025,1.23)
+ for(const side of [-1,1]){
+   box(pit,nickel,0,.038,side*.618,2.87,.034,.046)
+   const leaf=group(pit,0,.052,0)
+   box(leaf,ironBlue,0,0,0,1.348,.04,1.14)
+   box(leaf,brass,-side*.65,.024,0,.024,.012,1.13)
+   for(let j=-3;j<=3;j++)box(leaf,j===0?brass:steel,j*.16,.024,0,.041,.012,.85)
+   leaves.push({side,leaf})
+   const post=group(pit,side*.94,0,-.285)
+   cyl(post,nickel,0,-1.41,0,.071,2.82)
+   for(let j=0;j<4;j++)cyl(post,brass,0,-.103-j*.78,0,.087,.082)
+   box(post,sage,0,0,.04,.28,.15,.24)
+   columns.push(post)
+ }
+ const ramp=x=>{x=cl(x,0,1);return x*x*(3-2*x)}
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
      // Retract down the guides behind the winding bed. A second pair of
      // trunnions lays the assembly flat as the complete engine boards.
-     const active=open()
+     const active=assemblyOpen()&&(deployed||!drag)
+     if(active&&!deployed){
+       elapsed=S.cycle||S.fabricated?3:0
+       if(!elapsed){sfx('keeper',4,.62);window.startBedShot?.()}
+     }
+     deployed=active
+     const before=elapsed
+     if(active)elapsed=Math.min(3,elapsed+dt)
+     if(active&&before<.81&&elapsed>=.81)sfx('ratchet',4,.57)
+     if(active&&before<2.67&&elapsed>=2.67)sfx('latch',4,.73)
+     pit.visible=S.era==='now'
+     const lift=active?ramp((elapsed-.81)/1.86):0
+     const spread=active?ramp((elapsed-.13)/.65):0
+     for(const {side,leaf} of leaves){
+       leaf.position.x=side*(.675+spread*.675)
+       leaf.scale.x=1-spread*.998
+       leaf.visible=spread<1
+     }
+     for(const post of columns){post.position.y=lift*2.66;post.visible=active&&lift>0}
      parked=active?0:S.fabricated?Math.min(1,parked+dt/.55):0
      tucked=S.coreFit?Math.min(1,tucked+dt/.93):0
      p.visible=active||(S.era==='now'&&S.fabricated&&tucked<1)
-     point.intensity=active?4.8:0;tripod.intensity=active?1.25:0
+     point.position.x=X-.541;tripod.position.x=X+.63;point.intensity=4.8*lift;tripod.intensity=1.25*lift
      if(!p.visible)return
      const f=parked*parked*(3-2*parked),g=tucked*tucked*(3-2*tucked)
-     p.position.set(0,-.64*f+.74*g,Z-.6*f-.14*g)
+     p.position.set(X*(1-f),-.64*f+.74*g-(active?2.97*(1-lift):0),Z-.6*f-.14*g)
      p.rotation.x=-g*pi*.5
      if(!testing&&!finished)stroke=Math.max(0,stroke-dt*2.67)
      flash=Math.max(0,flash-dt)

@@ -132,6 +132,7 @@ for(let side of [1,2]){
  const seat=group(water,x,0,standardZ),pan=group(seat),spring=group(seat,0,1.304,0)
  for(let s of [-1,1]){
   let dx=s*.405
+  box(seat,steel,dx,1.172,-.274,.101,.08,.304)
   cyl(seat,steel,dx,1.441,-.156,.024,.518)
   cyl(seat,brass,dx,1.276,-.156,.047,.253)
   cyl(pan,nickel,dx,-.265,-.156,.041,.203)
@@ -195,7 +196,7 @@ for(let i=0;i<5;i++){
  const stone={m,held:false,x:0,y:0,source:0}
  stones.push(stone)
  const anchor=()=>world(m.position.x,m.position.y,m.position.z+.158)
- bind(m,{station:0,id:'weight'+(i+1),name:(i+1)+' lb standard',kind:'plane',axis:[0,0,1],origin:anchor,hit:anchor,
+ bind(m,{station:0,enabled:()=>!driven(),id:'weight'+(i+1),name:(i+1)+' lb standard',kind:'plane',axis:[0,0,1],origin:anchor,hit:anchor,
   get:()=>S.pans[i],
   move:v=>{
    if(!stone.held){
@@ -262,7 +263,7 @@ ring(panel,black,0,-.867,.144,.298,.05,'z',pi)
 box(lever,brass,0,.16,0,.065,.38,.06);ball(lever,ruby,0,.323,0,.097)
 cyl(lever,brass,0,0,0,.091,.12,'z')
 let throwAngle=S.feed?-1.32:1.32
-bind(lever,{id:'feed',station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
+bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
  set:a=>{
  throwAngle=cl(a,-1.32,1.32)
  if(throwAngle<-.92&&!S.feed){
@@ -293,9 +294,54 @@ cyl(lock,ruby,-.366,.056,.054,.039,.051,'z')
 line(water,nickel,[[3.09,1.23,1.289],[3.09,.756,1.289],[2.355,.756,1.289],[2.32,1.016,1.26]],.059)
 line(water,nickel,[[3.09,2.867,1.289],[3.09,3.51,1.289],[2.139,3.51,1.289],[2.139,3.04,1.14]],.047)
 batch(cylinderFrame)
-const lower=group(water,-.38,2.28,1.47)
+const lower=group(water,-.38,2.28,1.22)
 for(let j=0;j<4;j++){let g=group(lower);g.rotation.z=j*pi/2;box(g,steel,.36,0,0,.48,.069,.05);cyl(g,gold,.485,0,.046,.061,.072,'z')}
-const belts=water.children.filter(o=>o.geometry===cube&&o.scale.y===2.76)
+// A loose pulley runs on the mill spindle. The fork seats a dog clutch
+// after the accumulator completes its stroke. The shafts meet at right angles.
+const transmission=group(water),beltRadius=.606,reach=5-2.28
+const upper=wheel(transmission,-.38,5,1.57,.58,6,nickel)
+upper.name='Governor / crown'
+const loose=wheel(transmission,-.38,2.28,1.57,.58,6,steel)
+loose.name='Governor / clutch output'
+const dog=group(transmission,-.38,2.28,1.26)
+cyl(dog,brass,0,0,0,.213,.152,'z')
+for(let i=0;i<6;i++){
+ const a=i*tau/6
+ box(dog,nickel,.155*cos(a),.155*sin(a),.072,.078,.078,.12)
+}
+cyl(transmission,steel,-.38,2.28,1.445,.091,.53,'z')
+cyl(transmission,nickel,-.38,5,1.36,.116,.59,'z')
+box(transmission,green,-.38,5,1.15,.59,.69,.48)
+for(const side of [-1,1]){
+ cyl(transmission,brass,-.38+side*.31,5,1.15,.189,.12,'x')
+ box(transmission,black,-.38+side*beltRadius,3.64,1.57,.054,reach,.126)
+ for(const y of [2.28,5])ring(transmission,brass,-.38,y,1.57+side*.082,.58,.028)
+}
+for(const y of [2.28,5]){
+ const wrap=ring(transmission,black,-.38,y,1.57,beltRadius,.029,'z',pi)
+ wrap.scale.z=2.25
+ if(y<3)wrap.rotation.z=pi
+}
+batch(upper);batch(loose);batch(dog)
+const clips=Array.from({length:12},()=>box(transmission,brass,0,0,1.57,.066,.029,.14))
+function runBelt(dt){
+ const speed=driven()?S.inlet*.102:0
+ fly+=(speed-fly)*(1-Math.exp(-dt*7))
+ const turn=fly*dt
+ upper.rotation.z+=turn;loose.rotation.z=upper.rotation.z
+ dog.rotation.z=angle;dog.position.z=1.252+.128*S.stroke
+ shaft.rotation.x+=turn
+ const arc=pi*beltRadius,total=2*(reach+arc)
+ clips.forEach((o,i)=>{
+   let d=(upper.rotation.z*beltRadius+total*i/clips.length)%total
+   const s=d<total/2?1:-1
+   if(s<0)d-=total/2
+   const a=Math.max(0,d-reach)/beltRadius
+   o.position.x=-.38+s*beltRadius*cos(a)
+   o.position.y=(s>0?2.28:5)+s*(Math.min(reach,d)+beltRadius*sin(a))
+   o.rotation.z=a
+ })
+}
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
@@ -315,13 +361,11 @@ tick(dt){
  lock.rotation.z=-.91*cl((S.stroke-.8)/.2,0,1)
  let a=clock*1.7;for(let [i,v] of vapour.entries()){v.visible=S.trip;let t=(a*.66+i*.123)%1;v.position.set(sin(i*4)*t*.41,t*1.38+.44,.16);v.scale.setScalar(.16+.64*t);v.material.opacity=.4*(1-t)}
  angle+=dt*S.inlet*.102
- mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;shaft.rotation.x+=dt*fly
- fly+=(Number(pumpReady())*(1.05+S.stroke*2.4)-fly)*(1-Math.exp(-dt*4))
+ mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(dt)
  stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
  drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
  lever.rotation.z=throwAngle
- belts.forEach((o,i)=>{o.position.z=1.28+.115*sin(throwAngle);o.rotation.z=(i?1:-1)*.038*(1-S.stroke)*sin(clock*5+i)})
  relief.position.y=S.trip?.35-S.reset:0
  let ok=pressureOK()&&speedOK();if(ok&&!was)sfx('click',0);was=ok
 }})

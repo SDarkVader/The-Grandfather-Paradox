@@ -40,7 +40,11 @@ try{
   if(i!==1||dy===16)assert(await run('!S.evidence'))
  }
  assert(await run('restored()&&releaseView?.name==="signal"'))
- if(process.env.SKIP_CHASE){await run('step(46)');await p.touchscreen.tap(399,155)}
+ if(process.env.SKIP_CHASE){await run('step(46)');await p.touchscreen.tap(399,155)
+  assert(await run('releaseView?.name==="signal"'))
+  await p.locator('#skipFilm').tap()
+  assert(await run('!releaseView&&!inspection'))
+ }
  await run('step(505)')
  assert(await run('eye.x===-4.05&&eye.z===-.3&&zoom===1'))
  assert(await run('!inspection&&!jump&&!releaseView&&!$("pad").hidden'))
@@ -62,7 +66,13 @@ try{
  const [u,v]=await pos('timeBrake')
  assert(v>40&&v+72<390)
  await slide(u,v,u,v+72)
- await run('step(575)')
+ if(process.env.SKIP_CHASE){
+   await run('step(15)')
+   await p.touchscreen.tap(399,155)
+   assert(await run('window.crossingInMotion()&&!S.witnessed'))
+   await p.locator('#skipFilm').tap()
+   await run('step(32)')
+ }else await run('step(575)')
  assert(await run('S.witnessed'))
  const [rx,ry]=await pos('returnStrip')
  assert(rx>30&&rx<814&&ry<360&&ry-75>30)

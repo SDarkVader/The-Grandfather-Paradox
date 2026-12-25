@@ -102,7 +102,7 @@ async function main(){
       if(movie&&record)await capture()
     }
     assert.deepEqual(await pose(),base)
-    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(eye)<.00001))
+    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<.00001))
     await finger('touchEnd')
     if(!record)await advance(.28)
   }
@@ -116,7 +116,7 @@ async function main(){
       if(i%hz===0)console.log(name,i)
     }
     assert.deepEqual(await pose(),base)
-    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(eye)<.00001))
+    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<.00001))
   }
   await advance(.3)
   await stand(.83,4.45,.9,1.01,1.88)
@@ -125,6 +125,21 @@ async function main(){
   await stand(.18,-3.64,0,1.44,-.5)
   await pull('fin1',1.12)
   await stand(0,5.64,0,1.71,1.79)
+  // Re-enter through the seat after the rear lock. No second focus tap
+  // should be needed to drag a door or reach the rest of the assembly.
+  const continuous=!!process.env.POD_CONTINUOUS
+  const seat=await page.evaluate(()=>project(grip(controls.find(c=>c.id==='couch'))).toArray())
+  await finger('touchStart',seat);await finger('touchEnd');await advance(.5)
+  for(const [width,height] of [[667,320],[844,390],[915,370],[1280,575],[882,360]]){
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=>resize())
+    await advance(.12)
+    assert(await page.evaluate(()=>inspection?.dockFace&&inspection.station===4&&
+      ['fin2','fin3','fin4','canopy','couch'].every(id=>{
+        const c=controls.find(o=>o.id===id),p=project(grip(c))
+        return p.x>22&&p.x<innerWidth-22&&p.y>22&&p.y<innerHeight-22&&pick(p.x,p.y)===c
+      })), 'Dock control unreachable at '+width)
+  }
   await pull('fin2',1.36)
   assert.equal(await page.evaluate(()=>S.boundShoe),1)
   if(shots&&!movie)await capture('trip')
@@ -133,17 +148,28 @@ async function main(){
   await pull('fin3',.405)
   await pull('fin2',1.36)
   await pull('fin3',.84)
-  await stand(.24,5.45,0,.85,2.41)
+  if(!continuous)await stand(.24,5.45,0,.85,2.41)
   await pull('fin4',.27,true)
   await run('interlock',[5,9,16,26,32,37,46,51],62)
-  await stand(-.27,5.38,0,3.37,1.74)
+  if(!continuous)await stand(-.27,5.38,0,3.37,1.74)
   await pull('canopy',1.16,true)
   await run('gasket',[6,16,26,32,42,52,65,73,85,94],106)
-  await stand(-.64,3.92,0,1.15,1.81)
+  if(!continuous)await stand(-.64,3.92,0,1.15,1.81)
+  assert(await page.evaluate(()=>sightline()?.label==='Pilot cradle'&&window.carriageHandle.visible))
   await pull('couch',1.29)
+  assert(await page.evaluate(()=>!window.carriageHandle.visible&&scene.getObjectByName('Harness bail').visible))
+  await page.evaluate(()=>{window.glassState=S.visor;S.visor=.73})
+  await advance(.3)
+  assert(await page.evaluate(()=>!validControl(controls.find(c=>c.id==='seatback'))&&
+    !scene.getObjectByName('Harness bail').visible&&sightline()?.label==='Pressure glass'))
+  await page.evaluate(()=>{S.visor=window.glassState})
+  await advance(.3)
+  assert(await page.evaluate(()=>scene.getObjectByName('Harness bail').visible))
   await pull('seatback',1.086)
+  assert(await page.evaluate(()=>!scene.getObjectByName('Harness bail').visible&&
+    !window.carriageHandle.visible&&sightline()?.label!=='Pilot cradle'))
   assert(await page.evaluate(()=>S.seatFit&&!validControl(controls.find(c=>c.id==="seatback"))&&scene.getObjectByName("Pilot guide ends").position.z===0&&S.shellFit&&S.canopyFit&&!S.coreFit&&S.dock))
-  assert(await page.evaluate(()=>fingers.length===17&&fingers.every(Boolean)))
+  assert(await page.evaluate(expected=>fingers.length===expected&&fingers.every(Boolean),continuous?14:17))
   assert.deepEqual(errors,[])
   if(movie)fs.writeFileSync(path.join(movie,'events.json'),JSON.stringify(marks))
   console.log('PASS delivery, bridge jam, load reversal, three transfers, seat installation')

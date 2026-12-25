@@ -134,7 +134,7 @@ async function main(){
     assert.deepEqual((await pose()).slice(0,3),start.slice(0,3))
     assert.deepEqual(await page.evaluate(()=>[S.sun,S.luna]),hold)
   }
-  assert(await page.evaluate(()=>!transitPass.active&&cam.position.distanceTo(eye)<.0001))
+  assert(await page.evaluate(()=>!transitPass.active&&cam.position.distanceTo(V(5.91,.68,2.44))<.0001))
   await pull('lens',1,10)
   await wait(6,'first')
   assert.equal(await page.evaluate(()=>S.receiverCount),1)
@@ -159,21 +159,19 @@ async function main(){
   assert(handleInstalled,'Released handle missing from seat')
   await page.evaluate(()=>back())
   await advance(.82)
-  await down('bob');await up();await advance(.65)
-  await pull('bob',1,8)
-  assert(await page.evaluate(()=>S.seatEarned&&S.recheck&&!S.receiverCount))
-  // Replaying from a completed station must still offer the shot. A
-  // tap in flight cannot also steer the mirror or claim a receiver.
-  await advance(16/18)
-  await down('fork');await up();await advance(3.51)
-  assert(await page.evaluate(()=>transitPass.active&&S.seatEarned))
-  await finger('touchStart',[viewport.width/2,viewport.height/2]);await up()
-  await advance(.13)
-  assert(await page.evaluate(()=>!transitPass.active&&!S.receiverCount&&S.tideX===0&&S.tideY===0&&
-    cam.position.distanceTo(eye)<.0001&&validControl(controls.find(c=>c.id==='lens'))))
-  assert.deepEqual(await page.evaluate(()=>fingers),Array(11).fill(true))
+  await stand(5.91,2.44,5.91,2.34,5.7)
+  const rings=()=>page.evaluate(()=>['Ember','Ocean','Ice','Crown'].map(n=>orr.getObjectByName(n+' carrier').quaternion.toArray()))
+  const first=await rings()
+  for(const id of ['bob','fork']){
+    await finger('touchStart',await point(id));await up();await advance(.55)
+  }
+  const second=await rings()
+  first.forEach((q,i)=>assert.notDeepEqual(q,second[i]))
+  assert(await page.evaluate(()=>S.seatEarned&&!S.recheck&&S.receiverCount===2&&
+    !transitPass.active&&!S.locked&&!inspection&&!controls.some(c=>c.station===1&&validControl(c))))
+  assert(await page.evaluate(()=>fingers.length===9&&fingers.every(Boolean)))
   assert.deepEqual(errors,[])
-  console.log('PASS Transit, capture, two ports, folding grip, fixed eye, repeat stroke')
+  console.log('PASS Transit, capture, two ports, folding grip, fixed eye, permanent release and four moving carriers')
  }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

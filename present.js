@@ -399,6 +399,8 @@
  batch(shell,true)
  let stroke=0,live=false,held=false,t=0,lift=0,printed=0,lastRead=-1,lastCycle=-1
  const complete=9
+ window.crossingInMotion=()=>S.era==='home'&&live
+ window.finishCrossing=()=>{if(window.crossingInMotion()){stroke=.51;t=complete}}
  const attached=()=>S.era==='home'&&!S.witnessed&&!live
  bind(brake,{id:'timeBrake',name:'Time brake',station:id,kind:'pull',axis:[0,-1,0],
    get:()=>stroke,

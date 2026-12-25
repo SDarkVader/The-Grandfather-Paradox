@@ -85,7 +85,7 @@ let stream=box(water,blue,-2.12,2.5,0,.14,4,.68)
 line(water,steel,[[-3.4,5.3,0],[-2.12,5.3,0],[-2.12,4.4,0]],.32)
 let valves=[];for(let i=0;i<2;i++){let x=1.49+i*.84;cyl(water,green,x,1.63,.9,.29,3.25);for(let y of [.3,1.2,2.95,3.2])cyl(water,brass,x,y,.9,.33,.12);valves.push(wheel(water,x,1.75,1.3,.38,6,red));line(water,brass,[[x,3,.9],[x,4.6,0],[4,4.6,0]],.09)}
 let pulley=wheel(water,-.38,2.28,1.15,.58,6,brass)
-for(let x of [-.88,.12])box(water,black,x,3.64,1.15,.08,2.76,.14)
+// Waterworks owns the complete belt loop and clutch.
 let shaft=group(hall,0,5,-3.95);cyl(shaft,steel,0,0,0,.105,17,'x')
 for(let x of [-6.58,0,4.9,6.2]){cyl(shaft,brass,x,0,0,.45,.38,'x');for(let j=0;j<8;j++)box(shaft,black,x,.45*cos(j*pi/4),.45*sin(j*pi/4),.4,.046,.046);rod(hall,iron,[x,5,-3.95],[x,6.7,-3.95],.07)}
 for(let x of [6.2])line(hall,brass,[[x,5,-3.95],[x,5,-5.9],[x,3,-5.9]],.116)

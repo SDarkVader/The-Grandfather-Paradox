@@ -107,10 +107,12 @@ function checkRelease(name,seconds){
  const origin=[...eye.toArray(),yaw,pitch,zoom]
  verify(releaseView?.name===name,'Missing release '+name)
  advance(seconds)
- verify(cam.position.distanceTo(eye)>.13,'Missing camera movement '+name)
+ verify(cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)>.13,'Missing camera movement '+name)
  const e={clientX:innerWidth*.5,clientY:innerHeight*.5,pointerId:27,button:0}
  canvas.onpointerdown(e);canvas.onpointerup(e);advance()
- verify(!releaseView&&!drag&&cam.position.distanceTo(eye)<1e-5,'Release did not yield '+name)
+ verify(releaseView?.name===name&&!$('skipFilm').hidden,'Ordinary tap cut the release')
+ $('skipFilm').onclick();advance()
+ verify(!releaseView&&!drag&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<1e-5,'Release did not yield '+name)
  verify(origin.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Release changed player pose '+name)
  if(name!=='transfer')verify(podCycle.age(name)>=100,'Skipped arm still loaded '+name)
 }
@@ -173,7 +175,7 @@ function doOrrery(){
  advance(.71)
  verify(eye.distanceTo(from)<.0001&&read()[0].angleTo(indexing[0])>.1,'Carrier drive or eye drift')
  advance(4.45)
- verify(!transitPass.active&&cam.position.distanceTo(from)<.0001,'Failed to hand the camera back')
+ verify(!transitPass.active&&eye.equals(from)&&cam.position.distanceTo(V(5.91,.68,2.44))<.0001,'Failed to hand the camera back')
  const stopped=read()
  advance(.31)
  verify(read().every((q,i)=>q.angleTo(stopped[i])<.0001),'The optics drift under the fork')

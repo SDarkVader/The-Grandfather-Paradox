@@ -1,18 +1,20 @@
 "use strict"
 {
  const hub=window.tideHall
- // Reflected bands of white glazing and dark ribs give spun metal a crisp
- // edge on a phone without the cost of a second render of the room.
+ // Sample a soft continuous skylight by elevation. Painted lamp strips
+ // repeated on every cube face slid across the glass as the eye moved.
  const cubeMap=new T.CubeTexture(Array.from({length:6},(_,side)=>tex((c,n)=>{
-   let sky=c.createLinearGradient(0,0,0,n)
-   for(let [t,hex] of [[0,'#cadfdf'],[.17,'#628394'],[.34,'#1b343e'],[.47,'#020b14'],[.65,'#0a1a23'],[1,'#725841']])sky.addColorStop(t,hex)
-   c.fillStyle=sky;c.fillRect(0,0,n,n)
-   for(let i=0;i<7;i++){
-     let x=3+37*i
-     c.fillStyle=i%3?'#7eacbb':'#d3e3e1';c.fillRect(x,side%2?22:37,i%3?9:18,79)
-     c.fillStyle='#0d1920';c.fillRect(x,64,32,6)
-     c.fillStyle=i%3?'#59838e':'#e8be8f';c.fillRect(x,146,32,3);c.fillRect(x,155,32,1)
+   const data=c.createImageData(n,n),pixels=data.data
+   for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++){
+     const u=2*(x+.5)/n-1,v=2*(y+.5)/n-1
+     const h=(side===2?1:side===3?-1:-v)/Math.sqrt(1+u*u+v*v)
+     const sky=Math.max(h,0),deck=Math.max(-h,0)
+     pixels[k++]=19+183*sky+77*deck
+     pixels[k++]=33+190*sky+49*deck
+     pixels[k++]=41+182*sky+26*deck
+     pixels[k++]=255
    }
+   c.putImageData(data,0,0)
  },256).image))
  cubeMap.colorSpace=T.SRGBColorSpace;cubeMap.needsUpdate=true
  const brushing=tex((c,n)=>{

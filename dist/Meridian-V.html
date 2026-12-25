@@ -83,9 +83,11 @@ header button:active{transform:translateY(2px)}
 #edition{letter-spacing:.1em}
 body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));top:max(3vh,env(safe-area-inset-top))}
 #pad{bottom:max(32px,10vh,calc(16px + env(safe-area-inset-bottom)));left:max(5vw,env(safe-area-inset-left))}
+#skipFilm{position:fixed;z-index:10001;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:44px;border-radius:24px;gap:7px;display:flex;justify-content:center;align-items:center;font:small-caps 17px Georgia;letter-spacing:1px;border-color:#7da7a5;box-shadow:inset 0 0 0 3px #061921,inset 0 0 0 4px #496360}
+#skipFilm svg{width:17px;color:#fcbb6e}
 </style>
 <body>
-<div id=glass></div><div id=dots></div><div id=pins></div>
+<button id=skipFilm hidden aria-label="Skip animation">Skip<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4L13 10L3 16Z M16 4V16"/></svg></button><div id=glass></div><div id=dots></div><div id=pins></div>
 <div id=memory hidden></div>
 <header><button id=back aria-label="Release lens"></button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
 <div id=pad aria-label="Walk"><div id=nub></div></div>
@@ -1137,7 +1139,7 @@ let stream=box(water,blue,-2.12,2.5,0,.14,4,.68)
 line(water,steel,[[-3.4,5.3,0],[-2.12,5.3,0],[-2.12,4.4,0]],.32)
 let valves=[];for(let i=0;i<2;i++){let x=1.49+i*.84;cyl(water,green,x,1.63,.9,.29,3.25);for(let y of [.3,1.2,2.95,3.2])cyl(water,brass,x,y,.9,.33,.12);valves.push(wheel(water,x,1.75,1.3,.38,6,red));line(water,brass,[[x,3,.9],[x,4.6,0],[4,4.6,0]],.09)}
 let pulley=wheel(water,-.38,2.28,1.15,.58,6,brass)
-for(let x of [-.88,.12])box(water,black,x,3.64,1.15,.08,2.76,.14)
+// Waterworks owns the complete belt loop and clutch.
 let shaft=group(hall,0,5,-3.95);cyl(shaft,steel,0,0,0,.105,17,'x')
 for(let x of [-6.58,0,4.9,6.2]){cyl(shaft,brass,x,0,0,.45,.38,'x');for(let j=0;j<8;j++)box(shaft,black,x,.45*cos(j*pi/4),.45*sin(j*pi/4),.4,.046,.046);rod(hall,iron,[x,5,-3.95],[x,6.7,-3.95],.07)}
 for(let x of [6.2])line(hall,brass,[[x,5,-3.95],[x,5,-5.9],[x,3,-5.9]],.116)
@@ -1474,6 +1476,7 @@ for(let side of [1,2]){
  const seat=group(water,x,0,standardZ),pan=group(seat),spring=group(seat,0,1.304,0)
  for(let s of [-1,1]){
   let dx=s*.405
+  box(seat,steel,dx,1.172,-.274,.101,.08,.304)
   cyl(seat,steel,dx,1.441,-.156,.024,.518)
   cyl(seat,brass,dx,1.276,-.156,.047,.253)
   cyl(pan,nickel,dx,-.265,-.156,.041,.203)
@@ -1537,7 +1540,7 @@ for(let i=0;i<5;i++){
  const stone={m,held:false,x:0,y:0,source:0}
  stones.push(stone)
  const anchor=()=>world(m.position.x,m.position.y,m.position.z+.158)
- bind(m,{station:0,id:'weight'+(i+1),name:(i+1)+' lb standard',kind:'plane',axis:[0,0,1],origin:anchor,hit:anchor,
+ bind(m,{station:0,enabled:()=>!driven(),id:'weight'+(i+1),name:(i+1)+' lb standard',kind:'plane',axis:[0,0,1],origin:anchor,hit:anchor,
   get:()=>S.pans[i],
   move:v=>{
    if(!stone.held){
@@ -1604,7 +1607,7 @@ ring(panel,black,0,-.867,.144,.298,.05,'z',pi)
 box(lever,brass,0,.16,0,.065,.38,.06);ball(lever,ruby,0,.323,0,.097)
 cyl(lever,brass,0,0,0,.091,.12,'z')
 let throwAngle=S.feed?-1.32:1.32
-bind(lever,{id:'feed',station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
+bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
  set:a=>{
  throwAngle=cl(a,-1.32,1.32)
  if(throwAngle<-.92&&!S.feed){
@@ -1635,9 +1638,54 @@ cyl(lock,ruby,-.366,.056,.054,.039,.051,'z')
 line(water,nickel,[[3.09,1.23,1.289],[3.09,.756,1.289],[2.355,.756,1.289],[2.32,1.016,1.26]],.059)
 line(water,nickel,[[3.09,2.867,1.289],[3.09,3.51,1.289],[2.139,3.51,1.289],[2.139,3.04,1.14]],.047)
 batch(cylinderFrame)
-const lower=group(water,-.38,2.28,1.47)
+const lower=group(water,-.38,2.28,1.22)
 for(let j=0;j<4;j++){let g=group(lower);g.rotation.z=j*pi/2;box(g,steel,.36,0,0,.48,.069,.05);cyl(g,gold,.485,0,.046,.061,.072,'z')}
-const belts=water.children.filter(o=>o.geometry===cube&&o.scale.y===2.76)
+// A loose pulley runs on the mill spindle. The fork seats a dog clutch
+// after the accumulator completes its stroke. The shafts meet at right angles.
+const transmission=group(water),beltRadius=.606,reach=5-2.28
+const upper=wheel(transmission,-.38,5,1.57,.58,6,nickel)
+upper.name='Governor / crown'
+const loose=wheel(transmission,-.38,2.28,1.57,.58,6,steel)
+loose.name='Governor / clutch output'
+const dog=group(transmission,-.38,2.28,1.26)
+cyl(dog,brass,0,0,0,.213,.152,'z')
+for(let i=0;i<6;i++){
+ const a=i*tau/6
+ box(dog,nickel,.155*cos(a),.155*sin(a),.072,.078,.078,.12)
+}
+cyl(transmission,steel,-.38,2.28,1.445,.091,.53,'z')
+cyl(transmission,nickel,-.38,5,1.36,.116,.59,'z')
+box(transmission,green,-.38,5,1.15,.59,.69,.48)
+for(const side of [-1,1]){
+ cyl(transmission,brass,-.38+side*.31,5,1.15,.189,.12,'x')
+ box(transmission,black,-.38+side*beltRadius,3.64,1.57,.054,reach,.126)
+ for(const y of [2.28,5])ring(transmission,brass,-.38,y,1.57+side*.082,.58,.028)
+}
+for(const y of [2.28,5]){
+ const wrap=ring(transmission,black,-.38,y,1.57,beltRadius,.029,'z',pi)
+ wrap.scale.z=2.25
+ if(y<3)wrap.rotation.z=pi
+}
+batch(upper);batch(loose);batch(dog)
+const clips=Array.from({length:12},()=>box(transmission,brass,0,0,1.57,.066,.029,.14))
+function runBelt(dt){
+ const speed=driven()?S.inlet*.102:0
+ fly+=(speed-fly)*(1-Math.exp(-dt*7))
+ const turn=fly*dt
+ upper.rotation.z+=turn;loose.rotation.z=upper.rotation.z
+ dog.rotation.z=angle;dog.position.z=1.252+.128*S.stroke
+ shaft.rotation.x+=turn
+ const arc=pi*beltRadius,total=2*(reach+arc)
+ clips.forEach((o,i)=>{
+   let d=(upper.rotation.z*beltRadius+total*i/clips.length)%total
+   const s=d<total/2?1:-1
+   if(s<0)d-=total/2
+   const a=Math.max(0,d-reach)/beltRadius
+   o.position.x=-.38+s*beltRadius*cos(a)
+   o.position.y=(s>0?2.28:5)+s*(Math.min(reach,d)+beltRadius*sin(a))
+   o.rotation.z=a
+ })
+}
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
@@ -1657,13 +1705,11 @@ tick(dt){
  lock.rotation.z=-.91*cl((S.stroke-.8)/.2,0,1)
  let a=clock*1.7;for(let [i,v] of vapour.entries()){v.visible=S.trip;let t=(a*.66+i*.123)%1;v.position.set(sin(i*4)*t*.41,t*1.38+.44,.16);v.scale.setScalar(.16+.64*t);v.material.opacity=.4*(1-t)}
  angle+=dt*S.inlet*.102
- mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;shaft.rotation.x+=dt*fly
- fly+=(Number(pumpReady())*(1.05+S.stroke*2.4)-fly)*(1-Math.exp(-dt*4))
+ mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(dt)
  stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
  drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
  lever.rotation.z=throwAngle
- belts.forEach((o,i)=>{o.position.z=1.28+.115*sin(throwAngle);o.rotation.z=(i?1:-1)*.038*(1-S.stroke)*sin(clock*5+i)})
  relief.position.y=S.trip?.35-S.reset:0
  let ok=pressureOK()&&speedOK();if(ok&&!was)sfx('click',0);was=ok
 }})
@@ -1686,7 +1732,7 @@ const angle=[0,0],velocity=[0,0], opening=[.194,.247]
 // Completed timelines and both construction starts retain the seat. The
 // old build left the fork down forever with both receivers illuminated.
 init({skyPhase:0,tideX:0,tideY:0,receiverCount:0,recheck:false})
-if(S.seatEarned&&!S.recheck){S.locked=false;S.receiverCount=2;S.tideFold=.52}
+if(S.seatEarned){S.recheck=false;S.locked=false;S.receiverCount=2;S.tideFold=.52}
 const light=(i)=>S.locked||angle[i]>opening[i]
 const fits=()=>light(0)&&light(1)
 // The instrument has four depths. The orbital yoke and bearing columns
@@ -2087,21 +2133,18 @@ for(let i of [-1,1]){
 let held=false,drawX=0,drawY=0,fall=0,bounced=false,recoil=0
 const bobHit=()=>[...world(ax[0]+length[0]*sin(angle[0]),pivotY-length[0]*cos(angle[0]),1.46),.219]
 bind(carrier[0],{id:'bob',station:1,name:'Driving bob',kind:'plane',views:[0,1],
- origin:()=>bobHit().slice(0,3),hit:bobHit,get:()=>angle[0],enabled:()=>!S.locked,
+ origin:()=>bobHit().slice(0,3),hit:bobHit,get:()=>angle[0],enabled:()=>!S.seatEarned&&!S.locked,
  start:()=>{
    held=true;velocity[0]=0
    drawX=length[0]*sin(angle[0]);drawY=length[0]*cos(angle[0])
  },
  move:v=>{
    const proposed=Math.atan2(drawX+v.x,Math.max(.15,drawY-v.y))
-   if(S.seatEarned&&S.receiverCount===2&&proposed<-.15){
-     S.recheck=true;S.receiverCount=0;S.tideX=S.tideY=0
-   }
    angle[0]=cl(proposed,-.812,.015)
  },
  end:()=>{held=false;if(angle[0]<-.22)sfx('click',1,.69)}
 })
-bind(fork,{id:'fork',station:1,name:'Gravity fork',kind:'tap',views:[0,1],enabled:()=>!S.locked,
+bind(fork,{id:'fork',station:1,name:'Gravity fork',kind:'tap',views:[0,1],enabled:()=>!S.seatEarned&&!S.locked,
  hit:()=>[...world(0,3.245-S.fork,1.46),.201],
  tap:()=>{
    if(fall||S.fork>.002)return
@@ -2294,6 +2337,7 @@ bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1
    finishTransit()
  }})
 function finishTransit(){
+ runningStart=rev
  S.locked=S.recheck=false
  fall=0;liftBar=0
  sfx('seal',1,.76)
@@ -2659,7 +2703,7 @@ function optics(dt){
  for(const pair of lightPipes)pair[1].visible=spot.visible
  if(spot.visible)beamTo(1,mirrorAt,mirrorAt.clone().lerp(spot.position,smooth((brakeTime-1.34)/.16)))
 }
-let rev=S.skyPhase
+let rev=S.skyPhase,runningStart=rev
 let gate=group(forge,.37,2.48,1.185)
 cyl(gate,black,0,0,0,.65,.08,'z')
 for(let i=-2;i<=2;i++)box(gate,steel,0,i*.186,.05,.89,.046,.056)
@@ -2671,7 +2715,14 @@ note:'The transit instrument kept time for the whole works. Even the glass bears
 status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)
- if(!S.locked)rev+=dt*(S.receiverCount===2?.55:.19)
+ if(!S.locked)rev+=dt*(S.seatEarned?.55:.19)
+ if(S.seatEarned){
+   // The clock drive takes over the two concentric shafts once the
+   // carriage is released. Keep the common centre and both journal axes.
+   S.skyPhase=rev%tau
+   orbits[3].rotation.x+=(rev-runningStart)*.46
+   orbits[2].rotation.x-=(rev-runningStart)*.71
+ }
  orbits[1].rotation.y=1.29-rev*.64
  orbits[0].rotation.x=1.01+rev*1.68
  if(transitPass.active){
@@ -5340,11 +5391,24 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
 
   }
   const seatGrip=window.carriageHandle
+  const harnessFree=()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit&&(!S.canopyFit||S.visor>=1.33)
+  // Recess the working bars into their housings when the catches engage.
+  const bail=group(chair,0,1.084,0),sockets=[]
+  bail.name='Harness bail'
+  cyl(bail,coral,0,0,0,.059,.42,'x')
+  for(const side of [-1,1]){
+    cyl(bail,nickel,side*.19,0,0,.064,.036,'x')
+    cyl(bail,mint,side*.155,0,0,.061,.018,'x')
+    box(bail,titanium,side*.19,-.075,0,.036,.15,.044)
+    const socket=box(couch,carbon,side*.156,.661,.483,.082,.091,.063)
+    sockets.push(box(couch,coral,socket.position.x,.661,.519,.05,.025,.012))
+  }
+  let runnerLock=S.cs===1.25?1:0,bailOut=harnessFree()?1:0
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
   bind(chair,{station:4,id:'seatback',kind:'pull',name:'Harness',axis:[0,1,0],
-    enabled:()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit,
+    enabled:harnessFree,
     hit:()=>[0,1.065+S.chair,.59+1.067*cos(Math.asin(S.chair/1.06)),.139],
     get:()=>S.chair,set:v=>{
       if(S.seatFit||S.canopyFit&&S.visor<1.33)return
@@ -5615,6 +5679,15 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       if(S.seatEarned&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
+      runnerLock=moveTo(runnerLock,S.cs===1.25,dt*5)
+      bailOut=moveTo(bailOut,harnessFree(),dt*5)
+      if(seatGrip.parent===couch){
+        seatGrip.position.z=.485-.17*ease(runnerLock)
+        seatGrip.visible=runnerLock<1
+      }
+      for(const socket of sockets)socket.material=runnerLock===1?mint:coral
+      bail.visible=bailOut>0
+      bail.position.y=.952+.132*ease(bailOut)
       const extension=cl(1.25*ease(seatRise)-S.cs,0,1.25)
       middle.position.z=extension*.5
       tips.position.z=extension
@@ -8212,11 +8285,16 @@ function tickTime(dt){
 // carries the rotor, a laminated spring transfers the load onto paired saddles,
 // and the return fitting determines how many lengths of tube are in circuit.
 {
- const id=stations.length, Z=3.23, p=group(scene,0,0,Z)
+ const id=stations.length, X=-2.57,Z=3.23, p=group(scene,X,0,Z)
  window.assemblyIndex=id;p.userData.id=id;stations.push(p);names.push('Spring bed & flywheel')
  init({massRadius:-1,springSeat:-1,coolingPath:-1})
  init({slugL:S.massRadius,slugR:S.massRadius})
- const open=()=>S.era==='now'&&assemblyOpen()
+ window.bedX=X
+ let deployed=assemblyOpen(),elapsed=deployed?3:0
+ const open=()=>assemblyOpen()&&elapsed>=3
+ window.bedInMotion=()=>deployed&&elapsed<3&&assemblyOpen()
+ window.finishBedLift=()=>{if(window.bedInMotion())elapsed=3}
+
  const nickel=mat(0xa6b9b7,82),sage=mat(0x2a6464),dark=mat(0x102931,22)
  const copper=mat(0xb75a34),ironBlue=mat(0x192a38),alabaster=mat(0xf0e8cf)
  const gripRed=mat(0xc23c20,73),lightEdge=flat(0xf8ebcd),cool=flat(0x88e5e5),fault=flat(0xff6d35)
@@ -8486,7 +8564,7 @@ function tickTime(dt){
  box(rodEnd,steel,0,0,0,.22,.104,.091)
  cyl(rodEnd,brass,0,0,.071,.041,.063,'z')
  const arm=()=>.945-stroke*1.933
- const hand=()=>[.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
+ const hand=()=>[p.position.x+.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
  let startY=0
  bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[0,0,1],
    enabled:()=>open()&&!finished,get:()=>stroke,hit:hand,origin:hand,
@@ -8526,6 +8604,7 @@ function tickTime(dt){
    o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
  }
  function rewind(){
+   deployed=true;elapsed=3
    angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
@@ -8546,20 +8625,57 @@ function tickTime(dt){
    box(fork,dark,0,0,.079,.045,.009,.005)
    keepers.push({s,fork})
  }
+ // Reuse the space vacated by the bearing carriage. Two flush leaves
+ // withdraw into the floor before the cassette rises on paired columns.
+ const pit=group(scene,X,0,Z),leaves=[],columns=[]
+ pit.name='West cassette well'
+ box(pit,dark,0,.016,0,2.76,.025,1.23)
+ for(const side of [-1,1]){
+   box(pit,nickel,0,.038,side*.618,2.87,.034,.046)
+   const leaf=group(pit,0,.052,0)
+   box(leaf,ironBlue,0,0,0,1.348,.04,1.14)
+   box(leaf,brass,-side*.65,.024,0,.024,.012,1.13)
+   for(let j=-3;j<=3;j++)box(leaf,j===0?brass:steel,j*.16,.024,0,.041,.012,.85)
+   leaves.push({side,leaf})
+   const post=group(pit,side*.94,0,-.285)
+   cyl(post,nickel,0,-1.41,0,.071,2.82)
+   for(let j=0;j<4;j++)cyl(post,brass,0,-.103-j*.78,0,.087,.082)
+   box(post,sage,0,0,.04,.28,.15,.24)
+   columns.push(post)
+ }
+ const ramp=x=>{x=cl(x,0,1);return x*x*(3-2*x)}
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
      // Retract down the guides behind the winding bed. A second pair of
      // trunnions lays the assembly flat as the complete engine boards.
-     const active=open()
+     const active=assemblyOpen()&&(deployed||!drag)
+     if(active&&!deployed){
+       elapsed=S.cycle||S.fabricated?3:0
+       if(!elapsed){sfx('keeper',4,.62);window.startBedShot?.()}
+     }
+     deployed=active
+     const before=elapsed
+     if(active)elapsed=Math.min(3,elapsed+dt)
+     if(active&&before<.81&&elapsed>=.81)sfx('ratchet',4,.57)
+     if(active&&before<2.67&&elapsed>=2.67)sfx('latch',4,.73)
+     pit.visible=S.era==='now'
+     const lift=active?ramp((elapsed-.81)/1.86):0
+     const spread=active?ramp((elapsed-.13)/.65):0
+     for(const {side,leaf} of leaves){
+       leaf.position.x=side*(.675+spread*.675)
+       leaf.scale.x=1-spread*.998
+       leaf.visible=spread<1
+     }
+     for(const post of columns){post.position.y=lift*2.66;post.visible=active&&lift>0}
      parked=active?0:S.fabricated?Math.min(1,parked+dt/.55):0
      tucked=S.coreFit?Math.min(1,tucked+dt/.93):0
      p.visible=active||(S.era==='now'&&S.fabricated&&tucked<1)
-     point.intensity=active?4.8:0;tripod.intensity=active?1.25:0
+     point.position.x=X-.541;tripod.position.x=X+.63;point.intensity=4.8*lift;tripod.intensity=1.25*lift
      if(!p.visible)return
      const f=parked*parked*(3-2*parked),g=tucked*tucked*(3-2*tucked)
-     p.position.set(0,-.64*f+.74*g,Z-.6*f-.14*g)
+     p.position.set(X*(1-f),-.64*f+.74*g-(active?2.97*(1-lift):0),Z-.6*f-.14*g)
      p.rotation.x=-g*pi*.5
      if(!testing&&!finished)stroke=Math.max(0,stroke-dt*2.67)
      flash=Math.max(0,flash-dt)
@@ -9794,6 +9910,8 @@ function tickTime(dt){
  batch(shell,true)
  let stroke=0,live=false,held=false,t=0,lift=0,printed=0,lastRead=-1,lastCycle=-1
  const complete=9
+ window.crossingInMotion=()=>S.era==='home'&&live
+ window.finishCrossing=()=>{if(window.crossingInMotion()){stroke=.51;t=complete}}
  const attached=()=>S.era==='home'&&!S.witnessed&&!live
  bind(brake,{id:'timeBrake',name:'Time brake',station:id,kind:'pull',axis:[0,-1,0],
    get:()=>stroke,
@@ -10749,18 +10867,20 @@ const partitions=[]
 "use strict"
 {
  const hub=window.tideHall
- // Reflected bands of white glazing and dark ribs give spun metal a crisp
- // edge on a phone without the cost of a second render of the room.
+ // Sample a soft continuous skylight by elevation. Painted lamp strips
+ // repeated on every cube face slid across the glass as the eye moved.
  const cubeMap=new T.CubeTexture(Array.from({length:6},(_,side)=>tex((c,n)=>{
-   let sky=c.createLinearGradient(0,0,0,n)
-   for(let [t,hex] of [[0,'#cadfdf'],[.17,'#628394'],[.34,'#1b343e'],[.47,'#020b14'],[.65,'#0a1a23'],[1,'#725841']])sky.addColorStop(t,hex)
-   c.fillStyle=sky;c.fillRect(0,0,n,n)
-   for(let i=0;i<7;i++){
-     let x=3+37*i
-     c.fillStyle=i%3?'#7eacbb':'#d3e3e1';c.fillRect(x,side%2?22:37,i%3?9:18,79)
-     c.fillStyle='#0d1920';c.fillRect(x,64,32,6)
-     c.fillStyle=i%3?'#59838e':'#e8be8f';c.fillRect(x,146,32,3);c.fillRect(x,155,32,1)
+   const data=c.createImageData(n,n),pixels=data.data
+   for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++){
+     const u=2*(x+.5)/n-1,v=2*(y+.5)/n-1
+     const h=(side===2?1:side===3?-1:-v)/Math.sqrt(1+u*u+v*v)
+     const sky=Math.max(h,0),deck=Math.max(-h,0)
+     pixels[k++]=19+183*sky+77*deck
+     pixels[k++]=33+190*sky+49*deck
+     pixels[k++]=41+182*sky+26*deck
+     pixels[k++]=255
    }
+   c.putImageData(data,0,0)
  },256).image))
  cubeMap.colorSpace=T.SRGBColorSpace;cubeMap.needsUpdate=true
  const brushing=tex((c,n)=>{
@@ -11389,8 +11509,21 @@ function rayHits(x,y){
 // a different machine or a part several metres behind the first hit blocks it.
 function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
+// The dock spans two modelling stations. One inspection owns the whole
+// working face, regardless of which grip the first touch happened to hit.
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+function dockFace(i,c){
+ return S.era==='now'&&S.dock&&!S.coreFit&&!S.boarded&&(i===3||i===4)&&
+   (c?dockGrips.has(c.id):!S.shellFit||!S.canopyFit||!S.seatFit)
+}
+function frameDock(q){
+ q.dockFace=true
+ q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
+ q.settle=0
+}
 function selectable(c){
- if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x,eye.z-3.45)>4.65))return false
+ if(inspection?.dockFace)return dockGrips.has(c.id)&&validControl(c)
+ if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x-(c.station===coreIndex?0:window.bedX),eye.z-3.45)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
 }
 function pick(x,y,hits){
@@ -11404,6 +11537,14 @@ function pick(x,y,hits){
     if(o.userData.baffle)wall=true
     o=o.parent}
    if(best||!h.object.material?.transparent){limit=h.distance;break}
+ }
+ if(inspection?.dockFace){
+   let nearest,limitPx=22
+   for(const c of controls)if(dockGrips.has(c.id)&&selectable(c)){
+     const d=project(grip(c)).distanceTo(new T.Vector2(x,y))
+     if(d<limitPx){nearest=c;limitPx=d}
+   }
+   if(nearest)return nearest
  }
  if(wall)return
  let min=innerWidth<980?23:17
@@ -11429,14 +11570,32 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
- if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[0,1.45,3.23])
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.45,3.23])
  if(S.fabricated&&driven())return bay(coreIndex)
+ if(S.dock&&!S.shellFit){
+   // Keep the cue on the assembly, away from the seat and completed parts.
+   const sides=controls.filter(c=>['fin2','fin3'].includes(c.id)&&validControl(c))
+   const spot=sides.length?grip(sides.sort((a,b)=>grip(a).distanceTo(eye)-grip(b).distanceTo(eye))[0]):V(0,.48,2.82)
+   return bay(3,'Pod shell',spot.toArray())
+ }
+ if(S.dock&&S.shellFit&&!S.canopyFit&&S.weightHung)return bay(4,'Pod shell',[0,3.28,2.28])
+ // Aim at an unfinished subassembly rather than the cradle's shared origin.
  const active=new Set(controls.filter(validControl).map(c=>c.station))
- if(S.dock&&!S.shellFit&&active.has(3))active.add(4) // Hull sections ride the gantry into the cradle.
- const cradle=S.keelEarned&&!S.keelFit||S.cast&&!S.ringTrue||S.weight&&!S.weightHung||S.seatEarned&&!S.seatFit||S.dock&&(!S.canopyFit||!S.shellFit||S.visor>.04)
- const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),cradle,!S.weight]
+ const podAreas=[
+   [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
+   [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
+   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[-2.64,.58,1.45]],
+   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR'],'Bearing race',[-1.85,1.14,3.12]],
+   [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
+   [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
+ ]
+ const area=podAreas.find(([pending,ids])=>pending&&controls.some(c=>ids.includes(c.id)&&validControl(c)))
+
+ const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),!!area,!S.weight]
  const work=[]
- pending.forEach((needed,i)=>{if(needed&&active.has(i))work.push(bay(i))})
+ pending.forEach((needed,i)=>{
+   if(needed&&active.has(i))work.push(i===4?bay(4,area[2],area[3]):bay(i))
+ })
  const forward=cam.getWorldDirection(V())
  const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
  return work.sort((a,b)=>score(a)-score(b))[0]
@@ -11533,7 +11692,7 @@ function inspectField(i,p,c){
    if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
  }
  if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
- if(i===window.assemblyIndex)return [0,1.64,3.53,3.27,2.69,.44]
+ if(i===window.assemblyIndex)return [window.bedX,1.64,3.53,3.27,2.69,.44]
  if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
  if(i===window.tideIndex&&S.era==='past')return [-5.78,.46,-2.15,4.1,4.2,.63,.81]
  if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
@@ -11569,6 +11728,7 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if(i===1&&S.seatEarned||i===0&&driven())return
  if((S.era==='home'||S.era==='future')&&!c)return
  if(i===window.returnIndex&&c?.id!=='returnOrb')return
  if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
@@ -11581,15 +11741,17 @@ function inspect(i,p,c){
    inspection.fixed=stationLens(i)
    inspection.settle=0
  }
+ else if(dockFace(i,c)&&eye.z>1)frameDock(inspection)
  else if(pressStation(i))inspection.settle=0
  else if(field)playAngles([[field,.43]])
  syncLens()
 }
 // Cut on an actual change in load. These are composed holds, never
-// targets that track the hand. A new touch interrupts immediately.
+// targets that track the hand. Only the dedicated transport control cuts a shot.
 function reveal(i,event){
  if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
  if(releaseShots[event]){
+   if(event==='unship'&&inspection&&eye.z>1)frameDock(inspection)
    releaseView={name:event,start:clock}
    return
  }
@@ -11612,6 +11774,50 @@ function reveal(i,event){
      [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
  }
 }
+let bedShot=null
+window.startBedShot=()=>{
+ bedShot={p:cam.position.clone(),r:cam.quaternion.clone(),fov:cam.fov,start:clock}
+ resetLook();keys={};stick=[0,0];walkTo=null;dismissSight()
+}
+function frameBed(){
+ if(!bedShot)return
+ const t=clock-bedShot.start
+ if(!window.bedInMotion()){
+   bedShot=null
+   if(assemblyOpen()){eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}
+   return
+ }
+ const u=easeLens(cl(t/1.12,0,1)),v=easeLens(cl((t-.82)/2.18,0,1))
+ cam.position.set(window.bedX+1.65*(1-v),1.22+.46*v,6.24+v)
+ cam.lookAt(window.bedX,.23+1.21*v,3.23)
+ cam.position.lerp(bedShot.p,1-u);cam.quaternion.slerp(bedShot.r,1-u)
+ cam.fov=bedShot.fov*(1-u)+(49+4*v)*u
+}
+function filmActive(){
+ return !!(S.premonition||window.bedInMotion()||releaseView||transitPass.active||jump||window.crossingInMotion?.())
+}
+function syncFilm(){
+ const active=filmActive()
+ $('skipFilm').hidden=!active||window.halted||!$('info').hidden
+ if(active){$('back').hidden=true;$('pad').hidden=true}
+}
+$('skipFilm').onclick=()=>{
+ if(!filmActive()||window.halted||!$('info').hidden)return
+ if(S.premonition){dreamTime=10;passengerView(0)}
+ else if(window.bedInMotion()){window.finishBedLift();specs[window.assemblyIndex].tick(0)}
+ else if(jump)tickTime(1.77)
+ else if(window.crossingInMotion?.())window.finishCrossing()
+ else{
+   const tide=transitPass.active
+   stopTransition()
+   if(tide){
+     const to=frameVolume(transitFields.tide)
+     if(to)({yaw,pitch,zoom}=to)
+   }
+ }
+ view(0)
+ syncFilm()
+}
 function syncLens(){$('pad').hidden=lockedView();$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
 function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
@@ -11624,7 +11830,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(0,1.68,7.29);yaw=0;pitch=-.065}
+ if(assemblyOpen()){eye.set(window.bedX,1.68,7.29);yaw=0;pitch=-.065}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -11678,7 +11884,7 @@ window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointerdown=e=>{if(filmActive()||lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
@@ -11686,7 +11892,7 @@ function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
- if(jump||window.halted||S.premonition)return
+ if(window.halted||filmActive())return
  // A second contact cancels selection and consumes the entire gesture.
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
@@ -11700,14 +11906,6 @@ canvas.onpointerdown=e=>{
  if(inspection?.settle<.38)return
  if(lockedView()&&sequence&&!transitPass.active)return
  if(!$('info').hidden){back();return}
- if(releaseView){stopTransition();view(0);return}
- if(transitPass.active){
-   stopTransition()
-   const to=frameVolume(transitFields.tide)
-   if(to)({yaw,pitch,zoom}=to)
-   view(0)
-   return
- }
  const interrupting=!!(sequence||look)
  dismissSight();walkTo=null;stopTransition()
 
@@ -11731,7 +11929,8 @@ canvas.onpointerdown=e=>{
  d.center=origin(c);d.axis=vec(c.axis||[0,0,1]).normalize();d.value=c.get();d.original=d.value
  if(c.kind==='pull'){
   d.direction=project(d.center.clone().addScaledVector(d.axis,.25)).sub(project(d.center)).multiplyScalar(4)
-  if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
+  if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
+  else if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
  }else{
   d.plane=new T.Plane().setFromNormalAndCoplanarPoint(d.axis,d.center)
   if(c.kind==='plane')d.startPoint=ray.ray.intersectPlane(d.plane,V())
@@ -11848,7 +12047,8 @@ function valid(a,b){
  if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
- if((stations[coreIndex].visible||assemblyOpen())&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
+ if(assemblyOpen()&&Math.abs(a-window.bedX)<1.49&&b>2.32&&b<4.16)return false
+ if(stations[coreIndex].visible&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
  // Each traveller occupies its own footprint as the hull closes.
  const wing=a<0?1:2
  const offset=(wing===1?1.344:.792)-S.height[wing]
@@ -12055,7 +12255,7 @@ function pressLens(dt){
  const target=S.fabricated?coreIndex:window.assemblyIndex
  if(q.station!==target){
    q.station=target;focus=target
-   q.fromHeight=q.height;q.settle=0
+   q.fromX=q.pressX;q.fromHeight=q.height;q.settle=0
  }
  const head=target===coreIndex
  q.settle=Math.min(.38,q.settle+dt)
@@ -12064,7 +12264,9 @@ function pressLens(dt){
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
  const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
- cam.position.lerp(V(0,q.height,6.96),align)
+ const targetX=head?0:window.bedX
+ q.pressX=q.fromX==null?targetX:q.fromX+(targetX-q.fromX)*t
+ cam.position.lerp(V(q.pressX,q.height,6.96),align)
  cam.quaternion.slerp(new T.Quaternion(),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
@@ -12085,7 +12287,19 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- frameStation(dt);pressLens(dt);travelLens();frameRelease()
+ frameStation(dt);pressLens(dt)
+ const transit=inspection?.station===1&&inspection
+ if(transit&&transit.field!=='sky'){
+   transit.align=Math.min(1,(transit.align||0)+dt/.38)
+   const u=easeLens(transit.align),v=transit.mirror=cl((transit.mirror??(S.locked||S.seatEarned?1:0))+(drag?.c?0:dt)*(S.locked||S.seatEarned?1:-1)/.56,0,1)
+   const lower=easeLens(v)
+   cam.position.lerp(V(5.91,1.68-lower,3.63-1.19*lower),u)
+   const at=V(5.91,2.26-1.61*lower,5.72-.695*lower)
+   const rot=cam.quaternion.clone();cam.lookAt(at);cam.quaternion.slerp(rot,1-u)
+   const span=Math.max(2.28-1.03*lower,(3.56-.48*lower)/cam.aspect)
+   cam.fov+=(360/pi*Math.atan(span/(2*(1.72+.82*lower)))-cam.fov)*u
+ }
+ travelLens();frameRelease();frameBed();syncFilm()
  if(jump?.to==='home'&&S.era==='future'){
    const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
    cam.position.lerp(target,1.06*f)
@@ -12218,6 +12432,7 @@ function passengerView(dt){
  c.globalAlpha=1
 }
 function frame(now){
+ syncFilm()
  if(window.halted||!$('info').hidden){suspendAdaptation();last=now;requestAnimationFrame(frame);return}
  if(S.premonition){suspendAdaptation();passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
@@ -12251,7 +12466,7 @@ if(window.storyHost){
  save()
 }
 window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
-window.refit=()=>{if(reopenBed()){resetLook();dismissSight()}}
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}}
 window.haltGame=on=>{
   suspendAdaptation()
   if(on){

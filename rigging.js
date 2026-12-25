@@ -321,11 +321,24 @@
 
   }
   const seatGrip=window.carriageHandle
+  const harnessFree=()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit&&(!S.canopyFit||S.visor>=1.33)
+  // Recess the working bars into their housings when the catches engage.
+  const bail=group(chair,0,1.084,0),sockets=[]
+  bail.name='Harness bail'
+  cyl(bail,coral,0,0,0,.059,.42,'x')
+  for(const side of [-1,1]){
+    cyl(bail,nickel,side*.19,0,0,.064,.036,'x')
+    cyl(bail,mint,side*.155,0,0,.061,.018,'x')
+    box(bail,titanium,side*.19,-.075,0,.036,.15,.044)
+    const socket=box(couch,carbon,side*.156,.661,.483,.082,.091,.063)
+    sockets.push(box(couch,coral,socket.position.x,.661,.519,.05,.025,.012))
+  }
+  let runnerLock=S.cs===1.25?1:0,bailOut=harnessFree()?1:0
   bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
   bind(chair,{station:4,id:'seatback',kind:'pull',name:'Harness',axis:[0,1,0],
-    enabled:()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit,
+    enabled:harnessFree,
     hit:()=>[0,1.065+S.chair,.59+1.067*cos(Math.asin(S.chair/1.06)),.139],
     get:()=>S.chair,set:v=>{
       if(S.seatFit||S.canopyFit&&S.visor<1.33)return
@@ -596,6 +609,15 @@
       if(S.seatEarned&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
+      runnerLock=moveTo(runnerLock,S.cs===1.25,dt*5)
+      bailOut=moveTo(bailOut,harnessFree(),dt*5)
+      if(seatGrip.parent===couch){
+        seatGrip.position.z=.485-.17*ease(runnerLock)
+        seatGrip.visible=runnerLock<1
+      }
+      for(const socket of sockets)socket.material=runnerLock===1?mint:coral
+      bail.visible=bailOut>0
+      bail.position.y=.952+.132*ease(bailOut)
       const extension=cl(1.25*ease(seatRise)-S.cs,0,1.25)
       middle.position.z=extension*.5
       tips.position.z=extension

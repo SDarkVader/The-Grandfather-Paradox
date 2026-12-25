@@ -58,8 +58,21 @@ function rayHits(x,y){
 // a different machine or a part several metres behind the first hit blocks it.
 function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
+// The dock spans two modelling stations. One inspection owns the whole
+// working face, regardless of which grip the first touch happened to hit.
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+function dockFace(i,c){
+ return S.era==='now'&&S.dock&&!S.coreFit&&!S.boarded&&(i===3||i===4)&&
+   (c?dockGrips.has(c.id):!S.shellFit||!S.canopyFit||!S.seatFit)
+}
+function frameDock(q){
+ q.dockFace=true
+ q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
+ q.settle=0
+}
 function selectable(c){
- if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x,eye.z-3.45)>4.65))return false
+ if(inspection?.dockFace)return dockGrips.has(c.id)&&validControl(c)
+ if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x-(c.station===coreIndex?0:window.bedX),eye.z-3.45)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
 }
 function pick(x,y,hits){
@@ -73,6 +86,14 @@ function pick(x,y,hits){
     if(o.userData.baffle)wall=true
     o=o.parent}
    if(best||!h.object.material?.transparent){limit=h.distance;break}
+ }
+ if(inspection?.dockFace){
+   let nearest,limitPx=22
+   for(const c of controls)if(dockGrips.has(c.id)&&selectable(c)){
+     const d=project(grip(c)).distanceTo(new T.Vector2(x,y))
+     if(d<limitPx){nearest=c;limitPx=d}
+   }
+   if(nearest)return nearest
  }
  if(wall)return
  let min=innerWidth<980?23:17
@@ -98,14 +119,32 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
- if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[0,1.45,3.23])
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.45,3.23])
  if(S.fabricated&&driven())return bay(coreIndex)
+ if(S.dock&&!S.shellFit){
+   // Keep the cue on the assembly, away from the seat and completed parts.
+   const sides=controls.filter(c=>['fin2','fin3'].includes(c.id)&&validControl(c))
+   const spot=sides.length?grip(sides.sort((a,b)=>grip(a).distanceTo(eye)-grip(b).distanceTo(eye))[0]):V(0,.48,2.82)
+   return bay(3,'Pod shell',spot.toArray())
+ }
+ if(S.dock&&S.shellFit&&!S.canopyFit&&S.weightHung)return bay(4,'Pod shell',[0,3.28,2.28])
+ // Aim at an unfinished subassembly rather than the cradle's shared origin.
  const active=new Set(controls.filter(validControl).map(c=>c.station))
- if(S.dock&&!S.shellFit&&active.has(3))active.add(4) // Hull sections ride the gantry into the cradle.
- const cradle=S.keelEarned&&!S.keelFit||S.cast&&!S.ringTrue||S.weight&&!S.weightHung||S.seatEarned&&!S.seatFit||S.dock&&(!S.canopyFit||!S.shellFit||S.visor>.04)
- const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),cradle,!S.weight]
+ const podAreas=[
+   [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
+   [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
+   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[-2.64,.58,1.45]],
+   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR'],'Bearing race',[-1.85,1.14,3.12]],
+   [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
+   [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
+ ]
+ const area=podAreas.find(([pending,ids])=>pending&&controls.some(c=>ids.includes(c.id)&&validControl(c)))
+
+ const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),!!area,!S.weight]
  const work=[]
- pending.forEach((needed,i)=>{if(needed&&active.has(i))work.push(bay(i))})
+ pending.forEach((needed,i)=>{
+   if(needed&&active.has(i))work.push(i===4?bay(4,area[2],area[3]):bay(i))
+ })
  const forward=cam.getWorldDirection(V())
  const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
  return work.sort((a,b)=>score(a)-score(b))[0]
@@ -202,7 +241,7 @@ function inspectField(i,p,c){
    if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
  }
  if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
- if(i===window.assemblyIndex)return [0,1.64,3.53,3.27,2.69,.44]
+ if(i===window.assemblyIndex)return [window.bedX,1.64,3.53,3.27,2.69,.44]
  if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
  if(i===window.tideIndex&&S.era==='past')return [-5.78,.46,-2.15,4.1,4.2,.63,.81]
  if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
@@ -238,6 +277,7 @@ function advanceAngles(dt){
 }
 function inspect(i,p,c){
  if(lockedView()||previewing||jump||!allowed(i)||pressStation(i)&&(!c||!selectable(c)))return
+ if(i===1&&S.seatEarned||i===0&&driven())return
  if((S.era==='home'||S.era==='future')&&!c)return
  if(i===window.returnIndex&&c?.id!=='returnOrb')return
  if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
@@ -250,15 +290,17 @@ function inspect(i,p,c){
    inspection.fixed=stationLens(i)
    inspection.settle=0
  }
+ else if(dockFace(i,c)&&eye.z>1)frameDock(inspection)
  else if(pressStation(i))inspection.settle=0
  else if(field)playAngles([[field,.43]])
  syncLens()
 }
 // Cut on an actual change in load. These are composed holds, never
-// targets that track the hand. A new touch interrupts immediately.
+// targets that track the hand. Only the dedicated transport control cuts a shot.
 function reveal(i,event){
  if(focus!==i||jump||drag||walking||pinch||S.boarded||!$('info').hidden)return
  if(releaseShots[event]){
+   if(event==='unship'&&inspection&&eye.z>1)frameDock(inspection)
    releaseView={name:event,start:clock}
    return
  }
@@ -281,6 +323,50 @@ function reveal(i,event){
      [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
  }
 }
+let bedShot=null
+window.startBedShot=()=>{
+ bedShot={p:cam.position.clone(),r:cam.quaternion.clone(),fov:cam.fov,start:clock}
+ resetLook();keys={};stick=[0,0];walkTo=null;dismissSight()
+}
+function frameBed(){
+ if(!bedShot)return
+ const t=clock-bedShot.start
+ if(!window.bedInMotion()){
+   bedShot=null
+   if(assemblyOpen()){eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}
+   return
+ }
+ const u=easeLens(cl(t/1.12,0,1)),v=easeLens(cl((t-.82)/2.18,0,1))
+ cam.position.set(window.bedX+1.65*(1-v),1.22+.46*v,6.24+v)
+ cam.lookAt(window.bedX,.23+1.21*v,3.23)
+ cam.position.lerp(bedShot.p,1-u);cam.quaternion.slerp(bedShot.r,1-u)
+ cam.fov=bedShot.fov*(1-u)+(49+4*v)*u
+}
+function filmActive(){
+ return !!(S.premonition||window.bedInMotion()||releaseView||transitPass.active||jump||window.crossingInMotion?.())
+}
+function syncFilm(){
+ const active=filmActive()
+ $('skipFilm').hidden=!active||window.halted||!$('info').hidden
+ if(active){$('back').hidden=true;$('pad').hidden=true}
+}
+$('skipFilm').onclick=()=>{
+ if(!filmActive()||window.halted||!$('info').hidden)return
+ if(S.premonition){dreamTime=10;passengerView(0)}
+ else if(window.bedInMotion()){window.finishBedLift();specs[window.assemblyIndex].tick(0)}
+ else if(jump)tickTime(1.77)
+ else if(window.crossingInMotion?.())window.finishCrossing()
+ else{
+   const tide=transitPass.active
+   stopTransition()
+   if(tide){
+     const to=frameVolume(transitFields.tide)
+     if(to)({yaw,pitch,zoom}=to)
+   }
+ }
+ view(0)
+ syncFilm()
+}
 function syncLens(){$('pad').hidden=lockedView();$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
 function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
@@ -293,7 +379,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(0,1.68,7.29);yaw=0;pitch=-.065}
+ if(assemblyOpen()){eye.set(window.bedX,1.68,7.29);yaw=0;pitch=-.065}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -347,7 +433,7 @@ window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointerdown=e=>{if(filmActive()||lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
@@ -355,7 +441,7 @@ function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
 let pinch,lastHover=0,floorTap=null
 canvas.onpointerdown=e=>{
- if(jump||window.halted||S.premonition)return
+ if(window.halted||filmActive())return
  // A second contact cancels selection and consumes the entire gesture.
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
@@ -369,14 +455,6 @@ canvas.onpointerdown=e=>{
  if(inspection?.settle<.38)return
  if(lockedView()&&sequence&&!transitPass.active)return
  if(!$('info').hidden){back();return}
- if(releaseView){stopTransition();view(0);return}
- if(transitPass.active){
-   stopTransition()
-   const to=frameVolume(transitFields.tide)
-   if(to)({yaw,pitch,zoom}=to)
-   view(0)
-   return
- }
  const interrupting=!!(sequence||look)
  dismissSight();walkTo=null;stopTransition()
 
@@ -400,7 +478,8 @@ canvas.onpointerdown=e=>{
  d.center=origin(c);d.axis=vec(c.axis||[0,0,1]).normalize();d.value=c.get();d.original=d.value
  if(c.kind==='pull'){
   d.direction=project(d.center.clone().addScaledVector(d.axis,.25)).sub(project(d.center)).multiplyScalar(4)
-  if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
+  if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
+  else if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
  }else{
   d.plane=new T.Plane().setFromNormalAndCoplanarPoint(d.axis,d.center)
   if(c.kind==='plane')d.startPoint=ray.ray.intersectPlane(d.plane,V())
@@ -517,7 +596,8 @@ function valid(a,b){
  if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
- if((stations[coreIndex].visible||assemblyOpen())&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
+ if(assemblyOpen()&&Math.abs(a-window.bedX)<1.49&&b>2.32&&b<4.16)return false
+ if(stations[coreIndex].visible&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
  // Each traveller occupies its own footprint as the hull closes.
  const wing=a<0?1:2
  const offset=(wing===1?1.344:.792)-S.height[wing]
@@ -724,7 +804,7 @@ function pressLens(dt){
  const target=S.fabricated?coreIndex:window.assemblyIndex
  if(q.station!==target){
    q.station=target;focus=target
-   q.fromHeight=q.height;q.settle=0
+   q.fromX=q.pressX;q.fromHeight=q.height;q.settle=0
  }
  const head=target===coreIndex
  q.settle=Math.min(.38,q.settle+dt)
@@ -733,7 +813,9 @@ function pressLens(dt){
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
  const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
- cam.position.lerp(V(0,q.height,6.96),align)
+ const targetX=head?0:window.bedX
+ q.pressX=q.fromX==null?targetX:q.fromX+(targetX-q.fromX)*t
+ cam.position.lerp(V(q.pressX,q.height,6.96),align)
  cam.quaternion.slerp(new T.Quaternion(),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
@@ -754,7 +836,19 @@ function view(dt){
  syncLens()
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
- frameStation(dt);pressLens(dt);travelLens();frameRelease()
+ frameStation(dt);pressLens(dt)
+ const transit=inspection?.station===1&&inspection
+ if(transit&&transit.field!=='sky'){
+   transit.align=Math.min(1,(transit.align||0)+dt/.38)
+   const u=easeLens(transit.align),v=transit.mirror=cl((transit.mirror??(S.locked||S.seatEarned?1:0))+(drag?.c?0:dt)*(S.locked||S.seatEarned?1:-1)/.56,0,1)
+   const lower=easeLens(v)
+   cam.position.lerp(V(5.91,1.68-lower,3.63-1.19*lower),u)
+   const at=V(5.91,2.26-1.61*lower,5.72-.695*lower)
+   const rot=cam.quaternion.clone();cam.lookAt(at);cam.quaternion.slerp(rot,1-u)
+   const span=Math.max(2.28-1.03*lower,(3.56-.48*lower)/cam.aspect)
+   cam.fov+=(360/pi*Math.atan(span/(2*(1.72+.82*lower)))-cam.fov)*u
+ }
+ travelLens();frameRelease();frameBed();syncFilm()
  if(jump?.to==='home'&&S.era==='future'){
    const f=easeLens(cl(jump.t/.88,0,1)),target=V(0,1.6,1)
    cam.position.lerp(target,1.06*f)
@@ -887,6 +981,7 @@ function passengerView(dt){
  c.globalAlpha=1
 }
 function frame(now){
+ syncFilm()
  if(window.halted||!$('info').hidden){suspendAdaptation();last=now;requestAnimationFrame(frame);return}
  if(S.premonition){suspendAdaptation();passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
  adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
@@ -920,7 +1015,7 @@ if(window.storyHost){
  save()
 }
 window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
-window.refit=()=>{if(reopenBed()){resetLook();dismissSight()}}
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}}
 window.haltGame=on=>{
   suspendAdaptation()
   if(on){

@@ -13,7 +13,7 @@ const angle=[0,0],velocity=[0,0], opening=[.194,.247]
 // Completed timelines and both construction starts retain the seat. The
 // old build left the fork down forever with both receivers illuminated.
 init({skyPhase:0,tideX:0,tideY:0,receiverCount:0,recheck:false})
-if(S.seatEarned&&!S.recheck){S.locked=false;S.receiverCount=2;S.tideFold=.52}
+if(S.seatEarned){S.recheck=false;S.locked=false;S.receiverCount=2;S.tideFold=.52}
 const light=(i)=>S.locked||angle[i]>opening[i]
 const fits=()=>light(0)&&light(1)
 // The instrument has four depths. The orbital yoke and bearing columns
@@ -414,21 +414,18 @@ for(let i of [-1,1]){
 let held=false,drawX=0,drawY=0,fall=0,bounced=false,recoil=0
 const bobHit=()=>[...world(ax[0]+length[0]*sin(angle[0]),pivotY-length[0]*cos(angle[0]),1.46),.219]
 bind(carrier[0],{id:'bob',station:1,name:'Driving bob',kind:'plane',views:[0,1],
- origin:()=>bobHit().slice(0,3),hit:bobHit,get:()=>angle[0],enabled:()=>!S.locked,
+ origin:()=>bobHit().slice(0,3),hit:bobHit,get:()=>angle[0],enabled:()=>!S.seatEarned&&!S.locked,
  start:()=>{
    held=true;velocity[0]=0
    drawX=length[0]*sin(angle[0]);drawY=length[0]*cos(angle[0])
  },
  move:v=>{
    const proposed=Math.atan2(drawX+v.x,Math.max(.15,drawY-v.y))
-   if(S.seatEarned&&S.receiverCount===2&&proposed<-.15){
-     S.recheck=true;S.receiverCount=0;S.tideX=S.tideY=0
-   }
    angle[0]=cl(proposed,-.812,.015)
  },
  end:()=>{held=false;if(angle[0]<-.22)sfx('click',1,.69)}
 })
-bind(fork,{id:'fork',station:1,name:'Gravity fork',kind:'tap',views:[0,1],enabled:()=>!S.locked,
+bind(fork,{id:'fork',station:1,name:'Gravity fork',kind:'tap',views:[0,1],enabled:()=>!S.seatEarned&&!S.locked,
  hit:()=>[...world(0,3.245-S.fork,1.46),.201],
  tap:()=>{
    if(fall||S.fork>.002)return
@@ -621,6 +618,7 @@ bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1
    finishTransit()
  }})
 function finishTransit(){
+ runningStart=rev
  S.locked=S.recheck=false
  fall=0;liftBar=0
  sfx('seal',1,.76)
@@ -986,7 +984,7 @@ function optics(dt){
  for(const pair of lightPipes)pair[1].visible=spot.visible
  if(spot.visible)beamTo(1,mirrorAt,mirrorAt.clone().lerp(spot.position,smooth((brakeTime-1.34)/.16)))
 }
-let rev=S.skyPhase
+let rev=S.skyPhase,runningStart=rev
 let gate=group(forge,.37,2.48,1.185)
 cyl(gate,black,0,0,0,.65,.08,'z')
 for(let i=-2;i<=2;i++)box(gate,steel,0,i*.186,.05,.89,.046,.056)
@@ -998,7 +996,14 @@ note:'The transit instrument kept time for the whole works. Even the glass bears
 status:()=>S.locked&&S.receiverCount===2?'The grip is free of the dogs.':S.seatEarned?'Both port bolts are drawn. The seat is free.':S.locked?'The stops on the Tide Mirror are withdrawn.':fits()?'Daylight through both bearings.':light(0)||light(1)?'One tooth faces metal.':'The hammer hangs between unequal pendulums.',
 tick(dt){
  beat(dt)
- if(!S.locked)rev+=dt*(S.receiverCount===2?.55:.19)
+ if(!S.locked)rev+=dt*(S.seatEarned?.55:.19)
+ if(S.seatEarned){
+   // The clock drive takes over the two concentric shafts once the
+   // carriage is released. Keep the common centre and both journal axes.
+   S.skyPhase=rev%tau
+   orbits[3].rotation.x+=(rev-runningStart)*.46
+   orbits[2].rotation.x-=(rev-runningStart)*.71
+ }
  orbits[1].rotation.y=1.29-rev*.64
  orbits[0].rotation.x=1.01+rev*1.68
  if(transitPass.active){
