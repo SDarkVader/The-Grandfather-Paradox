@@ -59,10 +59,11 @@ const partitions=[]
    partitions.push(cheek)
  }
  for(let i of [-1,1]){
-   for(let k=0;k<2;k++)box(divider,milk,i*(3.05+.096*k),.034,0,.019,.02,11.04)
+   for(let k=0;k<2;k++)box(divider,milk,i*(3.05+.096*k),-.014,0,.019,.02,11.04)
    for(let j of [-1,1]){
-     box(divider,steel,i*5.95,.027,3.32*j,5.51,.024,.086)
-     for(let k=0;k<6;k++)box(divider,milk,i*(3.4+.134*k),.048,3.32*j,.052,.026,.204).rotation.y=.53
+     box(divider,black,i*5.98,-.028,3.32*j,5.44,.01,.266)
+     for(let n=0;n<68;n++)box(divider,iron,i*(3.30+n*.08),-.014,3.32*j,.042,.018,.255)
+     for(let k=0;k<6;k++)box(divider,brass,i*(3.4+.134*k),-.005,3.32*j,.052,.008,.204).rotation.y=.53
    }
  }
  batch(divider)

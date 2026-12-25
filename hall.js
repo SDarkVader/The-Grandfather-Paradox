@@ -60,11 +60,38 @@ function shadow(p,x,z,w,d,y=.012){let o=mesh(p,new T.PlaneGeometry(w,d),new T.Me
 function lamp(p,x,y,z){cyl(p,black,x,y+.31,z,.28,.1);cyl(p,lit,x,y,z,.14,.53);cyl(p,brass,x,y-.29,z,.18,.08);glow(p,x,y,z,2)}
 function plaque(p,str,x,y,z,w){let map=tex((c,n)=>{c.fillStyle='#0b2224';c.fillRect(0,0,n,n);c.strokeStyle=c.fillStyle='#f1f4dc';c.fillRect(6,86,8,340);c.textAlign='center';c.font='bold 59px sans-serif';c.scale(1,5);c.fillText(str,256,70,458)});mesh(p,new T.PlaneGeometry(w,w*.19),new T.MeshBasicMaterial({map}),x,y,z)}
 let hall=group(scene)
-box(hall,floor,0,-.12,0,21,.24,17)
+// One deck mesh so the transfer well can still swap it out. Cut channels
+// into the slab and retain continuous world-space plate texture coordinates.
+{
+ const vertices=[],uv=[],slab=new T.BufferGeometry()
+ function plate(l,r,b,t,y=0){
+   const corners=[[l,b],[l,t],[r,t],[r,b]]
+   function point(i,h){const [x,z]=corners[i];vertices.push(x,h,z);uv.push(.5+x/21,.5-z/17)}
+   for(const i of [0,1,2,0,2,3])point(i,y)
+   for(let i=0;i<4;i++){
+     const j=(i+1)%4
+     point(i,y);point(i,-.28);point(j,y);point(j,y);point(i,-.28);point(j,-.28)
+   }
+ }
+ plate(-2.74,2.74,-8.5,8.5)
+ for(const s of [-1,1]){
+   const strip=(a,b,z1,z2,h)=>plate(s>0?a:-b,s>0?b:-a,z1,z2,h)
+   strip(2.74,3.26,-8.5,8.5,-.055)
+   strip(7.64,7.76,-8.5,8.5,-.055)
+   for(const [a,b] of [[3.26,7.64],[7.76,10.5]]){
+     strip(a,b,-8.5,-3.455);strip(a,b,-3.185,3.185);strip(a,b,3.455,8.5)
+     for(const z of [-3.32,3.32])strip(a,b,z-.135,z+.135,-.033)
+   }
+ }
+ slab.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ slab.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ slab.computeVertexNormals()
+ mesh(hall,slab,floor,0,0,0)
+}
 // Floor rails are the longitudinal datum of the whole hall.
 for(let s of [-1,1])for(let x of [2.8,3.2,7.7]){
-  box(hall,iron,s*x,.01,0,.11,.02,16)
-  box(hall,brass,s*x,.025,0,.029,.01,16)
+  box(hall,iron,s*x,-.032,0,.11,.046,17)
+  box(hall,brass,s*x,-.005,0,.029,.008,17)
 }
 scene.add(new T.HemisphereLight(0xffefe1,0x788492,0.91))
 let sun=add(scene,new T.DirectionalLight(0xffdeb1,2.04),6,10,4)
@@ -97,7 +124,11 @@ cyl(forge,green,.37,2.42,-.38,1.32,3.2);for(let y of [1.4,2.72,3.62,4.06])cyl(fo
 cyl(forge,iron,.37,6.51,-.38,.47,5.21);cyl(forge,fire,.37,2.48,.92,.66,.17,'z');ring(forge,black,.37,2.48,1.03,.68,.13);glow(forge,.37,2.48,1.22,2.9)
 for(let i=-2;i<=2;i++)box(forge,iron,.37+i*.21,2.48,1.05,.046,1.15,.08)
 for(let s of [-1,1]){box(hall,green,0,5.88,1+s*.78,18.7,.3,.22);for(let y of [5.68,6.08])box(hall,brass,0,y,1+s*.78,18.7,.074,.38);for(let i=-9;i<9;i++){box(hall,steel,i+.5,5.89,1+s*.91,1.04,.04,.055).rotation.z=.29*(i%2?1:-1)}}
-line(hall,steel,[[5,5,-3.95],[5,5.66,-3.95],[5,5.66,1],[8.7,5.66,1],[8.7,.3,1],[6,.3,1]],.113)
+line(hall,steel,[[5,5,-3.95],[5,5.66,-3.95],[5,5.66,1],[8.7,5.66,1],[8.7,-.19,1]],.113)
+// Flanged return into the underfloor manifold, clear of the lifting bay.
+cyl(hall,iron,8.7,.018,1,.26,.042)
+cyl(hall,brass,8.7,.091,1,.151,.137)
+for(let i=0;i<8;i++)cyl(hall,steel,8.7+.209*cos(i*pi/4),.043,1+.209*sin(i*pi/4),.021,.021)
 let dust=new T.BufferGeometry;dust.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1450},()=>[(rnd()-.5)*19,rnd()*7,(rnd()-.5)*15]).flat(),3));let motes=add(scene,new T.Points(dust,new T.PointsMaterial({size:.024,color:0xffdf9f,transparent:true,opacity:.52})))
 // Batch rigid details within each mechanical assembly.
 function batch(root,deep=false){let groups=new Map(),arr=[];root.updateWorldMatrix(true,true);let inv=root.matrixWorld.clone().invert()

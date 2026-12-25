@@ -323,24 +323,37 @@ for(const y of [2.28,5]){
  if(y<3)wrap.rotation.z=pi
 }
 batch(upper);batch(loose);batch(dog)
-const clips=Array.from({length:12},()=>box(transmission,brass,0,0,1.57,.066,.029,.14))
+// Segmented leather with contrasting splice plates on both runs.
+const clips=new T.InstancedMesh(cube,mat(0xffffff),60),shoePose=new T.Object3D()
+clips.name='Governor / travelling belt'
+clips.frustumCulled=false
+transmission.add(clips)
+for(let i=0;i<clips.count;i++)clips.setColorAt(i,new T.Color(i%10===0?0xffbd69:i%10===1?0xd59a55:i%2?0x4c3a30:0x251e1a))
 function runBelt(dt){
- const speed=driven()?S.inlet*.102:0
+ // Casting unloads the pump. Its pressure interlock must not uncouple
+ // the mill spindle from an already commissioned line shaft.
+ const speed=S.keelEarned?S.inlet*.102:0
  fly+=(speed-fly)*(1-Math.exp(-dt*7))
  const turn=fly*dt
  upper.rotation.z+=turn;loose.rotation.z=upper.rotation.z
- dog.rotation.z=angle;dog.position.z=1.252+.128*S.stroke
+ dog.rotation.z=angle;dog.position.z=1.252+.128*Number(S.keelEarned)
  shaft.rotation.x+=turn
  const arc=pi*beltRadius,total=2*(reach+arc)
- clips.forEach((o,i)=>{
-   let d=(upper.rotation.z*beltRadius+total*i/clips.length)%total
+ for(let i=0;i<clips.count;i++){
+   const o=shoePose
+   let d=(upper.rotation.z*beltRadius+total*i/clips.count)%total
    const s=d<total/2?1:-1
    if(s<0)d-=total/2
    const a=Math.max(0,d-reach)/beltRadius
    o.position.x=-.38+s*beltRadius*cos(a)
    o.position.y=(s>0?2.28:5)+s*(Math.min(reach,d)+beltRadius*sin(a))
+   o.position.z=1.57
    o.rotation.z=a
- })
+   o.scale.set(.079,i%10===1?.054:.141,.156)
+   o.updateMatrix()
+   clips.setMatrixAt(i,o.matrix)
+ }
+ clips.instanceMatrix.needsUpdate=true
 }
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))

@@ -117,8 +117,8 @@
      box(frame,seam,x,3.49,7.971,1.7,2.1,.167)
      if(s<0||!i)for(let j=0;j<15;j++)box(frame,paint,x,2.6+j*.128,7.849,1.651,.084,.134).rotation.x=.33
    }
-   box(frame,black,s*3,.017,0,.365,.012,16)
-   for(let i=-61;i<=61;i++)box(frame,i%6?iron:brass,s*3,.026,i*.13,.307,.014,.046)
+   box(frame,black,s*3,-.04,0,.365,.03,17)
+   for(let i=-61;i<=61;i++)box(frame,i%6?iron:brass,s*3,-.015,i*.13,.307,.02,.046)
  }
  box(frame,brass,0,3.76,7.87,3.702,.173,.221)
  for(let x of [-6.58,0,4.9,6.2]){
