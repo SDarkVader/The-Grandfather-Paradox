@@ -34,7 +34,7 @@
   }
   if(s.phase==='ring'&&elapsed%2.45<.92&&bell!==Math.floor(elapsed*9)){
    bell=Math.floor(elapsed*9)
-   for(const f of [817,1258,2240])strike(f+(bell%2)*72,.045,.38)
+   for(const f of [817,1258,2240])strike(f+(bell%2)*72,f>2000?.014:.031,.38)
   }
   if(s.phase==='call'&&!played&&elapsed>=.56&&clip&&elapsed-.56<clip.duration){
    played=true;voice=audio.createBufferSource();voice.buffer=clip

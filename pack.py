@@ -79,3 +79,5 @@ digest = sha256((doc+worker+(root / 'app.webmanifest').read_text()+blob('icon192
 for name,data in [('index.html',doc),('sw.js',worker)]:
     (root / name).write_text(data.replace('@RELEASE@',digest),encoding='utf-8')
 print('Meridian', version, digest)
+(root/'game-update.json').write_text(json.dumps(dict(version=version,build=digest,
+    sha256=sha256((root/'index.html').read_bytes()).hexdigest()))+'\n')

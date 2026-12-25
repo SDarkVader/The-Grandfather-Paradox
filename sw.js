@@ -1,4 +1,4 @@
-const build='fcfc5d1dafc2',prefix='meridian-works-pages-v1-',cacheName=prefix+build
+const build='6769625b7a29',prefix='meridian-works-pages-v1-',cacheName=prefix+build
 const assets=['index.html','app.webmanifest','title/touch.png','title/icon192.png','title/icon512.png']
 const here=self.registration.scope
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -11,6 +11,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  }))
  const cache=await caches.open(cacheName)
  await Promise.all(files.map(([url,r])=>cache.put(url,r)))
+ // Switch only after every asset is cached. Running games keep their in-memory document.
+ await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const old=(await caches.keys()).filter(n=>n.startsWith(prefix)&&n!==cacheName)

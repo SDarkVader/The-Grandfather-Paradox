@@ -132,9 +132,11 @@ async function main(){
   if(!live){
    previous=false
    await tap('#updates')
-   await p.waitForFunction(()=>!!waiting)
-   if(!(await p.locator('#panel').isVisible()))await tap('#upgrade')
-   await text('Reload updated game').tap()
+   if(prior&&!previousFile("sw.js").toString().includes("await self.skipWaiting()")){
+    await p.waitForFunction(()=>!!waiting)
+    if(!(await p.locator('#panel').isVisible()))await tap('#upgrade')
+    await text('Reload updated game').tap()
+   }
    await p.waitForFunction(id=>document.documentElement.dataset.release===id,actual)
    console.log('Service worker switched releases')
   }

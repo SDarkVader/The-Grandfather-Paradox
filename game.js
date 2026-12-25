@@ -1007,6 +1007,10 @@ function passengerView(dt){
    document.body.append(windowGlass)
  }
  const t=dreamTime+=dt
+ // Keep the bogies in sync with the passenger view, including frame stalls.
+ WorksSound.update(dt,{memoryTrain:.29*cl(t/.45,0,1)*cl((5.58-t)/.44,0,1)})
+ if(t<5.58&&t>=4.92&&t-dt<4.92)WorksSound.play('rail',-1,.42)
+ if(t<5.8&&t>=5.36&&t-dt<5.36)WorksSound.play('seal',-1,.48)
  if(!primed&&t>=5.7){
    // Submit the first workshop render beneath the blackout.
    primed=true;for(const spec of specs)spec.tick(0)

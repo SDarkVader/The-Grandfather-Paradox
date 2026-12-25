@@ -253,9 +253,13 @@
     }
     for(const floor of ['step','wade','snow','dust','glassDeck']){
       recipes[floor]=[.79,a=>{
-        contact(a,.003,floor==='step'?'timber':'seal')
-        band(a,.037,.22,352,.72,.69,.038,.08)
-        band(a,.085,.2,1526,.62,.187,.035,.067)
+        // Soft heel compression, then leather rolling forward. Avoid the
+        // hard tool contact and ringing modes used by workshop machinery.
+        const toe=between(.066,.102)
+        band(a,.002,.175,between(150,205),.86,1.65,.009,.038)
+        band(a,.008,.143,between(350,490),.69,.48,.013,.033)
+        band(a,toe,.163,between(242,316),.72,between(.42,.65),.024,.049)
+        band(a,toe+.01,.135,between(930,1320),.66,between(.058,.104),.022,.041)
         if(floor==='wade')splash(a,.063,1.2)
         if(floor==='glassDeck')band(a,.013,.31,1060,5.8,.64,.018,.09)
         if(floor==='dust'){
@@ -340,7 +344,7 @@
     const dc=ctx.createBiquadFilter(),presence=ctx.createBiquadFilter()
     dc.type='highpass';dc.frequency.value=61;dc.Q.value=.66
     presence.type='peaking';presence.frequency.value=1240;presence.Q.value=.62
-    if(presence.gain)presence.gain.value=1.3
+    if(presence.gain)presence.gain.value=0.45
     mix.connect(dc).connect(presence).connect(bus(2.05)).connect(limit)
     if(ctx.createWaveShaper){
       const guard=ctx.createWaveShaper(),curve=new Float32Array(2049)
@@ -525,7 +529,7 @@
     const last={}, pending=new WeakMap()
     const levels={bell:.263,entry:.46,horn:.124,crack:.37,pin:.321,friction:.245,grind:.255,hiss:.218,brass:.421,
       iron:.419,rail:.43,timber:.409,mass:.535,keeper:.68,seal:.76,latch:.51,heavy:.56,release:.393,intake:.325,
-      surge:.324,cushion:.412,mirror:.406,step:.232,wade:.271,snow:.243,glassDeck:.226,dust:.245,
+      surge:.324,cushion:.412,mirror:.406,step:.103,wade:.155,snow:.129,glassDeck:.121,dust:.128,
       leaf:.339,skin:.375,gust:.316,cooling:.35}
     const materials=['mass','brass','iron','timber','iron','rail']
     // The player can leave a travelling shot before its last scheduled
@@ -743,8 +747,8 @@
       const pan=index<0&&ctx.createStereoPanner?ctx.createStereoPanner():null
       src.connect(gain)
       if(pan){
-        pan.pan.value=name==='step'?foot*-.161:-.29
-        pan.pan.setTargetAtTime(name==='step'?foot*.092:.29,now,.246)
+        pan.pan.value=name==='step'?foot*-.088:-.29
+        pan.pan.setTargetAtTime(name==='step'?foot*-.046:.29,now,.246)
         gain.connect(pan).connect(mix)
         if(name==='step')foot=-foot
       }else gain.connect(stations[index]?.inlet||mix)
@@ -766,7 +770,7 @@
       peakField=Math.max(peakField,clamp(state.field*.61))
       if(state.walking&&now>nextStep){
         play('step',-1,.69+.25*random())
-        nextStep=now+.356+.034*random()+.074*flooding
+        nextStep=now+.426+.061*random()+.074*flooding
       }
       if(now<nextStroke)return
       nextStroke=now+.032
@@ -827,7 +831,7 @@
       ramp(pour.gain,running?.248*Math.sqrt(clamp(state.pour)):0,.036)
       ramp(hoist.gain,.197*Math.sqrt(wind),.039)
       ramp(hoist.speed,.53+.85*wind,.056)
-      ramp(carriage.gain,platform?.43*clamp(state.train):0,.069)
+      ramp(carriage.gain,state.memoryTrain??(platform?.43*clamp(state.train):0),.069)
       ramp(carriage.speed,platform?1-.12*Math.tanh((state.railX||0)/4):1,.07)
       ramp(rail.gain,.238*Math.sqrt(roll),roll?.026:.069)
       ramp(rail.speed,.49+.897*roll,.051)
@@ -840,7 +844,7 @@
     }
     return {ctx,play,update,stopCues,setVolume(on){
       if(!on)stopCues()
-      ramp(master.gain,on?.79:0,on?.156:.016)
+      ramp(master.gain,on?.69:0,on?.156:.016)
     }}
   }
 

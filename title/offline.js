@@ -3,7 +3,7 @@ const liveGame='https://sdarkvader.github.io/The-Grandfather-Paradox/'
 const rootScreen=document.documentElement
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement
 const enterScreen=rootScreen.requestFullscreen||rootScreen.webkitRequestFullscreen
-const installedView=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+const installedView=()=>location.hostname==='appassets.androidplatform.net'||navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 async function expandGame(){
  if(!enterScreen||full())return
  try{await enterScreen.call(rootScreen,{navigationUI:'hide'})}
@@ -96,17 +96,48 @@ function acceptUpdate(){
  }else location.reload()
 }
 async function setupOffline(){
+ if(location.hostname==='appassets.androidplatform.net'){
+  statusText('Offline ready',true)
+  el('install').textContent='App updates'
+  el('install').onclick=el('updates').onclick=()=>{
+   menuScreen('Android edition','Meridian Works')
+   note('Game updates download automatically when you open the app online. Your progress stays on this device.')
+   button('Check for updates',()=>{panel.close();location.href='https://appassets.androidplatform.net/check'})
+  }
+  window.gameUpdateReady=()=>{
+   statusText('Update ready',true)
+   if(!document.hidden&&!panel.open&&!frame&&!el('landing').hidden&&!document.querySelector('iframe')&&!storageWarning)location.reload()
+   else notify('Update ready. Reopen the app to play the new version.')
+  }
+  return
+ }
  if(fromDisk){statusText('Downloaded');return}
  const manifest=node('link');manifest.rel='manifest';manifest.href='./app.webmanifest';document.head.append(manifest)
  if(!('serviceWorker' in navigator))return statusText('Browser play')
  try{
   installed=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+  // Both chapters are self-contained. Only replace an idle launcher.
+  let pendingReload=false
+  const reloadIdle=()=>{
+   if(!pendingReload||document.hidden||panel.open||frame||el('landing').hidden||
+      document.querySelector('iframe')||storageWarning)return
+   pendingReload=false
+   location.reload()
+  }
+  new MutationObserver(reloadIdle).observe(document.body,{
+   subtree:true,attributes:true,attributeFilter:['hidden','open'],childList:true
+  })
+  document.addEventListener('visibilitychange',reloadIdle)
   const compare=worker=>{
    if(!worker)return
    const channel=new MessageChannel()
    channel.port1.onmessage=e=>{
     if(e.data===BUILD){if(!waiting)statusText('Offline ready',true)}
-    else offer(worker)
+    else if(worker===navigator.serviceWorker.controller){
+     offer(worker)
+     pendingReload=true
+     reloadIdle()
+    }
     channel.port1.close()
    }
    worker.postMessage('version',[channel.port2])
@@ -117,6 +148,8 @@ async function setupOffline(){
   installed.addEventListener('updatefound',()=>watchUpdate(installed.installing))
   const refresh=()=>installed.update().catch(()=>{})
   window.addEventListener('online',refresh)
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+  setInterval(()=>{if(!document.hidden&&navigator.onLine)refresh()},15*60*1000)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
   refresh()
   const reg=await navigator.serviceWorker.ready
@@ -151,3 +184,20 @@ function freshStart(){
 }
 window.addEventListener('hashchange',freshStart)
 freshStart()
+
+// A suspended mobile GPU may restore itself. Offer recovery only if it stays lost.
+function watchGraphics(win){
+ win.addEventListener('load',()=>{
+  let timer
+  const doc=win.contentDocument
+  doc.addEventListener('webglcontextlost',event=>{
+   event.preventDefault()
+   clearTimeout(timer)
+   timer=setTimeout(()=>{
+    if(win.isConnected&&win.contentDocument===doc&&
+       confirm('Graphics interrupted. Return to the title screen and resume from your last save?'))location.reload()
+   },5000)
+  },true)
+  doc.addEventListener('webglcontextrestored',()=>clearTimeout(timer),true)
+ })
+}

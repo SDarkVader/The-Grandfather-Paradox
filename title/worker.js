@@ -11,6 +11,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  }))
  const cache=await caches.open(cacheName)
  await Promise.all(files.map(([url,r])=>cache.put(url,r)))
+ // Switch only after every asset is cached. Running games keep their in-memory document.
+ await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const old=(await caches.keys()).filter(n=>n.startsWith(prefix)&&n!==cacheName)

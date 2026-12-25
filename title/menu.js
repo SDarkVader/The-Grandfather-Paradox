@@ -301,6 +301,7 @@ function launch(){
    el('loading').hidden=true;frame.focus();session.crossing()
   }}
  window.Meridian=session
+ watchGraphics(frame)
  frame.srcdoc=GAME
  fitGame()
  document.body.append(frame)
@@ -314,9 +315,42 @@ el('abort').onclick=leave
 el('dismiss').onclick=()=>panel.close()
 el('profile').onclick=profiles
 el('new').onclick=newGame
-el('play').onclick=()=>chapterII.ready(playing())?details(playing()):playing()?launch():newGame()
+// Use the same physical catches as the carriage. No separate network asset.
+let contactContext
+function closeContact(){
+ const ctx=contactContext
+ contactContext=null
+ if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+}
+function contactSound(chapter=false){
+ closeContact()
+ if(!library.sound||document.hidden||!window.AudioContext)return
+ try{
+  let volume=1
+  if(chapter)volume=(Number(localStorage.getItem('meridian.II.volume.1')??100)/100)**2
+  if(!volume)return
+  const take=GAME.match(/window\.podContacts=(\{[^}]+\})/)
+  const pcm=atob(JSON.parse(take[1])[chapter?'seal':'keeper'])
+  const ctx=contactContext=new AudioContext()
+  ctx.resume().catch(()=>{})
+  const buf=ctx.createBuffer(1,pcm.length/2,24000),d=buf.getChannelData(0)
+  for(let i=0;i<d.length;i++)d[i]=((pcm.charCodeAt(2*i)|pcm.charCodeAt(2*i+1)<<8)<<16>>16)/32768
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),out=ctx.createGain()
+  src.buffer=buf;src.playbackRate.value=chapter?.78:.95
+  filter.frequency.value=chapter?1300:2350
+  out.gain.value=.16*Math.min(volume,1)
+  src.connect(filter).connect(out).connect(ctx.destination)
+  src.onended=()=>{if(ctx===contactContext)closeContact()}
+  src.start()
+ }catch{closeContact()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeContact()})
+el('play').onclick=()=>{
+ contactSound()
+ chapterII.ready(playing())?details(playing()):playing()?launch():newGame()
+}
 el('volume').onclick=()=>{
- library.sound=!library.sound;persist();directControls()
+ library.sound=!library.sound;if(!library.sound)closeContact();persist();directControls()
 }
 el('motion').onclick=()=>{
  library.motion=!library.motion;persist();lights(true);directControls()

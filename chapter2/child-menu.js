@@ -151,6 +151,7 @@ const chapterDesk=(()=>{
  function ready(slot){return plan(slot?.state)?.routeId==='SH'}
  function cross(slot){
   if(!ready(slot))return
+  contactSound(true)
   menuScreen('The Sounding House','CHAPTER II   /   1912')
   note('The train crossed. Twenty-two years later, the telephone rang again.')
   button('Open journeys',()=>open(slot),'primary')

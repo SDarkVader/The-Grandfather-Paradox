@@ -59,9 +59,26 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   try{walk({...pose});dirty=false;nextSave=clock+.55;return true}
   catch{fault();return false}
  }
+ // Keep the same air moving through the gallery and its inspection views.
+ let draft,wall
+ function perspective(close){
+  if(!draft)return
+  wall.frequency.setTargetAtTime(close?190:lower.floor?340:630,audio.currentTime,.19)
+  draft.gain.setTargetAtTime(close?.024:lower.floor?.063:.044,audio.currentTime,.24)
+ }
+ function room(){
+  const air=audio.createBufferSource(),buf=audio.createBuffer(1,144000,24000)
+  const d=buf.getChannelData(0)
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(.72+.14*Math.sin(2*PI*i/d.length))
+  air.buffer=buf;air.loop=true
+  wall=audio.createBiquadFilter();wall.Q.value=.48
+  draft=audio.createGain();draft.gain.value=0
+  air.connect(wall).connect(draft).connect(output(audio))
+  air.start();perspective(!!active)
+ }
  function wake(){
   if(!sound||!window.AudioContext)return
-  try{audio??=new AudioContext();audio.resume()}catch{audio=null}
+  try{if(!audio){audio=new AudioContext();room()}audio.resume().catch(()=>{})}catch{audio=null;draft=null}
  }
  function tone(freq,len,gain,ratio=.53,delay=0){
   if(!audio||!sound)return
@@ -70,6 +87,31 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   v.gain.setValueAtTime(.00001,t);v.gain.linearRampToValueAtTime(gain,t+.012)
   v.gain.exponentialRampToValueAtTime(.00001,t+len)
   o.connect(v).connect(output(audio));o.start(t);o.stop(t+len+.02)
+ }
+ // A short filtered heel and a delayed scuff leave the gallery's pitched
+ // sounds exclusively for the resonators and their replies.
+ const soles=[]
+ function footfall(){
+  if(!sound||!audio)return
+  const index=Math.floor(Math.random()*5)
+  if(!soles[index]){
+   const b=audio.createBuffer(1,6000,24000),d=b.getChannelData(0)
+   let heel=0,rub=0
+   const offset=.063+.036*Math.random()
+   for(let i=0;i<d.length;i++){
+    const t=i/24000,x=t-offset
+    heel+=.062*(Math.random()*2-1-heel)
+    rub+=.235*(Math.random()*2-1-rub)
+    d[i]=(heel*Math.min(1,t/.009)*Math.exp(-t/.041)
+      +(x>0?(.36*heel+.075*rub)*Math.min(1,x/.022)*Math.exp(-x/.048):0))
+      *Math.min(1,(d.length-i)/256)
+   }
+   soles[index]=b
+  }
+  const src=audio.createBufferSource(),gain=audio.createGain()
+  src.buffer=soles[index];src.playbackRate.value=.94+Math.random()*.12
+  gain.gain.value=.135+.045*Math.random()
+  src.connect(gain).connect(output(audio));src.start()
  }
  function local(e){
   const r=canvas.getBoundingClientRect()
@@ -153,7 +195,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
  const priorClaim=window.claimMeridianStudy
  window.claimMeridianStudy=(win,key)=>{
   if(!active||active.frame.contentWindow!==win||active.key!==key)throw Error('Inactive gallery station')
-  return {...active.lease,face:active.id,sound,output,leave:release,setSound:v=>{sound=v}}
+  return {...active.lease,face:active.id,sound,output,leave:release,setSound:v=>{sound=v;if(v)wake();else audio?.suspend()}}
  }
  function release(){
   if(!active)return
@@ -161,7 +203,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   active=null;lease.close();frame.remove()
   last=acc=0;cancel();fingers.clear();locked=false
   sync();refreshButtons()
-  if(sound)audio?.resume()
+  if(sound){wake();perspective(false)}
   if(lower.ear.relief&&s1.complete)say('1912  ·  The second call is cut into the metal.',4)
   else if(s1.complete&&s2.event)say('She waited here. I was only gone a minute.',6)
   else if(!available(id))say('The worn metal is still warm.',2.7)
@@ -189,21 +231,21 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   if(id==='lift'){
    update({floor:1-lower.floor});refreshButtons()
    say(lower.floor?'Lower gallery  ·  The tide is inside the walls.':'Upper gallery  ·  The Sounding House',4)
-   tone(86,.7,.12);arc={id,time:0,back:true};return
+   perspective(false);tone(86,.7,.056);arc={id,time:0,back:true};return
   }
   const key=id==='pod'?'MW-10':lower.floor?(id==='drum'?'SH-03':'SH-04'):G.station(id)
   if(!snap.pendingReveal&&(!available(id)||!G.reachable(pose,id)))return
   try{
    const lease=id==='pod'?podLease():lower.floor?stationStorage(key):enter(key),frame=document.createElement('iframe')
    frame.title=id==='pod'?'Meridian · Return to Now':lower.floor?(id==='drum'?'Pressure Coffin':'Listening Machine'):id==='drum'?'Suspended resonator':id==='rack'?'Recording archive':'Service bay'
-   active={frame,lease,id,key};audio?.suspend()
+   active={frame,lease,id,key};perspective(true)
    frame.srcdoc=hallStations[key];(lower.floor||id==='pod'?view:root).append(frame)
   }catch{active=null;fault()}
  }
  function select(id){
   if(!id||warning||!available(id)||!G.reachable(pose,id)||!flush())return
   arc={id,time:0,back:false};guideUntil=0;cancel()
-  tone(508,.25,.04);tone(137,.45,.08)
+  perspective(true)
  }
  function quit(){
   if(!leave||active||stopped)return
@@ -287,7 +329,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
  on(window,'blur',suspend);on(window,'pagehide',suspend)
  on(document,'visibilitychange',()=>{
   suspend()
-  if(document.hidden)audio?.suspend();else if(sound&&!active)audio?.resume()
+  if(document.hidden)audio?.suspend();else if(sound)audio?.resume()
  })
  const down=k=>Number(keys.has(k))
  function step(){
@@ -308,7 +350,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
    const next=G.step(pose,u,v,rot),len=hypot(next.x-pose.x,next.z-pose.z)
    if(len||rot){
     pose=next;dirty=true;dist+=len
-    if(dist>foot){foot=dist+.78;tone(120,.2,.085);tone(393,.19,.015,.9,.086)}
+    if(dist>foot){foot=dist+.79+.092*Math.random();footfall()}
    }else if(clock>impact){
     impact=clock+.55;tone(81,.17,.06)
     pad.querySelector('b').animate([{boxShadow:'0 0 16px #ffac63'},{boxShadow:'none'}],260)
@@ -335,6 +377,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
     const {id,back}=arc;arc=null;force=true
     $('Veil').style.opacity=0
     if(!back){inspect(id);if(active)return}
+    perspective(false)
     camera=pose
    }
   }
@@ -344,6 +387,7 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   guide()
   $('Note').textContent=warning||(arc?'':clock<expires?note:clock<11?'Walk with the pad. Drag to look around.':volatile?'Session only · storage unavailable':'')
  }
+ wake()
  refreshButtons()
  if(lower.pod&&lower.pod.phase!=='dock')inspect('pod')
  else if(lower.hatch.pending&&lower.floor)inspect('drum')
