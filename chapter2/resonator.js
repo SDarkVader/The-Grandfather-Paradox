@@ -18,7 +18,7 @@ function checkpoint(storage,key,journey){
  let data=prior===null?{schema:1,...journey,revision:0,shoe:0,recording:null,pendingReveal:false,complete:false}:JSON.parse(prior)
  const valid=a=>Number.isFinite(a)&&Math.abs(a)<=1.35
  function check(s){
-  if(s?.schema!==1||s.routeVersion!==1||s.routeId!=='SH'||s.sourceSlot!==journey.sourceSlot||
+  if(s?.schema!==1||![1,2].includes(s.routeVersion)||s.routeVersion!==journey.routeVersion||s.routeId!=='SH'||s.sourceSlot!==journey.sourceSlot||
     s.sourceCycle!==journey.sourceCycle||JSON.stringify(s.sourceBuild)!==JSON.stringify(journey.sourceBuild)||
     !Number.isSafeInteger(s.revision)||s.revision<0||!valid(s.shoe)||
     !(s.recording===null||valid(s.recording))||typeof s.pendingReveal!=='boolean'||

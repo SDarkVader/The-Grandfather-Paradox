@@ -38,6 +38,7 @@ function childLedger({storage, parentKey, profile, slot, predictBuild, createPla
  const v1=createPlanner(predictBuild)
  const inherited=v1(state)
  const policies=new Map([[1,inherited]])
+ if(inherited&&inherited.routeId!=='SH')policies.set(2,{...inherited,routeId:'SH',routeVersion:2})
  requireThat(inherited&&uint(inherited.sourceCycle),'No eligible witnessed crossing.')
  const sourceSlot=profile+'.'+slot
  const key='grandfather.meridian.II.1.'+sourceSlot+'.'+inherited.sourceCycle

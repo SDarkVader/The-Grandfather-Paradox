@@ -4,7 +4,11 @@
 const chapterDesk=(()=>{
  const titles={'SH-01':'Suspended resonator','SH-02':'Recording archive'}
  const routes={SH:'The Sounding House',WH:'White Horizon',FL:'The Fold'}
- const plan=createPlanner(predictBuild)
+ const intended=createPlanner(predictBuild)
+ function plan(state){
+  const j=intended(state)
+  return j&&j.routeId!=='SH'?{...j,routeId:'SH',routeVersion:2}:j
+ }
  let active=null
  function offer(slot){
   const target=plan(slot.state)?.routeId
@@ -41,7 +45,7 @@ const chapterDesk=(()=>{
    for(const s of list){
     const p=s.checkpoint
     const stage=p.lower?.pod?.phase
-    const place=stage&&stage!=='dock'?(stage==='flight'?'In transit':stage==='end'?'1890 · Chapter II complete':'The Empty House'):titles[p.location]||routes[route]
+    const place=s.journey.routeId!=='SH'?routes[s.journey.routeId]+' · archived':stage&&stage!=='dock'?(stage==='flight'?'In transit':stage==='end'?'1890 · Chapter II complete':'The Empty House'):titles[p.location]||routes[route]
     action(s.name,place+' · '+(p.pendingReveal?'Interrupted':s.marks.length+' marks'),()=>show(s.id))
    }
    run(route==='SH'?'Begin Chapter II':'Preserve crossing record',()=>named('A separate journey','Passage '+(slot.state.cycle+1)+' · '+(list.length+1),ledger.create,shelf),'primary')
@@ -135,7 +139,7 @@ const chapterDesk=(()=>{
   guard(()=>{
    fresh()
    ledger=childLedger({storage:localStorage,parentKey:ledgerKey,profile:profile.id,slot:slot.id,
-    uid,predictBuild,createPlanner,resonator:{checkpoint},archive:Archive,validateParent:checkState})
+    uid,predictBuild,createPlanner,propose:plan,resonator:{checkpoint},archive:Archive,validateParent:checkState})
    shelf()
   })()
  }

@@ -1,4 +1,4 @@
-const build='9f6aae74e9cd',prefix='meridian-works-pages-v1-',cacheName=prefix+build
+const build='fcfc5d1dafc2',prefix='meridian-works-pages-v1-',cacheName=prefix+build
 const assets=['index.html','app.webmanifest','title/touch.png','title/icon192.png','title/icon512.png']
 const here=self.registration.scope
 self.addEventListener('install',event=>event.waitUntil((async()=>{

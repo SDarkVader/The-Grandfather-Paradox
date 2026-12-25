@@ -83,6 +83,7 @@ function profiles(){
    library.active=p.id;persist();render();panel.close()
   },current()===p)
  }
+ button('Fresh start',()=>{location.hash='fresh'})
  button('Create profile',()=>ask('New profile','Player name','','Create profile',name=>{
   const p=makeProfile(name);library.profiles.push(p);library.active=p.id;persist();panel.close();render()
  },profiles),'primary')
