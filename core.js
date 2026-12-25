@@ -253,12 +253,6 @@ const coreIndex=stations.length
      const curve=(n,u)=>[
        Math.max(Math.exp(-((u-.25)**2)*91),.28*Math.max(0,sin(29*u))*Math.exp(-1.2*u)),
        (1-Math.exp(-5*u))/(1-Math.exp(-5)),.5-.5*cos(u*pi*4)][n]
-     if(S.cycle&&S.records.length){
-       const before=S.records.at(-1)[['shock','heat','drift'][j]]
-       g.strokeStyle='#816947';g.lineWidth=2.4;g.setLineDash([6,5]);g.beginPath()
-       for(let r=0;r<=128;r++)g.lineTo(x+13+230*r/128,144-before*62*curve(j,r/128))
-       g.stroke();g.setLineDash([])
-     }
      g.strokeStyle=['#143048','#ae371c','#006245'][j];g.lineWidth=4;g.beginPath()
      let y=144
      for(let r=0;r<=q*128;r++){

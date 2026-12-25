@@ -317,13 +317,6 @@ function build(code){
    m('governor',.97);advance(.3)
    m('governor',-.245);advance(.5)
    verify(assemblyOpen()&&S.records.length===count&&!S.coreSpin,'Governor did not reopen the spring bed')
-   if(previous.outcome!=='saved'){
-     assembleCore(...previous.parts);advance(.72)
-     m('governor',.97)
-     advance(2);m('ram',.55);advance(.6)
-     verify(!jump&&S.era==='now'&&!S.coreFit,'Duplicate failed build escaped')
-   }
-   verify(assemblyOpen()&&S.records.length===count&&!S.coreSpin,'Governor did not reopen the spring bed')
    for(const key of ['slugL','slugR','springPin','jacketHose']){
      verify(validControl(controls.find(c=>c.id===key)),'Missing refit grip '+key)
    }

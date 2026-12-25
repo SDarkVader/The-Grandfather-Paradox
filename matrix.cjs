@@ -23,3 +23,8 @@ assert.equal(results.size,27)
 assert.equal([...results.values()].filter(v=>v==='saved').length,3)
 assert.equal(new Set(results.values()).size,5)
 console.log('24 refits and three chapter endings verified.')
+// A repeated engine must reach its crossing and still allow another refit.
+const replay=execFileSync(process.execPath,[__dirname+'/simulate.cjs','--quick','111','111','021'],{encoding:'utf8'})
+assert.equal((replay.match(/^PASS \d+ \d+ 111 collision/gm)||[]).length,2)
+assert.match(replay,/CLEARED 3/)
+console.log('Repeated configuration and subsequent refit passed')

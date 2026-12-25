@@ -94,15 +94,15 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 <button hidden id=workFace></button><header><button id=back aria-label="Release lens"></button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
 <div id=pad aria-label="Walk"><div id=nub></div></div>
 <div id=hover hidden></div>
-<aside id=info hidden aria-label="Field journal"><nav id=leaves><h1>Field journal</h1><button data-leaf="entry">I　Dispatch</button><button data-leaf="entries">II　Machinery</button><button data-leaf="reports">III　Crossings</button><button id=reset>Restart chapter</button></nav><div id=paper><button id=close aria-label="Return to game"></button><section id=entry><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
+<aside id=info hidden aria-label="Field journal"><nav id=leaves><h1>Field journal</h1><button data-leaf="entry">I　Dispatch</button><button data-leaf="entries">II　Unsent letter</button><button id=reset>Restart chapter</button></nav><div id=paper><button id=close aria-label="Return to game"></button><section id=entry><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
 <circle r="46"/><circle r="43" stroke-width="0.7"/><path d="M-37 -6A37 37 0 0 1 37 -6" stroke-dasharray="1 4" stroke-width="5"/>
 <path d="M-13 -17L0 -20L15 -18M0 -20L-3 -34" stroke-width="3"/><circle cy="-20" r="2"/>
 <text id=folioYear y="9" x="1" text-anchor="middle"></text>
 <path d="M-35 15H35M-32 22V19H32V22M-30 25Q-24 13 -18 25V33M-17 27A8 8 0 0 1 -1 27V39M1 39V27A8 8 0 0 1 17 27V33M18 33V25Q24 13 30 25"/>
 </svg><small id=edition></small><h2 id=placeName></h2>
 <p id=log></p>
-<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Zoom with two fingers while exploring. Tap the machine or a moving part to focus. Once the view settles, work the mechanism. Only the back arrow returns you to the room.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The journal records machinery you have handled. The game saves your work when local storage is available.</p></details>
-</section><section id=reports hidden></section><section id=entries hidden></section></div></aside><div id=flash></div>
+<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Tap the machine or a moving part to focus. Once the view settles, work the mechanism. Only the back arrow returns you to the room.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The game saves your work when local storage is available.</p></details>
+</section><section id=entries hidden></section></div></aside><div id=flash></div>
 <script src="three.min.js"></script>
 <script src="audio.js"></script>
 <script src="hall.js"></script>

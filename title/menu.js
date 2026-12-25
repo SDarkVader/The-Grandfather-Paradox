@@ -134,9 +134,7 @@ function saves(){
 }
 function details(s){
  menuScreen(s.name,describe(s.state),'save')
- sectionDrawing(s.state||{})
- const report=s.state?.records||[]
- note(date(s.time)+' · '+report.length+' archived '+(report.length===1?'crossing':'crossings')+(savedTrain(s.state)?' · Chapter cleared':''))
+ note(date(s.time)+(savedTrain(s.state)?' · Chapter cleared':''))
  button('Continue story',()=>start(s),'primary')
  button('Story map',()=>storyMap(s))
  button('Branch from this save',()=>ask('New timeline','Name','Branch '+(current().slots.length+1),'Open branch',name=>{
@@ -162,7 +160,6 @@ function storyMap(slot){
  menuScreen('Story map',slot?.name||'Chapter I · The Last Crossing','chart')
  if(slot)note(describe(s)+' · Passage '+((s.cycle||0)+1))
  else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
- sectionDrawing(s,slot?.marks)
  const route=add(node('div','map'))
  const attempt=s.records?.find(r=>r.cycle===(s.cycle||0))
  const step=(name,met,parent=route,here=false)=>{
@@ -186,18 +183,12 @@ function storyMap(slot){
  step('Now  /  Meridian Viaduct',attempt?.witnessed||s.era==='home',route,s.era==='home'&&!s.witnessed)
  if(s.era==='past')step('1847  /  Foundation well',true,route,true)
  step('Bring her home',attempt?.witnessed&&attempt.outcome==='saved')
- if(s.records?.length){
-  label('Crossing history')
-  for(const r of s.records.slice().reverse()){
-   note('Passage '+(r.cycle+1)+' · '+(r.witnessed?outcomes[r.outcome]:'Record recovered'))
-  }
- }
  if(slot?.marks.length){
   label('Revisit a build')
   note('Return to the moment before the press closed. Each choice below opens a new timeline and keeps this one intact.')
   for(const point of slot.marks.slice().reverse()){
    const title='Passage '+(point.cycle+1)
-   const desc=[['Inner','Middle','Outer'][point.massRadius],['Long','Medium','Short'][point.springSeat],['Bypass','Single','Double'][point.coolingPath]].join(' · ')
+   const desc='Before the press closed'
    row('branch',title,desc,()=>start(makeSlot('Branch '+(current().slots.length+1),slot.mode,copy(point))))
   }
  }

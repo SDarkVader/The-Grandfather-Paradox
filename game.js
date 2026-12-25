@@ -890,6 +890,15 @@ function stationLens(i){
  const v=specs[i].views[0],front=z+(south?-1:1)*.83
  return [x,y,z+(south?-1:1)*5.4,south?pi:0,v.span*1.08,v.width*1.13,front]
 }
+function boardHelm(){
+ // Cut to the face of the instruments. The player's floor pose stays
+ // outside the carriage for Back. Use the forward grip plane for fit.
+ S.boarded=true
+ inspection={station:cabinIndex,field:'fixed',before:{yaw,pitch,zoom},
+   fixed:[0,1.69,3.14,0,.69,1.24,2.34],settle:.38}
+ focus=cabinIndex
+ syncLens()
+}
 function frameStation(dt){
  const q=inspection
  if(!q?.fixed)return

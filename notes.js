@@ -1,41 +1,25 @@
 "use strict"
 const dates={now:'1890',future:'2140',past:'1847',home:'NOW  /  2026'}
 const opening='1890. Father’s workshop. If I can rebuild his pod, I can get back before she reaches the bridge.'
-function faultReport(a){
- const line=[]
- if(a.wet)line.push('A shock split the pier below the high water mark. Each tide opened it a little further.')
- if(a.hot)line.push('The winding scorched the relay. The copper inside the signal box fused.')
- if(a.late)line.push('The signal was still clear when the second train entered the span. The governor lost a beat.')
- if(!line.length)line.push('Both trains show on the record, minutes apart. No second bell.')
- return line.join(' ')
-}
+// One page for the present moment. No build history or instrument readouts.
 function logEntry(){
  if(S.era==='home'){
-   if(!S.witnessed)return 'Three seconds before the call ends. The brake on my field recorder is holding the train still.'
-   if(S.outcome==='saved')return '03:18. Her voice comes back. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.'
-   return faultReport(S.incident)+' The recorder kept a trace of the crossing.'
+   if(!S.witnessed)return 'She said she’d hold the boat up to the window. I can see every window from here. I’m afraid to count them.'
+   return S.outcome==='saved'?'03:18. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.':'I kept the phone at my ear until my hand went numb. A man on the platform asked if I was waiting for someone.'
  }
- if(S.era==='future'){
-   if(S.evidence)return faultReport(S.incident)+' The central field has taken the imprint of her last call.'
-   if(window.salvaged())return 'The bridge survived as a survey etched in glass. Three instruments heard the crossing. The wavefronts have one point in common.'
-   if(!S.beamPower)return 'The signal clock has lost both light paths. The beam relay is on the south-east wall.'
-   if(inFlood()&&!S.futureDry)return 'Salt marks on the oldest pier. The transfer membrane in the south-west bay still has power. There is water in the receiver.'
-   return S.shadeFit?'The thermal wick has boiled dry. The bead will follow its field if it can keep up.':'The relay caught fire. The sun shield has torn across its folds. Hot triangles pull against the seam.'
- }
- if(S.era==='past')return S.pastFixed?'The lamp is on the sill. I can reach the carriage.':'Water from the ruptured relay has broken through to 1847. My return route lies under the ice.'
- if(S.coreFit)return 'The engine is aboard. The pilot’s station is lit.'
- if(S.cycle)return 'The drum still carries the dotted traces from the last crossing. I copied the readings into the crossing record.'
- if(S.fabricated)return 'The bearing bed is seated. Father’s three pens are still above the drum.'
- if(S.locked&&S.receiverCount===2)return 'Something shifted inside the mirror housing when the second port caught the light.'
- if(S.locked)return 'The silver mirror has come free at the transit instrument.'
- if(S.seatEarned&&!S.seatFit&&S.used.seatGrip)return 'The transit instrument carries the same stamp as the pilot’s cradle.'
- if(S.dock&&!S.stuck[0])return 'The hull has reached the assembly pit. Two empty shoulders flank the rear frame.'
- if(S.boundShoe)return 'The hull is under strain. I can hear the runners creaking in the assembly pit.'
- if(S.dock&&!S.shellFit)return 'The polished edges of the two runners bear on one bridge. Too much load on either side tips it. A row of red shoes marks where the pressure is trapped.'
- if(S.shellFit&&!S.canopyFit)return 'The overhead arms carry the same weight as the counterpoise on the west side. The canopy springs back without it.'
- if(S.canopyFit&&!S.seatFit)return 'The pilot’s harness folds flat for loading. The headrest sweeps through the space occupied by the curved glass.'
- if(assemblyOpen())return opening+' The engine I build here will become the test rig for the viaduct. Its bearing bed still carries the original date. The archive of 2140 has the last recording.'
- return opening+' The 1890 test rig stood on the same foundations. I need a carriage to reach the archive in 2140. The waterworks, foundry, ball race and transit instrument supplied parts to the central bay.'
+ if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'Someone took the trouble to put a date on every scrap of glass in this place. I’ve been looking for her handwriting.'
+ if(S.era==='past')return 'The cold comes up through the soles of my boots. From here I can see the bank where Father will build the works. There’s a tree growing where his desk should be.'
+ if(S.boarded)return 'The seat is still too big for me. Father used to fold his coat behind my back.'
+ if(S.cycle)return 'I came back with my hand still cupped around the place where the phone had been.'
+ if(S.dock||S.canopyFit)return 'I’ve put my thumb through the paper where I drew the carriage. She used to do that, rubbing out the same line over and over.'
+ if(S.cast||S.seatEarned||S.keelEarned)return 'There’s a mug on the windowsill with the handle glued back on. I broke it when I was nine. I thought he’d thrown it away.'
+ return opening
+}
+function letter(){
+ if(S.era==='home'&&S.witnessed&&S.outcome==='saved')return 'You asked why I was crying. I told you it was the wind on the platform. You let me get away with it.'
+ if(S.era==='future')return 'I wonder what you would make of this place. You always wanted to know what a city sounded like after the last person went home.'
+ if(S.era==='past')return 'You once asked if a river remembers the shape of a boat. I wish I’d asked you what you thought.'
+ return 'You left your paper boat in my coat. I found it on the train home, flattened between the lining and my ticket. I spent the whole journey trying to get the bow right.'
 }
 function destination(){
  if(S.era!=='future')return null
@@ -48,7 +32,7 @@ function destination(){
 }
 let priorStory='',storyUntil=0
 function annotations(){
- const a=destination(),old=S.records.at(-1)
+ const a=destination()
  const say=(key,line)=>[key,line]
  function moment(){
    if(S.era==='home'){
@@ -61,7 +45,6 @@ function annotations(){
    }
    if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well is still full.'):S.iceSplit?say('break','Water under the ice. There’s a light below the surface.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
    if(a){
-     if(S.evidence&&S.negative?.instrument==='known')return say('recognised'+S.cycle,'The archive recognises the signal. '+faultReport(S.incident))
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
      if(window.salvaged()){
        const stage=S.negative?.stage||0
@@ -81,13 +64,9 @@ function annotations(){
    }
    if(S.boarded)return say('pilot','Her train is still two centuries away. The instruments at the helm are waking up.')
    if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
-   if(S.fabricated)return S.hubTravel>.95?say('governed','The pens have traced the load. The engine is still on the test stand.'):say('head','The press has seated the weights. The engine head has come forward.')
+   if(S.fabricated)return say('head','The whole room smells of hot oil.')
    if(assemblyOpen()){
-     if(S.slugL!==S.slugR)return say('balance','One side falls harder. I can feel the vibration through the bed.')
-     const prior=S.records.find(r=>r.witnessed&&r.outcome!=='saved'&&r.parts.every((v,i)=>v===[S.slugL,S.springSeat,S.coolingPath][i]))
-     if(prior)return say('repeat'+prior.cycle,'I’ve already tried this engine. '+faultReport(prior))
-     if(old)return say('refit'+S.cycle,faultReport(old))
-     return say('bed','Father used this engine to test the bridge. The weights I fit here will set the load on her train.')
+     return say('bed'+S.cycle,S.cycle?'Her voice is fading. I can still hear the train.':'Father stood here once. His hands left dark patches on the brass.')
    }
    if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
    if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
@@ -135,19 +114,7 @@ function showNotebook(){
  $('imprint').setAttribute('aria-label',dates[S.era])
  const carried=[S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
  $('log').textContent=logEntry()+(carried.length?' · Carrying '+carried.join(' and '):'')
- const seen=S.seen||[]
- const list=specs.map((s,i)=>s.note&&(seen.includes(i)||allowed(i)&&stations[i]?.visible)?'<details><summary>'+names[i]+'</summary><p>'+s.note+'</p></details>':'').join('')
- const evidence=S.records.map((a,i)=>{
-   const previous=S.records[i-1]
-   const numbers=['shock','heat','drift'].map((k,j)=>{
-     let difference=previous?Math.round(1000*(a[k]-previous[k]))/10:0
-     return '<tr><td>'+['Footing','Relay heat','Signal lag'][j]+'</td><td class="'+(a[k]>1?'high':'')+'">'+figure(a[k])+'</td><td>'+(difference?(difference>0?'+':'')+difference+' pp':'')+'</td></tr>'
-   }).join('')
-   return '<article><small>Passage '+(i+1)+'  /  '+(a.witnessed?incidentNames[a.outcome]:'Archive 2140')+'</small><h3>'+buildName(a)+'</h3><table>'+numbers+'</table><p>'+faultReport(a)+'</p></article>'
- }).reverse().join('')
- $('reports').innerHTML=evidence?'<small>Rotor / Leaf span / Cooling</small><p>100% is the working limit. Changes are in percentage points against the previous crossing.</p>'+evidence:''
- $('entries').innerHTML=list
- if(!evidence)$('reports').textContent='No crossings recorded yet.'
+ $('entries').textContent=letter()
  for(const button of document.querySelectorAll('#leaves [data-leaf]'))button.onclick=()=>openLeaf(button.dataset.leaf)
  openLeaf('entry')
  $('close').focus()

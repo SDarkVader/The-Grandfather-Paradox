@@ -175,17 +175,12 @@ function walkHall({read,walk,enter,leave,sound=true,volatile=false}){
   }
  }
  function journal(){
-  const lines=[
-   'I used to lift her so she could see over the sill. There are marks in the iron now, all the way up to my shoulder.',
-   'Walk with the round pad. Drag the room to turn. Tap a fitting within reach. Back returns to where you stood.'
-  ]
-  lines.unshift(lower.floor?'LOWER GALLERY · Below the tide':'UPPER GALLERY · Above the tide')
-  if(s1.complete)lines.push('There’s another strike on the paper. I never touched the hammer twice.')
-  for(const part of A.journal(s2))lines.push((part.part==='liner'?'Split journal liner':'Sprung keeper')+' · '+(part.owner==='mounted'?'seated':'in hand'))
-  if(s2.event)lines.push('I know that laugh. I don’t know the woman laughing.')
-  lines.push('The cage between the machines joins both floors. Tap its brass plate within reach.')
-  if(lower.hatch.media)lines.push('Pressure foil · 1912 · recovered')
-  if(lower.ear.relief)lines.push(s1.complete?'The strip bears her second call. My pod is still on the upper landing.':'A second call. The tracing is still waiting upstairs.')
+  const lines=[lower.floor?'LOWER GALLERY · 1912':'UPPER GALLERY · 1912']
+  lines.push(lower.floor?'I can hear the tide through the wall. She used to put her ear to the side of the bath and ask me to talk to her through the water.':'I used to lift her so she could see over the sill. There are marks in the iron now, all the way up to my shoulder.')
+  if(lower.ear.relief)lines.push('She paused before she said my name. Long enough for me to hear someone shut a door at her end.')
+  else if(s2.event)lines.push('I know that laugh. I don’t know the woman laughing.')
+  else if(s1.complete)lines.push('There’s another strike on the paper. I never touched the hammer twice.')
+  for(const part of A.journal(s2))if(part.owner!=='mounted')lines.push((part.part==='liner'?'Split journal liner':'Sprung keeper')+' · in hand')
   if(volatile)lines.push('Session only. Storage is unavailable.')
   pages.querySelector('div').replaceChildren(...lines.map(v=>{
    const p=document.createElement('p');p.textContent=v;return p

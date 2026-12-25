@@ -66,7 +66,7 @@ parts = {
     'ICON': blob('touch.png'), 'PAINT': json.dumps({k:'data:image/webp;base64,' + blob(k+'.webp') for k in ['pod','glass','well','works','crossing']}), 'FONT': blob('space-grotesk.woff2'), 'UIFONT': blob('dm-sans.woff2'), 'PLATE': plate(), 'DESK':desk(), 'KEY':key(), 'START':key(True),
     'BENCH': state, 'GAME': json.dumps(game,ensure_ascii=False).replace('<',r'\u003c'),
     'CSS': landscape_css(), 'VERSION':version, 'LICENSE':(read('OFL.txt')+read('DM-OFL.txt')).replace('--','- -'),
-    'CODE':(root/'landscape.js').read_text(encoding='utf-8')+'\n'+'\n'.join(read(s+'.js') for s in ['ledger','light','drawing','menu','offline'])
+    'CODE':(root/'landscape.js').read_text(encoding='utf-8')+'\n'+'\n'.join(read(s+'.js') for s in ['ledger','light','menu','offline'])
 }
 doc = read('menu.html')
 for k,v in parts.items():

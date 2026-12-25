@@ -53,7 +53,7 @@ function tickTime(dt){
  const tongue=cyl(outside,scarlet,0,0,.05,.085,.075,'z')
  const litBuckle=group(outside,0,0,.109);glow(litBuckle,0,0,0,.65,0x80fffb)
  bind(outside,{station:4,id:'enter',name:'Pilot cradle',kind:'tap',enabled:()=>S.coreFit&&!podCycle.loading&&!S.boarded&&!previewing&&possible(),tap:()=>{
-   if(S.era==='now'){S.boarded=true;sfx('click',4)}
+   if(S.era==='now'){boardHelm();sfx('click',4)}
    else{S.run=true;sfx('latch',4);eraShift('now')}
  }})
  const done=()=>S.era==='home'
