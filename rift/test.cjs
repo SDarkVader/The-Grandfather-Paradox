@@ -63,7 +63,7 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  async function back(){await p.touchscreen.tap(35,33);await p.waitForTimeout(150);await tick()}
  async function skip(){
  await p.touchscreen.tap(w/2,h/2)
- await tick(3);assert(await E(()=>!!cut||s.run>0),'accidental skip')
+ await tick(3);assert(await E(()=>!!cut||opening<1||s.run>0),'accidental skip')
  await p.locator('#skip').tap();await tick(2)
  }
  try{
@@ -148,8 +148,9 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await p.locator('#passage button').tap();await tick(2)
  assert(await E(()=>s.passed&&!menu.hidden))
  await go();assert(await E(()=>s.passed&&link.hidden))
+ await p.locator("#cityGate").tap();await p.waitForURL("**/habitat.html");await tick(3);assert(await E(()=>unlocked&&opening<1));await skip();assert(await E(()=>s.arrival))
  assert.deepEqual(errors,[])
  console.log('PASS',w,h)
- }catch(e){console.error(e,await E(()=>[s,stations.indexOf(inspect),cut?.kind,events.slice(-10),back.outerHTML,document.elementFromPoint(35,33).id]));process.exitCode=1}
+ }catch(e){console.error(e,await E(()=>[s,stations.indexOf(inspect),cut?.kind,window.events?.slice(-10),back.outerHTML,document.elementFromPoint(35,33).id]));process.exitCode=1}
  finally{await b.close()}
 })()

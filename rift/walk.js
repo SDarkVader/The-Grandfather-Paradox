@@ -165,7 +165,10 @@ function focusStation(f){
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=!!f||s.done;view()
 }
+$('cityGate').onclick=()=>{if(s.passed){save();location.assign('habitat.html')}}
 function setPause(v){
+ $('cityGate').hidden=!s.passed
+
  paused=v;clearHands();level()
  if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LEVEL ONE   /   LOCAL SAVE'}
 }
@@ -373,6 +376,7 @@ function frame(now){
 }
 frame(last)
 if(s.done&&!s.passed)requestAnswer()
+if(s.passed&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
 
 // Touch browsers can suppress the compatibility click after a captured drag.
 for(const button of document.querySelectorAll('button')){
