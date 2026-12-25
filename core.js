@@ -3,11 +3,12 @@
 // Each carriage subassembly leaves a mating machine part on this bed.
 const coreIndex=stations.length
 {
- const id=coreIndex,bed=group(scene,0,.45,3.23)
+ const id=coreIndex,bed=group(scene,-8.32,.85,1.64)
+ bed.rotation.y=pi/2
  bed.userData.id=id;stations.push(bed);names.push('Engine head')
  const enamel=mat(0xcedccc),oxid=mat(0x175d61),ink=mat(0x152a32),cu=mat(0xd0824a),strip=flat(0xffb548),ready=flat(0x8df6e3)
  init({spindle:.75,cheekL:0,cheekR:0,sealA:0,sealB:0,collar:-1.2,coreSpin:0,coreStroke:0,hubTravel:0})
- const center=group(bed),cx=[0,1.09,3.23]
+ const center=group(bed),cx=[-8.32,1.49,1.64]
  let shake=0,run=0,spin=0
  function jam(){if(shake<=0)sfx('grind',4,.63);shake=.31}
  // Restore a detent if an autosave caught a spring-return control in flight.
@@ -37,7 +38,8 @@ const coreIndex=stations.length
  const enabledGrips={}
  function grab(obj,key,name,kind,axis,get,set,end,enabled=()=>true,hit){
  const active=enabledGrips[key]=()=>!S.coreFit&&enabled()&&(!free[key]||free[key]())
- bind(obj,{station:id,id:key,name,kind,axis,get,set,end,enabled:active,hit})}
+ bind(obj,{station:id,id:key,name,kind,axis:[axis[2],axis[1],-axis[0]],get,set,end,enabled:active,
+ hit:hit&&(()=>{const [x,y,z,...rest]=hit();return [-8.32+z-3.23,y+.4,1.64-x,...rest]})})}
  function sector(p,m,r,w,start,end,z,h){
  let path=new T.Shape()
  path.absarc(0,0,r,start,end,false);path.absarc(0,0,r-w,end,start,true);path.closePath()
@@ -345,7 +347,11 @@ const coreIndex=stations.length
  if(prior<.46&&placed>=.46)sfx('keeper',4,.74)
  if(prior<.751&&placed>=.751)sfx('seal',4,.82)
  if(prior<.93&&placed>=.93)sfx('heavy',4,.58)
- center.position.set(0,.64-.45*lower-.305*sink,-2.13*travel)
+ bed.position.y=.85-.4*lower
+ center.position.set(0,.64-.45*lower-.305*sink,8.32*travel)
+ runners.visible=S.coreFit
+ runners.rotation.y=pi
+ runners.scale.z=3.7
  center.rotation.x=-tilt*pi*.5
  skid.position.set(0,-.503*sink,center.position.z)
  runners.position.y=-.503*sink
@@ -353,7 +359,7 @@ const coreIndex=stations.length
    const high=.64-.45*lower+.198*sink
    part.position.y=(high+.128)*.5;part.scale.y=high-.128
  }
- for(const runner of roll)runner.rotation.x=-travel*2.13/.054
+ for(const runner of roll)runner.rotation.x=travel*8.32/.054
  // The recorder stays upright on the frame while its stand descends.
  plot.rotation.x=tilt*pi*.5
  plot.position.set(0,.953*(1-ease(placed,0,.24)),.098-.705*ease(placed,0,.24))
@@ -383,7 +389,7 @@ const coreIndex=stations.length
  shoe.position.y=S.coreStroke-.27
  bay.position.y=.178-.968*ease(placed,.08,.42)
  bay.visible=seated()&&placed<.42
- podLamp.position.set(working?.81:0,working?2.2:.9,working?4.84:2.23)
+ podLamp.position.set(working?-6.72:0,working?2.6:.9,working?.83:2.23)
  podLamp.intensity=S.era!=='now'?0:working?4.9:placed*4.3
  podLamp.color.setHex(working?0xfff2dc:S.era==='home'?0xffb36a:0x81f9ff)
  if(!loadOK()||!clamped()){S.coreSpin=0}

@@ -7,7 +7,7 @@ function init(opts){for(let [k,v] of Object.entries(opts))if(!(k in S))S[k]=v}
 init({cast:false,run:false,travel:10,era:"now",trace:[],coreFit:false,scout:false,used:{}})
 function save(){if(typeof replacing!=='undefined'&&replacing)return;
  if(window.storyHost){
-  const pose={x:eye.x,z:eye.z,yaw,pitch,zoom,era:S.era}
+  const pose={wallBay:true,x:eye.x,z:eye.z,yaw,pitch,zoom,era:S.era}
   window.storyHost.save({...S,pose})
   return
  }

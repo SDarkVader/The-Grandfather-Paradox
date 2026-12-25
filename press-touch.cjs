@@ -8,7 +8,7 @@ try{
  await p.evaluate(state=>{window.requestAnimationFrame=()=>0;window.workbench=state},state)
  await p.setContent(fs.readFileSync('dist/Meridian-V.html','utf8'))
  await p.evaluate(`window.step=(n)=>{for(let j=0;j<n;j++){clock+=1/60;for(let s of specs)s.tick(1/60);tickTime(1/60);tickHall(1/60);view(1/60)}scene.updateMatrixWorld(true)}
- eye.set(-1.6,1.68,6.26);yaw=-.51;pitch=-.18;zoom=1;step(5);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true`)
+ eye.set(-5.29,1.68,3.24);yaw=1.08;pitch=-.06;zoom=1;step(5);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true`)
  const run=e=>p.evaluate(e)
  const pos=id=>run("project(grip(controls.find(c=>c.id==='"+id+"'))).toArray()")
  const touch=async id=>p.touchscreen.tap(...await pos(id))
@@ -21,7 +21,7 @@ try{
  }
  const move=async(id,dx,dy,rotate=false)=>{
    const a=await pos(id)
-   const center=await run("project(V(0,1.09,3.23)).toArray()")
+   const center=await run("project(V(-8.32,1.49,1.64)).toArray()")
    const scale=await run('innerHeight/2/Math.tan(cam.fov*Math.PI/360)/3.4')
    await finger('touchStart',...a)
    assert.equal(await run('drag?.c?.id'),id)
@@ -39,7 +39,7 @@ try{
  await touch('sealA');await run('step(32)')
  assert(await run('!inspection'), 'Blocked part stole focus')
  await touch('cheekL');await run('step(35)')
- assert(await run('inspection?.station===coreIndex&&cam.position.x===0&&S.cheekL===0'))
+ assert(await run('inspection?.station===coreIndex&&Math.abs(cam.position.x+4.59)<.001&&S.cheekL===0'))
  await shot('open-press')
  await move('spindle',-.75,0,true)
  await move('cheekL',.74,0);await move('cheekR',-.74,0)
@@ -49,7 +49,7 @@ try{
  await shot('press-proof')
  await move('governor',1,0)
  await run('step(115)')
- assert(await run('S.coreSpin>=tau&&inspection.station===coreIndex&&eye.x===-1.6'))
+ assert(await run('S.coreSpin>=tau&&inspection.station===coreIndex&&eye.x===-5.29'))
  await shot('press-loaded')
  await move('ram',0,.58)
  assert(await run('S.coreFit&&releaseView?.name==="transfer"'))

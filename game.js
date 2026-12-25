@@ -72,7 +72,7 @@ function frameDock(q){
 }
 function selectable(c){
  if(inspection?.dockFace)return dockGrips.has(c.id)&&validControl(c)
- if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x-(c.station===coreIndex?0:window.bedX),eye.z-3.45)>4.65))return false
+ if(!inspection&&pressStation(c.station)&&(eye.x< -7.54||Math.hypot(eye.x+8.54,eye.z-window.bedZ)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
 }
 function pick(x,y,hits){
@@ -119,7 +119,7 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
- if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.45,3.23])
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.88,window.bedZ])
  if(S.fabricated&&driven())return bay(coreIndex)
  if(S.dock&&!S.shellFit){
    // Keep the cue on the assembly, away from the seat and completed parts.
@@ -241,13 +241,13 @@ function inspectField(i,p,c){
    if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
  }
  if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
- if(i===window.assemblyIndex)return [window.bedX,1.64,3.53,3.27,2.69,.44]
+ if(i===window.assemblyIndex)return [window.bedX,1.98,window.bedZ,3.27,2.69,.44]
  if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
  if(i===window.tideIndex&&S.era==='past')return [-5.78,.46,-2.15,4.1,4.2,.63,.81]
  if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
  if(i===window.cellIndex||i===window.shadeIndex||i===window.archiveIndex||i===coreIndex){
    const v=specs[i].views[0],a=stations[i].position
-   return i===coreIndex?[0,1.35,3.37,3.33,3.15,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
+   return i===coreIndex?[-8.32,1.75,window.bedZ,3.33,3.15,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
 function stopTransition(){clearRelease();transitPass.stop();sequence=look=null}
@@ -333,14 +333,14 @@ function frameBed(){
  const t=clock-bedShot.start
  if(!window.bedInMotion()){
    bedShot=null
-   if(assemblyOpen()){eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}
+   if(assemblyOpen()){eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06;zoom=1;view(0)}
    return
  }
  const u=easeLens(cl(t/1.12,0,1)),v=easeLens(cl((t-.82)/2.18,0,1))
- cam.position.set(window.bedX+1.65*(1-v),1.22+.46*v,6.24+v)
- cam.lookAt(window.bedX,.23+1.21*v,3.23)
+ cam.position.set(-4.91+.34*(1-v),1.68+.25*(1-v),window.bedZ+.85*(1-v))
+ cam.lookAt(window.bedX,1.91,window.bedZ)
  cam.position.lerp(bedShot.p,1-u);cam.quaternion.slerp(bedShot.r,1-u)
- cam.fov=bedShot.fov*(1-u)+(49+4*v)*u
+ cam.fov=bedShot.fov*(1-u)+(57+7*v)*u
 }
 function filmActive(){
  return !!(S.premonition||window.bedInMotion()||releaseView||transitPass.active||jump||window.crossingInMotion?.())
@@ -379,7 +379,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(window.bedX,1.68,7.29);yaw=0;pitch=-.065}
+ if(assemblyOpen()||S.fabricated&&!S.coreFit&&S.era==='now'){eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -596,8 +596,7 @@ function valid(a,b){
  if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
- if(assemblyOpen()&&Math.abs(a-window.bedX)<1.49&&b>2.32&&b<4.16)return false
- if(stations[coreIndex].visible&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
+ if(a< -7.48&&Math.abs(b-window.bedZ)<1.5)return false
  // Each traveller occupies its own footprint as the hull closes.
  const wing=a<0?1:2
  const offset=(wing===1?1.344:.792)-S.height[wing]
@@ -691,10 +690,11 @@ const releaseShots={
    [5.19,-2.976,1.493,6.381, 0,1.833,1.036, 42,0]
  ]]},
  transfer:{end:2.94,out:.59,frames:[[
-   [.22,1.964,1.736,5.139, .06,1.032,3.209, 42,.016],
-   [.824,1.89,1.41,4.56, 0,.788,3.06, 44,0],
-   [1.28,1.49,.885,4.35, 0,.868,2.526, 44,0],
-   [1.83,.427,.694,4.879, 0,.937,1.54, 41,0],
+   [.22,-4.48,2.32,3.74, -8.24,1.45,1.64, 48,0],
+   [.824,-5.24,2.83,4.66, -8.23,.91,1.64, 47,0],
+   [1.08,-4.87,2.88,5.1, -8.21,.78,1.64, 51,0],
+   [1.39,-3.22,2.65,5.21, -3.8,.76,1.64, 55,0],
+   [1.83,.427,1.32,4.879, 0,.937,1.54, 44,0],
    [2.362,-.613,1.032,5.629, 0,1.37,1.71, 43,0]
  ]]}
 }
@@ -809,14 +809,14 @@ function pressLens(dt){
  const head=target===coreIndex
  q.settle=Math.min(.38,q.settle+dt)
  const t=easeLens(q.settle/.38)
- const y=head?1.14:1.6
+ const y=head?1.54:2
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
  const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
- const targetX=head?0:window.bedX
+ const targetX=head?-4.59:window.bedX+3.73
  q.pressX=q.fromX==null?targetX:q.fromX+(targetX-q.fromX)*t
- cam.position.lerp(V(q.pressX,q.height,6.96),align)
- cam.quaternion.slerp(new T.Quaternion(),align)
+ cam.position.lerp(V(q.pressX,q.height,window.bedZ),align)
+ cam.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),pi/2),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
 function view(dt){
@@ -1008,14 +1008,16 @@ if(window.storyHost){
  $('pause').hidden=false
  $('pause').onclick=()=>host.pause()
  const q=S.pose
- if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
+ // Migrate an in-progress press from the old freestanding location once.
+ const legacyPress=S.era==='now'&&!S.coreFit&&(assemblyOpen()||S.fabricated)&&!q?.wallBay
+ if(!legacyPress&&q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
   eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=1;syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()
 }
 window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
-window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}}
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06;zoom=1;view(0)}}
 window.haltGame=on=>{
   suspendAdaptation()
   if(on){

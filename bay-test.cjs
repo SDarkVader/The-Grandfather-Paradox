@@ -11,7 +11,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await run(`window.step=n=>{while(n--){clock+=1/30;for(let a of specs)a.tick(1/30);tickHall(1/30);view(1/30);scene.updateMatrixWorld(true)}};step(3)`)
  assert(await run('S.seatEarned&&!S.recheck&&!S.locked&&S.receiverCount===2'))
  for(const skip of [false,true]){
- await run("S.visor=1.72;step(2);S.visor=0;step(1)")
+ await run("S.visor=1.72;step(2)")
+ assert(await run('westCabinet.visible&&westCabinet.position.y===1.905&&!stations[assemblyIndex].visible'))
+ await run('S.visor=0;step(1)')
  assert(await run('bedInMotion()&&!controls.some(c=>c.station===assemblyIndex&&validControl(c))'))
  const capture=async label=>{
    if(!process.env.BAY_SHOTS)return
@@ -19,12 +21,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    fs.writeFileSync(process.env.BAY_SHOTS+'/'+label+'.jpg',Buffer.from(image,'base64'))
  }
  await run('step(47)')
+ assert(await run('westCabinet.visible&&westCabinet.position.y<1.9&&westCabinet.position.y>0&&stations[assemblyIndex].position.x<westCabinet.position.x'))
  await p.touchscreen.tap(400,200)
  assert(await run('bedInMotion()&&!inspection'))
  if(skip)await p.locator('#skipFilm').tap()
- else {await capture('rise');await run('step(50)')}
+ else {await capture('slide');await run('step(50)')}
  await run('step(2)')
- assert(await run('!bedInMotion()&&!inspection&&valid(eye.x,eye.z)&&stations[assemblyIndex].position.x< -2&&validControl(controls.find(c=>c.id==="slugL"))'))
+ assert(await run('!bedInMotion()&&!inspection&&valid(eye.x,eye.z)&&stations[assemblyIndex].position.x< -8&&!westCabinet.visible&&valid(-2.57,3.23)&&validControl(controls.find(c=>c.id==="slugL"))'))
  if(!skip)await capture('arrival')
  const pt=await run('project(grip(controls.find(c=>c.id==="slugL"))).toArray()')
  await p.touchscreen.tap(...pt)

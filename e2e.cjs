@@ -122,7 +122,7 @@ async function main(){
   await p.touchscreen.tap(...await g.evaluate('project(grip(controls.find(c=>c.id==="slugL"))).toArray()'))
   await g.evaluate('for(let i=0;i<17;i++)view(1/30)')
   assert(await g.evaluate('!!inspection&&$("pad").hidden'))
-  const [a,b]=await g.evaluate('(()=>{const c=controls.find(c=>c.id==="slugL"),q=grip(c);return [project(q),project(q.clone().add(V(.468,-.313,0)))].map(v=>v.toArray())})()')
+  const [a,b]=await g.evaluate('(()=>{const c=controls.find(c=>c.id==="slugL"),q=grip(c);return [project(q),project(q.clone().add(V(.468,-.313,0).applyQuaternion(stations[c.station].quaternion)))].map(v=>v.toArray())})()')
   await touch('touchStart',...a)
   for(let i=1;i<=7;i++)await touch('touchMove',a[0]+(b[0]-a[0])*i/7,a[1]+(b[1]-a[1])*i/7)
   await touch('touchEnd')
@@ -145,6 +145,7 @@ async function main(){
   assert.equal(await p.locator('#warning').isVisible(),false)
   await tap('#play');g=await enter()
   assert.equal(await g.evaluate('S.slugL'),1)
+  assert(await g.evaluate("westCabinet.visible===false&&validControl(controls.find(c=>c.id==='slugL'))"))
   console.log('Offline cold start with exact part placement passed')
   await g.evaluate(`renderer.render=(sc)=>sc.updateMatrixWorld(true);window.advance=function(t=.033){for(let i=0;i<t*30;i++)frame(last+1000/30)};window.verify=(v,m)=>{if(!v)throw Error(m)}`)
   const stand=read('pointer-tests.js').toString().split('function stand')[1].split('function aimFor')[0]

@@ -23,7 +23,7 @@ function aimFor(c){
   4:[-.27,5.38,0,1.7,1.74],
   5:[-6,2.71,-6,2.25,6.9],
   6:S.era==='future'?[-5.68,2.29,-5.84,1.84,6.47]:[-5.78,1.86,-5.78,.4,-2.25],
-  7:[0,6.44,0,1.09,3.497,1.12],
+  7:[-4.91,1.64,-8.32,1.49,1.64,1.12],
   8:[-.04,3.55,0,1.71,2.29,1.65],
   9:[5.34,1.62,5.35,2.98,6.74],
   10:[5.34,1.06,5.35,2.65,-3.47],
@@ -296,17 +296,17 @@ function build(code){
  snap('head')
  if(!S.cycle){
    const handle=controls.find(c=>c.id==='cheekL')
-   for(const [x,z] of [[-1.65,6.26],[1.72,5.9]]){
-     stand(x,z,0,1.09,3.4)
+   for(const [x,z] of [[-5.29,3.29],[-5.65,-.08]]){
+     stand(x,z,-8.32,1.49,1.64)
      const original=eye.clone()
      selectForTest(handle)
-     verify(inspection?.station===coreIndex&&cam.position.x===0&&Math.abs(cam.rotation.y)<.001&&original.equals(eye),'Press not front on')
+     verify(inspection?.station===coreIndex&&Math.abs(cam.position.x+4.59)<.001&&cam.getWorldDirection(V()).x<-.999&&original.equals(eye),'Press not front on')
      back();advance(.5)
    }
-   stand(-4.7,4.55,0,1.09,3.4)
+   stand(-2.9,4.55,-8.32,1.49,1.64)
    const q=project(grip(handle))
    verify(pick(q.x,q.y)!==handle,'Remote press selection')
-   stand(-1.6,6.26,0,1.09,3.4)
+   stand(-5.29,3.24,-8.32,1.49,1.64)
    selectForTest(handle)
  }
  if(!S.cycle){

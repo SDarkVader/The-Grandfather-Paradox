@@ -1,13 +1,13 @@
 "use strict"
-// Removable flywheel cassette at the nose of the carriage. The bearing beam
+// Removable flywheel cassette inside the west winding cabinet. The bearing beam
 // carries the rotor, a laminated spring transfers the load onto paired saddles,
 // and the return fitting determines how many lengths of tube are in circuit.
 {
- const id=stations.length, X=-2.57,Z=3.23, p=group(scene,X,0,Z)
+ const id=stations.length, X=-8.86,Z=1.64, p=group(scene,X,0,Z)
  window.assemblyIndex=id;p.userData.id=id;stations.push(p);names.push('Spring bed & flywheel')
  init({massRadius:-1,springSeat:-1,coolingPath:-1})
  init({slugL:S.massRadius,slugR:S.massRadius})
- window.bedX=X
+ window.bedX=X;window.bedZ=Z;p.rotation.y=pi/2
  let deployed=assemblyOpen(),elapsed=deployed?3:0
  const open=()=>assemblyOpen()&&elapsed>=3
  window.bedInMotion=()=>deployed&&elapsed<3&&assemblyOpen()
@@ -19,7 +19,7 @@
  const frame=group(p),cy=2.047,radii=[.211,.391,.571],seats=[.824,.594,.364],ports=[-.477,0,.477]
  const feet=[],slugs=[],washers=[],foil=[],turns=[]
  let angle=0,omega=0,drop=0,stroke=0,finished=0,shoe=null,loose=null,testing=false
- let parked=Number(!!S.fabricated),tucked=Number(!!S.coreFit)
+ let parked=Number(!!S.fabricated)
  let error='',flash=0
  const span=()=>seats[S.springSeat]??1.003,balanced=()=>S.slugL===S.slugR&&S.slugL>=0
  const rad=i=>radii[i]??0
@@ -53,7 +53,7 @@
  }
  function control(g,key,name,opt){
    const hit=()=>g.getWorldPosition(V()).toArray()
-   bind(g,{station:id,id:key,name,kind:'plane',axis:[0,0,1],origin:hit,hit,
+   bind(g,{station:id,id:key,name,kind:'plane',axis:[1,0,0],origin:hit,hit,
      enabled:()=>open()&&!finished&&stroke<.025,...opt})
  }
  // Cast iron frame with a blackboard finish, ivory witness marks and end stops.
@@ -133,6 +133,7 @@
      get:()=>S[key],
      start(){part.pick=g.position.clone();target=S[key]},
      move(v){
+     v.set(-v.z,v.y,0)
        if(!part.pick||v.lengthSq()<.0001)return
        part.at=part.pick.clone().add(v);part.at.z=.418
        part.at.x=cl(part.at.x,-1.139,1.139);part.at.y=cl(part.at.y,1.257,2.791)
@@ -189,6 +190,7 @@
    get:()=>S.springSeat,
    start(){pinAt=pin.position.clone();raised=S.springSeat<0},
    move(v){
+     v.set(-v.z,v.y,0)
      if(v.lengthSq()<.0001)return
      const h=cl(v.y+(S.springSeat<0?.119:0),0,.16)
      if(h>.072)raised=true
@@ -257,6 +259,7 @@
    get:()=>S.coolingPath,
    start(){from=feed.position.clone()},
    move(v){
+     v.set(-v.z,v.y,0)
      if(!from||v.lengthSq()<.0001)return
      loose=from.clone().add(v);loose.x=cl(loose.x,-.729,1.06);loose.y=cl(loose.y,.26,1.22);loose.z=.394
      near=ports.findIndex(x=>Math.hypot(x-loose.x,.69-loose.y)<.139)
@@ -282,13 +285,14 @@
  box(rodEnd,steel,0,0,0,.22,.104,.091)
  cyl(rodEnd,brass,0,0,.071,.041,.063,'z')
  const arm=()=>.945-stroke*1.933
- const hand=()=>[p.position.x+.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
+ const hand=()=>[X+.312,2.022+.311*sin(arm()),Z-.721-.311*cos(arm())]
  let startY=0
- bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[0,0,1],
+ bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[1,0,0],
    enabled:()=>open()&&!finished,get:()=>stroke,hit:hand,origin:hand,
    start(){startY=hand()[1];testing=true},
    move(v){
-     const y=cl((startY+v.y-1.622)/.311,-.901,.901)
+     v.set(-v.z,v.y,0)
+     const y=cl((startY+v.y-2.022)/.311,-.901,.901)
      const requested=cl((.945-Math.asin(y))/1.933,0,1)
      const lock=!balanced()?['rim',.22]:S.springSeat<0?['leaf',.52]:S.coolingPath<0?['flow',.762]:null
      let u=lock?Math.min(requested,lock[1]):requested
@@ -323,7 +327,7 @@
  }
  function rewind(){
    deployed=true;elapsed=3
-   angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
+   angle=omega=stroke=drop=flash=finished=parked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
  }
@@ -343,31 +347,12 @@
    box(fork,dark,0,0,.079,.045,.009,.005)
    keepers.push({s,fork})
  }
- // Reuse the space vacated by the bearing carriage. Two flush leaves
- // withdraw into the floor before the cassette rises on paired columns.
- const pit=group(scene,X,0,Z),leaves=[],columns=[]
- pit.name='West cassette well'
- box(pit,dark,0,.016,0,2.76,.025,1.23)
- for(const side of [-1,1]){
-   box(pit,nickel,0,.038,side*.618,2.87,.034,.046)
-   const leaf=group(pit,0,.052,0)
-   box(leaf,ironBlue,0,0,0,1.348,.04,1.14)
-   box(leaf,brass,-side*.65,.024,0,.024,.012,1.13)
-   for(let j=-3;j<=3;j++)box(leaf,j===0?brass:steel,j*.16,.024,0,.041,.012,.85)
-   leaves.push({side,leaf})
-   const post=group(pit,side*.94,0,-.285)
-   cyl(post,nickel,0,-1.41,0,.071,2.82)
-   for(let j=0;j<4;j++)cyl(post,brass,0,-.103-j*.78,0,.087,.082)
-   box(post,sage,0,0,.04,.28,.15,.24)
-   columns.push(post)
- }
  const ramp=x=>{x=cl(x,0,1);return x*x*(3-2*x)}
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
-     // Retract down the guides behind the winding bed. A second pair of
-     // trunnions lays the assembly flat as the complete engine boards.
+     // Let the camera reach the cabinet before lowering its glazed front.
      const active=assemblyOpen()&&(deployed||!drag)
      if(active&&!deployed){
        elapsed=S.cycle||S.fabricated?3:0
@@ -378,23 +363,19 @@
      if(active)elapsed=Math.min(3,elapsed+dt)
      if(active&&before<.81&&elapsed>=.81)sfx('ratchet',4,.57)
      if(active&&before<2.67&&elapsed>=2.67)sfx('latch',4,.73)
-     pit.visible=S.era==='now'
-     const lift=active?ramp((elapsed-.81)/1.86):0
-     const spread=active?ramp((elapsed-.13)/.65):0
-     for(const {side,leaf} of leaves){
-       leaf.position.x=side*(.675+spread*.675)
-       leaf.scale.x=1-spread*.998
-       leaf.visible=spread<1
+     const exposed=active||S.fabricated&&!S.coreFit
+     const slide=active?ramp((elapsed-1.04)/1.74):Number(!!S.fabricated)
+     if(window.westCabinet){
+       westCabinet.position.y=1.905-3.74*slide
+       westCabinet.visible=slide<1
      }
-     for(const post of columns){post.position.y=lift*2.66;post.visible=active&&lift>0}
      parked=active?0:S.fabricated?Math.min(1,parked+dt/.55):0
-     tucked=S.coreFit?Math.min(1,tucked+dt/.93):0
-     p.visible=active||(S.era==='now'&&S.fabricated&&tucked<1)
-     point.position.x=X-.541;tripod.position.x=X+.63;point.intensity=4.8*lift;tripod.intensity=1.25*lift
+     p.visible=S.era==='now'&&exposed
+     point.position.set(X+1.75,3.09,Z+.54);tripod.position.set(X+1.36,1.21,Z-.63)
+     point.intensity=active?4.8*slide:0;tripod.intensity=active?1.25*slide:0
      if(!p.visible)return
-     const f=parked*parked*(3-2*parked),g=tucked*tucked*(3-2*tucked)
-     p.position.set(X*(1-f),-.64*f+.74*g-(active?2.97*(1-lift):0),Z-.6*f-.14*g)
-     p.rotation.x=-g*pi*.5
+     const f=parked*parked*(3-2*parked)
+     p.position.set(X,.4-.64*f,Z)
      if(!testing&&!finished)stroke=Math.max(0,stroke-dt*2.67)
      flash=Math.max(0,flash-dt)
      const knock=k=>error===k&&flash>0

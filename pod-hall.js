@@ -156,6 +156,24 @@ window.buildPodHall=function(parent){
   for(const z of [-3.8,-1.11,1.64,4.35]){
    const p=group(wall,s*(z-.47),1.905,.211)
    const tall=z===1.64
+   if(tall&&s<0){
+    // West cabinet rides down in front of the stationary press.
+    window.westCabinet=p
+    p.name='West winding display'
+    p.position.set(-8.05,1.905,z);p.rotation.y=pi/2
+    parent.add(p)
+    const pocket=group(wall,s*(z-.47),1.875,.244)
+    box(pocket,coal,0,0,-.075,2.52,3.38,.12)
+    for(const side of [-1,1]){
+     box(pocket,oil,side*1.214,0,.425,.112,3.75,1.02)
+     box(pocket,band,side*1.172,0,.923,.047,3.75,.052)
+     box(pocket,br,side*1.17,0,.96,.018,3.75,.028)
+    }
+    box(pocket,coal,0,-1.71,.422,2.41,.328,1.03)
+    box(pocket,band,0,-1.537,.45,2.4,.029,1.05)
+    box(pocket,oil,0,1.635,.433,2.43,.273,1.07)
+    barLamp(pocket,0,1.61,.986,1.45)
+   }
    const h=tall?2.63:1.86
    if(tall||z===-1.11){
     box(p,coal,0,0,-.142,2.265,h+.31,.24)
@@ -414,6 +432,15 @@ window.buildPodHall=function(parent){
  quad(roof,blue,0,-.025,0,5.236,5.236).rotation.x=pi/2
  // Every repeated trim, tube and panel shares one indexed buffer per
  // finish. Keep all fixed shell components out of the shadow caster pass.
+ // Batch the moving display independently in cabinet-local space.
+ const cabinet=window.westCabinet
+ const pos=cabinet.position.clone()
+ cabinet.position.set(0,0,0);cabinet.rotation.y=0
+ const carriage=group(parent,...pos.toArray());carriage.rotation.y=pi/2
+ merge(cabinet,carriage)
+ parent.remove(cabinet);window.westCabinet=carriage
+ merge(raw,parent)
+ function merge(raw,parent){
  raw.updateMatrixWorld(true)
  const batches=new Map(),normalMatrix=new T.Matrix3()
  const t=V()
@@ -442,4 +469,5 @@ window.buildPodHall=function(parent){
   const o=mesh(parent,g,m,0,0,0)
   if(m.transparent){o.renderOrder=m===haze?1:2;m.forceSinglePass=true}
  }
+}
 }

@@ -1204,7 +1204,7 @@ function init(opts){for(let [k,v] of Object.entries(opts))if(!(k in S))S[k]=v}
 init({cast:false,run:false,travel:10,era:"now",trace:[],coreFit:false,scout:false,used:{}})
 function save(){if(typeof replacing!=='undefined'&&replacing)return;
  if(window.storyHost){
-  const pose={x:eye.x,z:eye.z,yaw,pitch,zoom,era:S.era}
+  const pose={wallBay:true,x:eye.x,z:eye.z,yaw,pitch,zoom,era:S.era}
   window.storyHost.save({...S,pose})
   return
  }
@@ -4060,6 +4060,24 @@ window.buildPodHall=function(parent){
   for(const z of [-3.8,-1.11,1.64,4.35]){
    const p=group(wall,s*(z-.47),1.905,.211)
    const tall=z===1.64
+   if(tall&&s<0){
+    // West cabinet rides down in front of the stationary press.
+    window.westCabinet=p
+    p.name='West winding display'
+    p.position.set(-8.05,1.905,z);p.rotation.y=pi/2
+    parent.add(p)
+    const pocket=group(wall,s*(z-.47),1.875,.244)
+    box(pocket,coal,0,0,-.075,2.52,3.38,.12)
+    for(const side of [-1,1]){
+     box(pocket,oil,side*1.214,0,.425,.112,3.75,1.02)
+     box(pocket,band,side*1.172,0,.923,.047,3.75,.052)
+     box(pocket,br,side*1.17,0,.96,.018,3.75,.028)
+    }
+    box(pocket,coal,0,-1.71,.422,2.41,.328,1.03)
+    box(pocket,band,0,-1.537,.45,2.4,.029,1.05)
+    box(pocket,oil,0,1.635,.433,2.43,.273,1.07)
+    barLamp(pocket,0,1.61,.986,1.45)
+   }
    const h=tall?2.63:1.86
    if(tall||z===-1.11){
     box(p,coal,0,0,-.142,2.265,h+.31,.24)
@@ -4318,6 +4336,15 @@ window.buildPodHall=function(parent){
  quad(roof,blue,0,-.025,0,5.236,5.236).rotation.x=pi/2
  // Every repeated trim, tube and panel shares one indexed buffer per
  // finish. Keep all fixed shell components out of the shadow caster pass.
+ // Batch the moving display independently in cabinet-local space.
+ const cabinet=window.westCabinet
+ const pos=cabinet.position.clone()
+ cabinet.position.set(0,0,0);cabinet.rotation.y=0
+ const carriage=group(parent,...pos.toArray());carriage.rotation.y=pi/2
+ merge(cabinet,carriage)
+ parent.remove(cabinet);window.westCabinet=carriage
+ merge(raw,parent)
+ function merge(raw,parent){
  raw.updateMatrixWorld(true)
  const batches=new Map(),normalMatrix=new T.Matrix3()
  const t=V()
@@ -4346,6 +4373,7 @@ window.buildPodHall=function(parent){
   const o=mesh(parent,g,m,0,0,0)
   if(m.transparent){o.renderOrder=m===haze?1:2;m.forceSinglePass=true}
  }
+}
 }
 
 </script>
@@ -6875,11 +6903,12 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
 // Each carriage subassembly leaves a mating machine part on this bed.
 const coreIndex=stations.length
 {
- const id=coreIndex,bed=group(scene,0,.45,3.23)
+ const id=coreIndex,bed=group(scene,-8.32,.85,1.64)
+ bed.rotation.y=pi/2
  bed.userData.id=id;stations.push(bed);names.push('Engine head')
  const enamel=mat(0xcedccc),oxid=mat(0x175d61),ink=mat(0x152a32),cu=mat(0xd0824a),strip=flat(0xffb548),ready=flat(0x8df6e3)
  init({spindle:.75,cheekL:0,cheekR:0,sealA:0,sealB:0,collar:-1.2,coreSpin:0,coreStroke:0,hubTravel:0})
- const center=group(bed),cx=[0,1.09,3.23]
+ const center=group(bed),cx=[-8.32,1.49,1.64]
  let shake=0,run=0,spin=0
  function jam(){if(shake<=0)sfx('grind',4,.63);shake=.31}
  // Restore a detent if an autosave caught a spring-return control in flight.
@@ -6909,7 +6938,8 @@ const coreIndex=stations.length
  const enabledGrips={}
  function grab(obj,key,name,kind,axis,get,set,end,enabled=()=>true,hit){
  const active=enabledGrips[key]=()=>!S.coreFit&&enabled()&&(!free[key]||free[key]())
- bind(obj,{station:id,id:key,name,kind,axis,get,set,end,enabled:active,hit})}
+ bind(obj,{station:id,id:key,name,kind,axis:[axis[2],axis[1],-axis[0]],get,set,end,enabled:active,
+ hit:hit&&(()=>{const [x,y,z,...rest]=hit();return [-8.32+z-3.23,y+.4,1.64-x,...rest]})})}
  function sector(p,m,r,w,start,end,z,h){
  let path=new T.Shape()
  path.absarc(0,0,r,start,end,false);path.absarc(0,0,r-w,end,start,true);path.closePath()
@@ -7217,7 +7247,11 @@ const coreIndex=stations.length
  if(prior<.46&&placed>=.46)sfx('keeper',4,.74)
  if(prior<.751&&placed>=.751)sfx('seal',4,.82)
  if(prior<.93&&placed>=.93)sfx('heavy',4,.58)
- center.position.set(0,.64-.45*lower-.305*sink,-2.13*travel)
+ bed.position.y=.85-.4*lower
+ center.position.set(0,.64-.45*lower-.305*sink,8.32*travel)
+ runners.visible=S.coreFit
+ runners.rotation.y=pi
+ runners.scale.z=3.7
  center.rotation.x=-tilt*pi*.5
  skid.position.set(0,-.503*sink,center.position.z)
  runners.position.y=-.503*sink
@@ -7225,7 +7259,7 @@ const coreIndex=stations.length
    const high=.64-.45*lower+.198*sink
    part.position.y=(high+.128)*.5;part.scale.y=high-.128
  }
- for(const runner of roll)runner.rotation.x=-travel*2.13/.054
+ for(const runner of roll)runner.rotation.x=travel*8.32/.054
  // The recorder stays upright on the frame while its stand descends.
  plot.rotation.x=tilt*pi*.5
  plot.position.set(0,.953*(1-ease(placed,0,.24)),.098-.705*ease(placed,0,.24))
@@ -7255,7 +7289,7 @@ const coreIndex=stations.length
  shoe.position.y=S.coreStroke-.27
  bay.position.y=.178-.968*ease(placed,.08,.42)
  bay.visible=seated()&&placed<.42
- podLamp.position.set(working?.81:0,working?2.2:.9,working?4.84:2.23)
+ podLamp.position.set(working?-6.72:0,working?2.6:.9,working?.83:2.23)
  podLamp.intensity=S.era!=='now'?0:working?4.9:placed*4.3
  podLamp.color.setHex(working?0xfff2dc:S.era==='home'?0xffb36a:0x81f9ff)
  if(!loadOK()||!clamped()){S.coreSpin=0}
@@ -8325,15 +8359,15 @@ function tickTime(dt){
 </script>
 <script>
 "use strict"
-// Removable flywheel cassette at the nose of the carriage. The bearing beam
+// Removable flywheel cassette inside the west winding cabinet. The bearing beam
 // carries the rotor, a laminated spring transfers the load onto paired saddles,
 // and the return fitting determines how many lengths of tube are in circuit.
 {
- const id=stations.length, X=-2.57,Z=3.23, p=group(scene,X,0,Z)
+ const id=stations.length, X=-8.86,Z=1.64, p=group(scene,X,0,Z)
  window.assemblyIndex=id;p.userData.id=id;stations.push(p);names.push('Spring bed & flywheel')
  init({massRadius:-1,springSeat:-1,coolingPath:-1})
  init({slugL:S.massRadius,slugR:S.massRadius})
- window.bedX=X
+ window.bedX=X;window.bedZ=Z;p.rotation.y=pi/2
  let deployed=assemblyOpen(),elapsed=deployed?3:0
  const open=()=>assemblyOpen()&&elapsed>=3
  window.bedInMotion=()=>deployed&&elapsed<3&&assemblyOpen()
@@ -8345,7 +8379,7 @@ function tickTime(dt){
  const frame=group(p),cy=2.047,radii=[.211,.391,.571],seats=[.824,.594,.364],ports=[-.477,0,.477]
  const feet=[],slugs=[],washers=[],foil=[],turns=[]
  let angle=0,omega=0,drop=0,stroke=0,finished=0,shoe=null,loose=null,testing=false
- let parked=Number(!!S.fabricated),tucked=Number(!!S.coreFit)
+ let parked=Number(!!S.fabricated)
  let error='',flash=0
  const span=()=>seats[S.springSeat]??1.003,balanced=()=>S.slugL===S.slugR&&S.slugL>=0
  const rad=i=>radii[i]??0
@@ -8379,7 +8413,7 @@ function tickTime(dt){
  }
  function control(g,key,name,opt){
    const hit=()=>g.getWorldPosition(V()).toArray()
-   bind(g,{station:id,id:key,name,kind:'plane',axis:[0,0,1],origin:hit,hit,
+   bind(g,{station:id,id:key,name,kind:'plane',axis:[1,0,0],origin:hit,hit,
      enabled:()=>open()&&!finished&&stroke<.025,...opt})
  }
  // Cast iron frame with a blackboard finish, ivory witness marks and end stops.
@@ -8459,6 +8493,7 @@ function tickTime(dt){
      get:()=>S[key],
      start(){part.pick=g.position.clone();target=S[key]},
      move(v){
+     v.set(-v.z,v.y,0)
        if(!part.pick||v.lengthSq()<.0001)return
        part.at=part.pick.clone().add(v);part.at.z=.418
        part.at.x=cl(part.at.x,-1.139,1.139);part.at.y=cl(part.at.y,1.257,2.791)
@@ -8515,6 +8550,7 @@ function tickTime(dt){
    get:()=>S.springSeat,
    start(){pinAt=pin.position.clone();raised=S.springSeat<0},
    move(v){
+     v.set(-v.z,v.y,0)
      if(v.lengthSq()<.0001)return
      const h=cl(v.y+(S.springSeat<0?.119:0),0,.16)
      if(h>.072)raised=true
@@ -8583,6 +8619,7 @@ function tickTime(dt){
    get:()=>S.coolingPath,
    start(){from=feed.position.clone()},
    move(v){
+     v.set(-v.z,v.y,0)
      if(!from||v.lengthSq()<.0001)return
      loose=from.clone().add(v);loose.x=cl(loose.x,-.729,1.06);loose.y=cl(loose.y,.26,1.22);loose.z=.394
      near=ports.findIndex(x=>Math.hypot(x-loose.x,.69-loose.y)<.139)
@@ -8608,13 +8645,14 @@ function tickTime(dt){
  box(rodEnd,steel,0,0,0,.22,.104,.091)
  cyl(rodEnd,brass,0,0,.071,.041,.063,'z')
  const arm=()=>.945-stroke*1.933
- const hand=()=>[p.position.x+.721+.311*cos(arm()),1.622+.311*sin(arm()),Z+.312]
+ const hand=()=>[X+.312,2.022+.311*sin(arm()),Z-.721-.311*cos(arm())]
  let startY=0
- bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[0,0,1],
+ bind([palm,handle],{id:'bedPress',station:id,name:'Over-centre proof lever',kind:'plane',axis:[1,0,0],
    enabled:()=>open()&&!finished,get:()=>stroke,hit:hand,origin:hand,
    start(){startY=hand()[1];testing=true},
    move(v){
-     const y=cl((startY+v.y-1.622)/.311,-.901,.901)
+     v.set(-v.z,v.y,0)
+     const y=cl((startY+v.y-2.022)/.311,-.901,.901)
      const requested=cl((.945-Math.asin(y))/1.933,0,1)
      const lock=!balanced()?['rim',.22]:S.springSeat<0?['leaf',.52]:S.coolingPath<0?['flow',.762]:null
      let u=lock?Math.min(requested,lock[1]):requested
@@ -8649,7 +8687,7 @@ function tickTime(dt){
  }
  function rewind(){
    deployed=true;elapsed=3
-   angle=omega=stroke=drop=flash=finished=parked=tucked=rock=purge=0
+   angle=omega=stroke=drop=flash=finished=parked=rock=purge=0
    testing=false;shoe=loose=null;near=-1
    for(const part of slugs){part.at=null;part.near=-1}
  }
@@ -8669,31 +8707,12 @@ function tickTime(dt){
    box(fork,dark,0,0,.079,.045,.009,.005)
    keepers.push({s,fork})
  }
- // Reuse the space vacated by the bearing carriage. Two flush leaves
- // withdraw into the floor before the cassette rises on paired columns.
- const pit=group(scene,X,0,Z),leaves=[],columns=[]
- pit.name='West cassette well'
- box(pit,dark,0,.016,0,2.76,.025,1.23)
- for(const side of [-1,1]){
-   box(pit,nickel,0,.038,side*.618,2.87,.034,.046)
-   const leaf=group(pit,0,.052,0)
-   box(leaf,ironBlue,0,0,0,1.348,.04,1.14)
-   box(leaf,brass,-side*.65,.024,0,.024,.012,1.13)
-   for(let j=-3;j<=3;j++)box(leaf,j===0?brass:steel,j*.16,.024,0,.041,.012,.85)
-   leaves.push({side,leaf})
-   const post=group(pit,side*.94,0,-.285)
-   cyl(post,nickel,0,-1.41,0,.071,2.82)
-   for(let j=0;j<4;j++)cyl(post,brass,0,-.103-j*.78,0,.087,.082)
-   box(post,sage,0,0,.04,.28,.15,.24)
-   columns.push(post)
- }
  const ramp=x=>{x=cl(x,0,1);return x*x*(3-2*x)}
  let prior=-1,proofTime=1,purge=0,rock=0
  station(id,{views:[],rewind,
    note:'Father kept a sketch of the spring bed beside his survey of the viaduct. The same three measurements appear on both sheets.',
    tick(dt){
-     // Retract down the guides behind the winding bed. A second pair of
-     // trunnions lays the assembly flat as the complete engine boards.
+     // Let the camera reach the cabinet before lowering its glazed front.
      const active=assemblyOpen()&&(deployed||!drag)
      if(active&&!deployed){
        elapsed=S.cycle||S.fabricated?3:0
@@ -8704,23 +8723,19 @@ function tickTime(dt){
      if(active)elapsed=Math.min(3,elapsed+dt)
      if(active&&before<.81&&elapsed>=.81)sfx('ratchet',4,.57)
      if(active&&before<2.67&&elapsed>=2.67)sfx('latch',4,.73)
-     pit.visible=S.era==='now'
-     const lift=active?ramp((elapsed-.81)/1.86):0
-     const spread=active?ramp((elapsed-.13)/.65):0
-     for(const {side,leaf} of leaves){
-       leaf.position.x=side*(.675+spread*.675)
-       leaf.scale.x=1-spread*.998
-       leaf.visible=spread<1
+     const exposed=active||S.fabricated&&!S.coreFit
+     const slide=active?ramp((elapsed-1.04)/1.74):Number(!!S.fabricated)
+     if(window.westCabinet){
+       westCabinet.position.y=1.905-3.74*slide
+       westCabinet.visible=slide<1
      }
-     for(const post of columns){post.position.y=lift*2.66;post.visible=active&&lift>0}
      parked=active?0:S.fabricated?Math.min(1,parked+dt/.55):0
-     tucked=S.coreFit?Math.min(1,tucked+dt/.93):0
-     p.visible=active||(S.era==='now'&&S.fabricated&&tucked<1)
-     point.position.x=X-.541;tripod.position.x=X+.63;point.intensity=4.8*lift;tripod.intensity=1.25*lift
+     p.visible=S.era==='now'&&exposed
+     point.position.set(X+1.75,3.09,Z+.54);tripod.position.set(X+1.36,1.21,Z-.63)
+     point.intensity=active?4.8*slide:0;tripod.intensity=active?1.25*slide:0
      if(!p.visible)return
-     const f=parked*parked*(3-2*parked),g=tucked*tucked*(3-2*tucked)
-     p.position.set(X*(1-f),-.64*f+.74*g-(active?2.97*(1-lift):0),Z-.6*f-.14*g)
-     p.rotation.x=-g*pi*.5
+     const f=parked*parked*(3-2*parked)
+     p.position.set(X,.4-.64*f,Z)
      if(!testing&&!finished)stroke=Math.max(0,stroke-dt*2.67)
      flash=Math.max(0,flash-dt)
      const knock=k=>error===k&&flash>0
@@ -11568,7 +11583,7 @@ function frameDock(q){
 }
 function selectable(c){
  if(inspection?.dockFace)return dockGrips.has(c.id)&&validControl(c)
- if(!inspection&&pressStation(c.station)&&(eye.z<3.86||Math.hypot(eye.x-(c.station===coreIndex?0:window.bedX),eye.z-3.45)>4.65))return false
+ if(!inspection&&pressStation(c.station)&&(eye.x< -7.54||Math.hypot(eye.x+8.54,eye.z-window.bedZ)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
 }
 function pick(x,y,hits){
@@ -11615,7 +11630,7 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
- if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.45,3.23])
+ if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.88,window.bedZ])
  if(S.fabricated&&driven())return bay(coreIndex)
  if(S.dock&&!S.shellFit){
    // Keep the cue on the assembly, away from the seat and completed parts.
@@ -11737,13 +11752,13 @@ function inspectField(i,p,c){
    if(c.id==='seatback'||c.id==='couch')return [0,1.54,1.83,1.54,1.79,1.41]
  }
  if(i===4&&S.dock&&p.y>.59)return [0,1.47,1.89,5.42,2.96,1.67,.92]
- if(i===window.assemblyIndex)return [window.bedX,1.64,3.53,3.27,2.69,.44]
+ if(i===window.assemblyIndex)return [window.bedX,1.98,window.bedZ,3.27,2.69,.44]
  if(i===window.opticsIndex)return [5.35,3.04,6.74,5.8,4.85,.45]
  if(i===window.tideIndex&&S.era==='past')return [-5.78,.46,-2.15,4.1,4.2,.63,.81]
  if(i===window.tideIndex&&S.era==='future')return [-5.68,1.66,6.45,4.09,3.33,.51]
  if(i===window.cellIndex||i===window.shadeIndex||i===window.archiveIndex||i===coreIndex){
    const v=specs[i].views[0],a=stations[i].position
-   return i===coreIndex?[0,1.35,3.37,3.33,3.15,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
+   return i===coreIndex?[-8.32,1.75,window.bedZ,3.33,3.15,.41]:[a.x,a.y,a.z,v.width,v.span,.41]
  }
 }
 function stopTransition(){clearRelease();transitPass.stop();sequence=look=null}
@@ -11829,14 +11844,14 @@ function frameBed(){
  const t=clock-bedShot.start
  if(!window.bedInMotion()){
    bedShot=null
-   if(assemblyOpen()){eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}
+   if(assemblyOpen()){eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06;zoom=1;view(0)}
    return
  }
  const u=easeLens(cl(t/1.12,0,1)),v=easeLens(cl((t-.82)/2.18,0,1))
- cam.position.set(window.bedX+1.65*(1-v),1.22+.46*v,6.24+v)
- cam.lookAt(window.bedX,.23+1.21*v,3.23)
+ cam.position.set(-4.91+.34*(1-v),1.68+.25*(1-v),window.bedZ+.85*(1-v))
+ cam.lookAt(window.bedX,1.91,window.bedZ)
  cam.position.lerp(bedShot.p,1-u);cam.quaternion.slerp(bedShot.r,1-u)
- cam.fov=bedShot.fov*(1-u)+(49+4*v)*u
+ cam.fov=bedShot.fov*(1-u)+(57+7*v)*u
 }
 function filmActive(){
  return !!(S.premonition||window.bedInMotion()||releaseView||transitPass.active||jump||window.crossingInMotion?.())
@@ -11875,7 +11890,7 @@ function aimAt(point,w,h){
 function arrive(){
  resetLook();walkTo=null;drag=null;stick=[0,0];keys={};touches.clear();pinch=null
  const bench=S.era==='now'&&S.shellFit&&S.canopyFit&&S.ringTrue
- if(assemblyOpen()){eye.set(window.bedX,1.68,7.29);yaw=0;pitch=-.065}
+ if(assemblyOpen()||S.fabricated&&!S.coreFit&&S.era==='now'){eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06}
  else if(bench){eye.set(0,1.68,cam.aspect<.59?7.19:6.33);yaw=0;pitch=cam.aspect<.59?-.163:-.192}
  else if(S.era==='now'){eye.set(2.67,1.68,7.22);yaw=.397;pitch=.129}
  else if(S.era==='past'){eye.set(-4,1.68,3.72);yaw=.31;pitch=-.108}
@@ -12092,8 +12107,7 @@ function valid(a,b){
  if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
- if(assemblyOpen()&&Math.abs(a-window.bedX)<1.49&&b>2.32&&b<4.16)return false
- if(stations[coreIndex].visible&&Math.abs(a)<1.49&&b>2.03&&b<4.36)return false
+ if(a< -7.48&&Math.abs(b-window.bedZ)<1.5)return false
  // Each traveller occupies its own footprint as the hull closes.
  const wing=a<0?1:2
  const offset=(wing===1?1.344:.792)-S.height[wing]
@@ -12187,10 +12201,11 @@ const releaseShots={
    [5.19,-2.976,1.493,6.381, 0,1.833,1.036, 42,0]
  ]]},
  transfer:{end:2.94,out:.59,frames:[[
-   [.22,1.964,1.736,5.139, .06,1.032,3.209, 42,.016],
-   [.824,1.89,1.41,4.56, 0,.788,3.06, 44,0],
-   [1.28,1.49,.885,4.35, 0,.868,2.526, 44,0],
-   [1.83,.427,.694,4.879, 0,.937,1.54, 41,0],
+   [.22,-4.48,2.32,3.74, -8.24,1.45,1.64, 48,0],
+   [.824,-5.24,2.83,4.66, -8.23,.91,1.64, 47,0],
+   [1.08,-4.87,2.88,5.1, -8.21,.78,1.64, 51,0],
+   [1.39,-3.22,2.65,5.21, -3.8,.76,1.64, 55,0],
+   [1.83,.427,1.32,4.879, 0,.937,1.54, 44,0],
    [2.362,-.613,1.032,5.629, 0,1.37,1.71, 43,0]
  ]]}
 }
@@ -12305,14 +12320,14 @@ function pressLens(dt){
  const head=target===coreIndex
  q.settle=Math.min(.38,q.settle+dt)
  const t=easeLens(q.settle/.38)
- const y=head?1.14:1.6
+ const y=head?1.54:2
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
  const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
- const targetX=head?0:window.bedX
+ const targetX=head?-4.59:window.bedX+3.73
  q.pressX=q.fromX==null?targetX:q.fromX+(targetX-q.fromX)*t
- cam.position.lerp(V(q.pressX,q.height,6.96),align)
- cam.quaternion.slerp(new T.Quaternion(),align)
+ cam.position.lerp(V(q.pressX,q.height,window.bedZ),align)
+ cam.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),pi/2),align)
  cam.fov+=(360/pi*Math.atan(span/(2*3.4))-cam.fov)*align
 }
 function view(dt){
@@ -12504,14 +12519,16 @@ if(window.storyHost){
  $('pause').hidden=false
  $('pause').onclick=()=>host.pause()
  const q=S.pose
- if(q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
+ // Migrate an in-progress press from the old freestanding location once.
+ const legacyPress=S.era==='now'&&!S.coreFit&&(assemblyOpen()||S.fabricated)&&!q?.wallBay
+ if(!legacyPress&&q?.era===S.era&&[q.x,q.z,q.pitch,q.yaw,q.zoom].every(Number.isFinite)&&valid(q.x,q.z)){
   eye.set(q.x,1.68,q.z);yaw=q.yaw;pitch=cl(q.pitch,-1.5,1.5);zoom=1;syncLens()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.halted)window.onblur()})
  save()
 }
 window.canRefit=()=>S.era==='now'&&S.fabricated&&!S.coreFit&&!jump
-window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(window.bedX,1.68,7.24);yaw=0;pitch=-.06;zoom=1;view(0)}}
+window.refit=()=>{if(reopenBed()){resetLook();dismissSight();eye.set(-4.91,1.68,window.bedZ);yaw=pi/2;pitch=.06;zoom=1;view(0)}}
 window.haltGame=on=>{
   suspendAdaptation()
   if(on){
