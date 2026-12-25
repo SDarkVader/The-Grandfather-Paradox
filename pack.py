@@ -74,6 +74,15 @@ for k,v in parts.items():
 import runpy
 chapter_one_template=doc
 doc = runpy.run_path(str(root/'chapter2/preview.py'), init_globals={'launcher':doc})['connected']
+# Bundle the trial with the launcher's existing offline release.
+fold = root / 'fracture'
+def trial_source(match):
+    code = (fold / match[1]).read_text()
+    return '<script>' + code + '</script>'
+trial = re.sub(r'<script src="([^"]+)"></script>',trial_source,(fold/'index.html').read_text())
+trial = trial.replace("'rift.webp'", "'data:image/webp;base64,"+b64encode((fold/'rift.webp').read_bytes()).decode()+"'")
+trial = trial.replace('../title/space-grotesk.woff2', 'data:font/woff2;base64,'+blob('space-grotesk.woff2'))
+doc = doc.replace('const chapterII=(()=>{', 'const FRACTURE='+json.dumps(trial).replace('<',r'\u003c')+';\n'+(fold/'entry.js').read_text()+'\nconst chapterII=(()=>{',1)
 worker = read('worker.js')
 digest = sha256((doc+worker+(root / 'app.webmanifest').read_text()+blob('icon192.png')+blob('icon512.png')).encode()).hexdigest()[:12]
 for name,data in [('index.html',doc),('sw.js',worker)]:

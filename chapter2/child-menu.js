@@ -13,6 +13,7 @@ const chapterDesk=(()=>{
  function offer(slot){
   const target=plan(slot.state)?.routeId
   if(!target)return
+  button('Chapter II · The Fracture',()=>enterFracture(slot),'primary')
   button('Chapter II · '+routes[target]+(target==='SH'?'':' · records only'),()=>target==='SH'?cross(slot):open(slot),'primary')
  }
  function open(slot){
@@ -152,8 +153,9 @@ const chapterDesk=(()=>{
  function cross(slot){
   if(!ready(slot))return
   contactSound(true)
-  menuScreen('The Sounding House','CHAPTER II   /   1912')
-  note('The train crossed. Twenty-two years later, the telephone rang again.')
+  menuScreen('The Fold','CHAPTER II')
+  button('2361 · The Fracture',()=>enterFracture(slot),'primary')
+  note('1912   /   The Sounding House')
   button('Open journeys',()=>open(slot),'primary')
   button('Back to Chapter I',()=>details(slot))
  }
