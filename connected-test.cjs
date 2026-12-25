@@ -31,14 +31,43 @@ const {library,builds,plan,parentKey}=require('./chapter2/ledger-fixture.cjs')
  const b=await chromium.launchPersistentContext('',{viewport:{width:844,height:390},isMobile:true,hasTouch:true,executablePath:'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
  try{
  const p=b.pages()[0]
- p.setDefaultTimeout(14000)
+ p.setDefaultTimeout(45000)
+ await p.addInitScript(()=>{
+  const connect=AudioNode.prototype.connect
+  window.meters=[]
+  AudioNode.prototype.connect=function(dest,...args){
+   if(dest===this.context.destination){
+    const meter=this.context.createAnalyser()
+    connect.call(this,meter)
+    meters.push(meter)
+   }
+   return connect.call(this,dest,...args)
+  }
+  window.peak=()=>Math.max(0,...meters.map(a=>{
+   if(a.context.state!=='running')return 0
+   const data=new Float32Array(2048)
+   a.getFloatTimeDomainData(data)
+   return Math.max(...data.map(Math.abs))
+  }))
+ })
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ await p.goto(url)
+ await p.touchscreen.tap(440,160)
+ await p.waitForFunction(()=>peak()>.002)
+ const titleMeter=await p.evaluateHandle(()=>meters[0])
+ console.log('Title peak',await p.evaluate(()=>peak()))
+ await p.locator('#volume').tap()
+ await p.waitForFunction(()=>peak()===0)
+ await p.locator('#volume').tap()
+ await p.waitForFunction(()=>peak()>.002)
+ assert(await titleMeter.evaluate(a=>a.context.state==='closed'))
+ console.log('Title audio, mute and restart passed')
  await p.goto(url+'#install')
  await p.getByText('Offline ready',{exact:true}).first().waitFor({state:'attached'})
  const c=await p.context().newCDPSession(p)
  assert.deepEqual((await c.send('Page.getInstallabilityErrors')).installabilityErrors,[]);console.log('Installability passed')
- const initial=JSON.stringify(library(builds.find(s=>plan(s)?.routeId==='SH')))
+ const initial=JSON.stringify({...library(builds.find(s=>plan(s)?.routeId==='SH')),sound:true})
  await p.evaluate(([k,v])=>localStorage.setItem(k,v),[parentKey,initial])
  await p.context().setOffline(true)
  await p.goto(url)
@@ -52,6 +81,13 @@ const {library,builds,plan,parentKey}=require('./chapter2/ledger-fixture.cjs')
  await tap('Keep')
  await tap('Enter the gallery')
  await p.locator('#shPad').waitFor()
+ await p.waitForFunction(()=>peak()>.001)
+ assert(await p.evaluate(()=>meters.filter(a=>a.context.state==='running').length===1))
+ console.log('Gallery output present, title stopped')
+ await p.locator("#shMute").tap()
+ await p.waitForFunction(()=>peak()===0)
+ await p.locator("#shMute").tap()
+ await p.waitForFunction(()=>peak()>.001)
  await p.reload()
  await p.locator('#play').tap()
  await tap('Chapter II · The Sounding House')

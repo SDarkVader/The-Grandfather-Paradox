@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
  const {hypot,min,max,sin,cos,PI}=Math,clamp=v=>max(0,min(v,1)),tau=2*PI
  let s=host.record,drag=null,failed=false,k,left,top,dpr,seconds=0,last=0,elapsed=0,frame
- let audio,bus,voice,clip,bell=-1,played=false,beat=-1
+ let audio,bus,foley,voice,clip,bell=-1,played=false,beat=-1
  const fingers=new Set()
  const movie=()=>s.phase==='flight'||s.phase==='call'
  function wake(){
@@ -12,6 +12,7 @@
   try{
    if(!audio){
     audio=new AudioContext();bus=host.output(audio)
+    foley=mechanismAudio(audio,bus)
     const raw=atob('CALL_PCM'),buffer=audio.createBuffer(1,raw.length/2,12000),data=buffer.getChannelData(0)
     for(let j=0;j<data.length;j++)data[j]=((raw.charCodeAt(j*2)|raw.charCodeAt(j*2+1)<<8)<<16>>16)/32768
     clip=buffer
@@ -29,8 +30,24 @@
  }
  function sound(){
   if(!host.sound||!audio||audio.state!=='running')return
-  if(s.phase==='flight'&&beat!==Math.floor(elapsed*5)&&elapsed<3.8){
-   beat=Math.floor(elapsed*5);strike(65+beat*4,.105,.45,.45);strike(516,.02,.2,.7)
+  if(s.phase==='flight'){
+   // The rush of air opens with the shutter. Each copper ring crossing
+   // the focal plane excites the carriage in proportion to its relief.
+   const n=Math.floor(elapsed*3.4),lift=clamp((elapsed-.58)/.96)*clamp((4.85-elapsed)/1.2)
+   foley.airflow(213+804*lift,.14*lift+.056*clamp(1-elapsed/.94))
+   if(n!==beat){
+    beat=n
+    const cut=host.imprint[(2*n)%32]/1000
+    if(elapsed<.94)strike(147,.049,.27,.58)
+    if(lift>0){
+     strike(84+elapsed*14,lift*(.046+.034*cut),.5,.52)
+     strike(363+99*cut,lift*.012,.23,.82)
+    }
+   }
+  }else if(s.phase==='call'){
+   // Telephone line opens before the voice and falls away afterwards.
+   const line=clamp(elapsed/.32)*clamp((6.4-elapsed)/1.1)
+   foley.airflow(1130,line*(elapsed<.56?.033:.012))
   }
   if(s.phase==='ring'&&elapsed%2.45<.92&&bell!==Math.floor(elapsed*9)){
    bell=Math.floor(elapsed*9)
@@ -57,9 +74,12 @@
    controls();return
   }
   if(s.phase!==next.phase){
+   foley?.airflow(240,0)
    elapsed=0
    if(voice){voice.stop();voice=null}
-   strike(108,.11,.46,.5)
+   if(next.phase==='call')strike(374,.036,.125,.53)
+   else if(next.phase==='end')strike(218,.025,.28,.64)
+   else strike(108,.082,.46,.5)
   }
   s=next;controls()
  }
@@ -73,7 +93,7 @@
   if(host.sound)wake()
   else{
    if(voice){voice.stop();voice=null;played=false}
-   audio?.suspend()
+   audio?.close();audio=bus=foley=clip=null
   }
  }
  $('skip').onclick=()=>{if(!fingers.size)finish()}

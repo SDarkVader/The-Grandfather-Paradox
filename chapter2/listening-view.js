@@ -4,8 +4,23 @@ const host=parent.claimMeridianStudy(window,'SH-04'),L=host.instrument,src=host.
 const e=JSON.parse(host.storage.getItem()),canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
 const brass='#f0c181',ice='#8fe4db',dark='#08161b',paper='#e5cea3',tau=2*Math.PI
 let k,x0,y0,drag,play=false,last=0,ctx,failed=false
+let foley,nextTick=0
+function wake(){
+ if(!host.sound||!window.AudioContext)return
+ try{
+  if(!ctx){
+   ctx=new AudioContext()
+   foley=mechanismAudio(ctx,host.output(ctx))
+  }
+  ctx.resume().catch(()=>{})
+ }catch{foley=null}
+}
+document.onvisibilitychange=()=>{
+ if(document.hidden)ctx?.suspend()
+ else ctx?.resume().catch(()=>{})
+}
 const save=()=>{try{host.storage.setItem('',JSON.stringify(e))}catch{failed=true;play=false;document.querySelector('output').value='Save interrupted · return to gallery'}}
-document.querySelector('#back').onclick=()=>{play=false;host.leave()}
+document.querySelector('#back').onclick=()=>{play=false;ctx?.close();host.leave()}
 function resize(){
  if(drag?.i!=null)e.bend[drag.i]=drag.old
  k=Math.min(innerWidth/1000,innerHeight/600);x0=innerWidth/2-500*k;y0=innerHeight/2-300*k
@@ -86,9 +101,9 @@ const point=a=>[(a.clientX-x0)/k,(a.clientY-y0)/k]
 canvas.onpointerdown=a=>{
  if(play||failed||e.relief||!a.isPrimary||drag)return
  const [x,y]=point(a),i=+(x>500),u=140+i*720
- canvas.setPointerCapture(a.pointerId)
+ wake();canvas.setPointerCapture(a.pointerId)
  if(Math.hypot(x-860,y-514)<65){
-  if(host.sound&&window.AudioContext){try{ctx??=new AudioContext();ctx.resume().catch(()=>{ctx=null})}catch{ctx=null}}
+  foley?.airflow(832,.022);foley?.knock(172,.035)
   play=true;last=0;requestAnimationFrame(step);return
  }
  if(e.paper)return
@@ -99,14 +114,20 @@ canvas.onpointermove=a=>{
  if(!drag||!a.isPrimary)return
  const [x,y]=point(a)
  if(drag.media!=null)Object.assign(drag,{x,y})
- else e.bend[drag.i]=Math.max(0,Math.min(193,drag.old+drag.start-y))
+ else{
+  const prior=e.bend[drag.i]
+  e.bend[drag.i]=Math.max(0,Math.min(193,drag.old+drag.start-y))
+  if(foley&&ctx.currentTime>nextTick&&Math.floor(prior/14)!==Math.floor(e.bend[drag.i]/14)){
+   nextTick=ctx.currentTime+.065;foley.knock(246+drag.i*53,.017,.086)
+  }
+ }
  draw()
 }
 function release(a){
  if(!drag||!a.isPrimary)return
  const i=drag.media,[x,y]=point(a)
  if(a.type==='pointerup'){
-  if(i!=null&&Math.hypot(x-140-i*720,y-293)<84)e.ids[i]=src[i].mediaId
+  if(i!=null&&Math.hypot(x-140-i*720,y-293)<84){e.ids[i]=src[i].mediaId;foley?.knock(i?341:178,.042,.2)}
   save()
  }else if(i==null)e.bend[drag.i]=drag.old
  drag=null;draw()
@@ -116,12 +137,15 @@ function step(t){
  if(!play)return
  if(t-last>=85){
   last=t;L.sample(e,src);save();draw()
-  if(ctx){
-   const o=ctx.createOscillator(),v=ctx.createGain()
-   o.frequency.value=124;v.gain.value=.04*e.ink.at(-1).reduce((s,n)=>s+n,0)
-   v.gain.linearRampToValueAtTime(0,ctx.currentTime+.08);o.connect(v).connect(host.output(ctx));o.start();o.stop(ctx.currentTime+.08)
+  // The two pickup envelopes drive different material resonances.
+  if(foley)e.ink.at(-1).forEach((v,i)=>{
+   if(v>0)foley.knock(i?311:146,.044*v,.17,.96)
+  })
+  if(!e.paper||failed){
+   foley?.airflow(832,0)
+   foley?.knock(e.relief?194:118,.039,.29)
+   play=false
   }
-  if(!e.paper)play=false
  }
  if(play)requestAnimationFrame(step)
 }

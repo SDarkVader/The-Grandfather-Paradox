@@ -350,7 +350,7 @@ el('play').onclick=()=>{
  chapterII.ready(playing())?details(playing()):playing()?launch():newGame()
 }
 el('volume').onclick=()=>{
- library.sound=!library.sound;if(!library.sound)closeContact();persist();directControls()
+ library.sound=!library.sound;if(!library.sound)closeContact();persist();directControls();lights(true)
 }
 el('motion').onclick=()=>{
  library.motion=!library.motion;persist();lights(true);directControls()

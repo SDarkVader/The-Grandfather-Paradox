@@ -180,6 +180,13 @@ async function test(){
   }
  }
  a.era('home');refresh({...active,railX:-4,train:1});assert(gain(10)>0&&machines.every(i=>gain(i)===0),'train should replace factory noises')
+ const trainBase=gain(10),airBase=gain(0)
+ refresh({train:1,bridgeLoad:1})
+ assert(gain(10)>trainBase,'deck flex must reinforce the passing train')
+ refresh({passage:1})
+ assert(gain(0)>airBase&&gain(10)===0,'flash swells air without restarting the train')
+ refresh({})
+ assert.equal(gain(0),airBase)
  const actions=['click','ratchet','grind','hiss','strike','latch','heavy','chime','gear','pour','step','crack','horn','bell']
  const steps=new Set()
  for(const era of ['now','future','solar','past','home']){

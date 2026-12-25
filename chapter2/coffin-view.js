@@ -4,6 +4,17 @@ const C=Coffin,canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
 const key='meridian.II.pressure.study.1',tau=Math.PI*2
 let s=C.fresh(),raw=null,storage,focus=false,d=null,pointers=new Set(),k,cx,cy,clock=0,film=0,last=0,elapsed=0
 const host=window.parent.claimMeridianStudy?.(window,'SH-03')
+let audio,foley,nextTick=0
+function wake(){
+ if(!host?.sound||!window.AudioContext)return
+ try{
+  if(!audio){
+   audio=new AudioContext()
+   foley=mechanismAudio(audio,host.output(audio))
+  }
+  audio.resume().catch(()=>{})
+ }catch{foley=null}
+}
 try{storage=host?.storage||localStorage;raw=storage.getItem(key);if(raw)s=C.restore(raw)}
 catch{storage=null;note.value='Temporary study · saved record unavailable'}
 focus=!!host||s.pending||!!s.media
@@ -171,33 +182,46 @@ function pt(e){return [(e.clientX-cx)/k,(e.clientY-cy)/k]}
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);pointers.add(e.pointerId)
  if(pointers.size>1||s.pending||(s.media&&focus)){d=null;return}
+ wake()
  const [x,y]=pt(e),near=(u,v)=>Math.hypot(x-u,y-v)<Math.max(33,24/k)
  let id=C.seats.findIndex((_,i)=>near(...grip(i)))
  if(!focus)id=Math.abs(x-100)<380&&Math.abs(y)<285?6:-1
  else if(id<0&&Math.abs(x-s.gate*320-77)<42&&Math.abs(y)<68)id=4
  else if(id<0&&C.clear(s)&&Math.abs(x)<60&&Math.abs(y)<85)id=5
+ if(id>=0&&id<6)foley?.knock(id===4?155:314,.021)
  if(id>=0)d={id,x,y,start:id===4?s.gate:s.travel[id],pointer:e.pointerId}
 }
 canvas.onpointermove=e=>{
  if(!d||e.pointerId!==d.pointer)return
  const [x,y]=pt(e),{id,start}=d
+ const prior=id===4?s.gate:s.travel[id]
  if(id<4)C.move(s,id,start-(y-d.y)*C.seats[id][1]/28)
  else if(id===4){C.move(s,id,start+(x-d.x)/320);if(s.pending){d=null;save()}}
  else if(Math.hypot(x-d.x,y-d.y)*k>11)d=null
+ if(!foley||id>4)return
+ const after=id===4?s.gate:s.travel[id]
+ if(s.pending)foley.knock(128,.066,.42)
+ else if(id===4&&after===.035&&prior<.035)foley.knock(192,.052,.23)
+ else if(clock>nextTick&&Math.floor(after*9)!==Math.floor(prior*9)){
+  nextTick=clock+.067
+  foley.knock(id===4?116:207+after*21,.019,.12)
+ }
 }
 function release(e){
  if(!pointers.delete(e.pointerId))return
  if(d&&d.pointer===e.pointerId&&e.type==='pointerup'){
   if(d.id===6){focus=true;size()}
-  else if(d.id===5)C.take(s)
+  else if(d.id===5&&C.take(s))foley?.knock(527,.034,.25,.93)
  }
  d=null;save()
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
 function finish(){if(s.pending){s.pending=false;film=0;save()}}
-skip.onclick=finish;back.onclick=()=>{if(host)return host.leave();focus=false;size()}
+skip.onclick=finish;back.onclick=()=>{if(host){audio?.close();return host.leave()};focus=false;size()}
 window.onpagehide=save
-document.onvisibilitychange=()=>{last=0;d=null;pointers.clear();save()}
+document.onvisibilitychange=()=>{last=0;d=null;pointers.clear();save()
+ if(document.hidden)audio?.suspend()
+ else audio?.resume().catch(()=>{})}
 function frame(now){
  const dt=last?Math.min((now-last)/1000,4/60):0;last=now
  if(!document.hidden){
@@ -205,6 +229,10 @@ function frame(now){
   while(elapsed>=1/60){C.tick(s,1/60);elapsed-=1/60}
   if(s.pending&&!d){film+=dt;if(film>=2.25)finish()}
   if(!d&&Math.floor(clock*2)!==Math.floor((clock-dt)*2))save()
+  if(foley){
+   const leak=C.solve(s).leak
+   foley.airflow(315+720*leak+140*s.water,s.media?0:.061*leak+.032*s.water)
+  }
   paint()
  }
  requestAnimationFrame(frame)

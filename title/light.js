@@ -1,3 +1,72 @@
+// The title plate is the transport clock. Keep the room under the menus,
+// but never leave its sources playing underneath either chapter.
+function titleRoom(landing){
+ let ctx,bus,air,casework,detail,lastBay
+ function layer(hz,q,side){
+  const buffer=ctx.createBuffer(1,96000,24000),d=buffer.getChannelData(0)
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+  const pan=ctx.createStereoPanner()
+  pan.pan.value=side;gain.gain.value=0
+  filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q
+  src.buffer=buffer;src.loop=true
+  src.connect(filter).connect(gain).connect(pan).connect(bus);src.start()
+  return {filter,gain:gain.gain,pan:pan.pan}
+ }
+ const audible=()=>library.sound&&!landing.hidden&&!document.hidden&&!frame
+ function sync(){
+  if(!audible()){
+   if(ctx){const old=ctx;ctx=null;old.close().catch(()=>{})}
+   return
+  }
+  try{
+   if(!ctx){
+    ctx=new AudioContext()
+    bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)
+    air=layer(284,.8,-.42);casework=layer(141,10,.15);detail=layer(1350,1,.39)
+    lastBay=null
+    bus.gain.setTargetAtTime(1,ctx.currentTime,.32)
+    follow(performance.now()/1000)
+   }
+   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  }catch{if(ctx)ctx.close().catch(()=>{});ctx=null}
+ }
+ function follow(t){
+  if(!ctx)return
+  const bay=landing.dataset.bay||backdrop(playing()?.state),now=ctx.currentTime,moving=library.motion
+  const set=(p,v,tau=.14)=>p.setTargetAtTime(v,now,tau)
+  const state=playing()?.state
+  const flooded=bay==='well'||(bay==='glass'&&state?.incident?.wet&&!state.futureDry)
+  const phase=bay==='crossing'?t*.037*Math.PI*2:t*.76
+  if(lastBay!==bay){
+   lastBay=bay
+   set(air.filter.frequency,flooded?440:bay==='works'?352:251)
+   set(casework.filter.frequency,({pod:147,crossing:105,works:173,well:122,glass:214})[bay])
+  }
+  set(air.gain,.069+(moving?.014*Math.sin(phase):0))
+  set(casework.gain,(flooded?.062:.158)+(moving?.036*Math.cos(phase):0))
+  set(casework.pan,moving&&bay==='crossing'?.58*Math.cos(phase):.15)
+  let level=0,hz=1370
+  if(moving){
+   if(bay==='pod'){
+    const cycle=t%7.7
+    if(cycle<.79)level=.055*Math.max(0,Math.sin(cycle*34))
+   }else if(flooded){
+    hz=895;level=.023*(1-(t*.23% .2)*5)
+   }else if(bay==='works'){
+    hz=630;level=.021+.01*Math.sin(t*6)
+   }else if(bay==='glass'){
+    hz=840;level=.018*Math.sin(Math.PI*(t*.36%1))
+   }
+  }
+  set(detail.filter.frequency,hz)
+  set(detail.gain,level,.023)
+ }
+ for(const e of ['pointerdown','touchend','keydown'])document.addEventListener(e,sync,{capture:true,passive:true})
+ document.addEventListener('visibilitychange',sync)
+ new MutationObserver(sync).observe(landing,{attributes:true,attributeFilter:['hidden']})
+ return {sync,follow}
+}
 // No extra time travel controls on the title. Reflect only the current save.
 // Keep outcomes concealed until a crossing has actually been witnessed.
 function backdrop(s){
@@ -11,6 +80,7 @@ function backdrop(s){
 function illuminate(){
  const canvas=el('clock'),ctx=canvas.getContext('2d'),pi=Math.PI
  const scene=el('scene'),landing=el('landing')
+ const room=titleRoom(landing)
  const plates={pod:[1600,761,.525,.5],glass:[1600,761,.5,.5],works:[1600,1067,.81,.47],
   well:[1600,900,.5,.5],crossing:[1672,941,.72,.48]}
  let raf,last=0,scale,x,y,bay,state,cleared
@@ -47,6 +117,7 @@ function illuminate(){
   ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
  }
  function paint(t){
+  room.follow(t)
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.setTransform(scale,0,0,scale,x,y);ctx.globalCompositeOperation='screen'
   const gold='255,128,22',ice='87,226,255'
@@ -158,6 +229,7 @@ function illuminate(){
  function loop(reset){
   cancelAnimationFrame(raf)
   document.body.classList.toggle('still',!library.motion)
+  room.sync()
   if(document.hidden||frame)return
   select();fit()
   if(reset||!library.motion)paint(library.motion?performance.now()*.001:0)

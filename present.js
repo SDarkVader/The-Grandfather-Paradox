@@ -486,13 +486,16 @@
      const blaze=hot?smooth(after*1.36):0
      const blow=signal?smooth(after*3.54):0
      const progress=t<=3?(-6.6+t*1.77+t*t*.1433333333):fail?-.135*blow+.652*smooth(after/.44)*(1-blow):2.63*after+.27*after*after
+     // Same load envelope as the deflection of the two deck ends.
+     const flex=Math.exp(-Math.abs(progress*.37))*(hit.shock||.7)
+     soundState.bridgeLoad=live?flex*(1-crash):0
      soundState.railX=progress-2.7
      soundState.train=live?(fail?1-crash:1-smooth((t-5.3)/2.46)):0
      const jitter=fail?.086*sin(31*after)*Math.exp(-2.4*after):0
      const bend=.408*drop,central=1.32*drop
      for(const {span,s} of spans){
        span.rotation.z=s*bend
-       span.position.y=Y-.049*Math.exp(-Math.abs(progress*.37))*(hit.shock||.7)+jitter
+       span.position.y=Y-.049*flex+jitter
      }
      for(const {wire,s} of wires){
        wire.rotation.z=s*(bend*.6+blaze*.371)

@@ -1109,7 +1109,7 @@ function frame(now){
  tickTime(dt);tickHall(dt)
  motes.rotation.y=sin(clock*.1)*.035
  view(dt);annotations()
- WorksSound.update(dt,{...soundState,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(V()),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus})
+ WorksSound.update(dt,{...soundState,passage:jump?Number($('flash').style.opacity):0,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(V()),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus})
  lastThroat=S.throat;renderer.render(scene,cam)
  if(clock-lastSave>2&&!drag){lastSave=clock;save()}
  requestAnimationFrame(frame)

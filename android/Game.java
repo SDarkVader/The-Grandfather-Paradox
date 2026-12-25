@@ -28,6 +28,7 @@ public class Game extends Activity {
         setContentView(view);
         WebSettings settings=view.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
