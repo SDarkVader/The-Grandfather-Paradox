@@ -98,7 +98,7 @@ function gauge(i){
  })
 }
 gauge(0);gauge(1)
-let was=false,fly=0
+let was=false
 for(const v of valves)v.visible=false
 // The inlet and return each have a pressure piston, a spring and a three-place
 // weighing table. A lifted standard is no longer supported by either piston.
@@ -262,14 +262,26 @@ const lever=group(panel,0,-.867,.22)
 ring(panel,black,0,-.867,.144,.298,.05,'z',pi)
 box(lever,brass,0,.16,0,.065,.38,.06);ball(lever,ruby,0,.323,0,.097)
 cyl(lever,brass,0,0,0,.091,.12,'z')
-let throwAngle=S.feed?-1.32:1.32
-bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
+// The actual end of the fork is its touch target, including when the
+// governor has just knocked it back from the shaft.
+const forkTip=ring(lever,brass,0,.323,.071,.082,.013)
+let throwAngle=S.feed?-1.32:1.32,showStroke=false
+bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),
+ hit:()=>world(1.91-.323*sin(throwAngle),1.173+.323*cos(throwAngle),1.451),get:()=>throwAngle,
  set:a=>{
  throwAngle=cl(a,-1.32,1.32)
  if(throwAngle<-.92&&!S.feed){
- if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;sfx('heavy',0,.83)}
+ if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;showStroke=true;sfx('heavy',0,.83)}
  else {throwAngle=0;say(S.trip?'The relief cap is up.':'The governor knocks the fork back.')}
- }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46);else if(!S.keelEarned&&S.stroke<.88)reveal(0,'pressure')}})
+ }else if(throwAngle>.9){S.feed=false;showStroke=false;S.stroke=0}
+ },end:()=>{
+   // The rack can finish under a held finger. Only release the camera
+   // once the hand is clear, even for a slow stroke or the second load.
+   const engaged=showStroke
+   showStroke=false
+   if(!S.feed)sfx('grind',0,.46)
+   else if(engaged)reveal(0,'pressure')
+ }})
 plaque(panel,'SHAFT',.621,-.852,.094,.48);plaque(panel,'IDLE',-.621,-.852,.094,.48)
 // A carburettor-style rack physically winds the accumulator and lifts the keel latch.
 const cylinderFrame=group(water,3.097,1.157,1.288)
@@ -322,19 +334,23 @@ for(const y of [2.28,5]){
  wrap.scale.z=2.25
  if(y<3)wrap.rotation.z=pi
 }
+// The single brass crank pin on each rim makes slow rotation legible.
+for(const wheel of [upper,loose]){
+ box(wheel,brass,.393,0,.041,.308,.069,.027)
+ cyl(wheel,ink,.476,0,.073,.056,.039,'z')
+ cyl(wheel,pale,.476,0,.097,.036,.012,'z')
+}
 batch(upper);batch(loose);batch(dog)
 // Segmented leather with contrasting splice plates on both runs.
 const clips=new T.InstancedMesh(cube,mat(0xffffff),60),shoePose=new T.Object3D()
 clips.name='Governor / travelling belt'
 clips.frustumCulled=false
 transmission.add(clips)
-for(let i=0;i<clips.count;i++)clips.setColorAt(i,new T.Color(i%10===0?0xffbd69:i%10===1?0xd59a55:i%2?0x4c3a30:0x251e1a))
-function runBelt(dt){
+for(let i=0;i<clips.count;i++)clips.setColorAt(i,new T.Color(i%15===0?0xffdc92:i%15===1?0xc87a34:i%2?0x473224:0x1e1511))
+function runBelt(turn){
  // Casting unloads the pump. Its pressure interlock must not uncouple
  // the mill spindle from an already commissioned line shaft.
- const speed=S.keelEarned?S.inlet*.102:0
- fly+=(speed-fly)*(1-Math.exp(-dt*7))
- const turn=fly*dt
+ if(!S.keelEarned)turn=0
  upper.rotation.z+=turn;loose.rotation.z=upper.rotation.z
  dog.rotation.z=angle;dog.position.z=1.252+.128*Number(S.keelEarned)
  shaft.rotation.x+=turn
@@ -349,7 +365,7 @@ function runBelt(dt){
    o.position.y=(s>0?2.28:5)+s*(Math.min(reach,d)+beltRadius*sin(a))
    o.position.z=1.57
    o.rotation.z=a
-   o.scale.set(.079,i%10===1?.054:.141,.156)
+   o.scale.set(i%15===0?.11:.089,i%15===1?.086:.141,.17)
    o.updateMatrix()
    clips.setMatrixAt(i,o.matrix)
  }
@@ -373,11 +389,15 @@ tick(dt){
  rider.position.y=.183+S.stroke*1.078
  lock.rotation.z=-.91*cl((S.stroke-.8)/.2,0,1)
  let a=clock*1.7;for(let [i,v] of vapour.entries()){v.visible=S.trip;let t=(a*.66+i*.123)%1;v.position.set(sin(i*4)*t*.41,t*1.38+.44,.16);v.scale.setScalar(.16+.64*t);v.material.opacity=.4*(1-t)}
- angle+=dt*S.inlet*.102
- mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(dt)
+ // Once seated, the clutch is rigid. Both equal-radius sheaves must
+ // advance by exactly the same angle as the input on every frame.
+ const turn=dt*S.inlet*.102
+ angle+=turn
+ mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(turn)
  stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
  drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
+ forkTip.material=pressureOK()&&speedOK()&&!S.trip&&!S.feed?mint:brass
  lever.rotation.z=throwAngle
  relief.position.y=S.trip?.35-S.reset:0
  let ok=pressureOK()&&speedOK();if(ok&&!was)sfx('click',0);was=ok

@@ -23,8 +23,8 @@ button:hover,button.on{background:#d6fff1;color:#0d3437}
 #pad{width:99px;height:99px;position:fixed;left:4vw;bottom:max(4vh,env(safe-area-inset-bottom));display:grid;place-items:center;border-radius:50%;border:1px solid #f3efe399;background:#10292e4d;outline:1px solid #fff4;outline-offset:-7px}
 #nub{width:42%;height:42%;border-radius:50%;border:1px solid #ffffffa8;background:#d7efe633;backdrop-filter:blur(7px)}
 #pins button{position:absolute;width:auto;min-height:44px;height:auto;padding:5px 13px;font:15px Georgia;white-space:nowrap;border-radius:24px;transform:translate(-50%,-50%)}
-#dots i{position:absolute;width:36px;height:34px;filter:drop-shadow(0 1px 4px #001c29)}
-#dots i:before{content:"";display:block;width:100%;height:100%;background:#a0fff0;clip-path:polygon(8% 0,96% 50%,8% 100%,34% 50%)}
+#dots i{position:absolute;z-index:2;width:36px;height:34px;filter:drop-shadow(0 1px 4px #001c29)}
+#dots i:before{content:"";display:block;width:100%;height:100%;background:#fff;clip-path:polygon(8% 0,96% 50%,8% 100%,34% 50%)}
 
 #hover{position:fixed;top:12%;left:50%;transform:translateX(-50%);font:15px Georgia;padding:9px 15px;background:#082531e6;border-radius:24px;pointer-events:none}
 aside,aside *{touch-action:pan-y}
@@ -1473,7 +1473,7 @@ function gauge(i){
  })
 }
 gauge(0);gauge(1)
-let was=false,fly=0
+let was=false
 for(const v of valves)v.visible=false
 // The inlet and return each have a pressure piston, a spring and a three-place
 // weighing table. A lifted standard is no longer supported by either piston.
@@ -1637,14 +1637,26 @@ const lever=group(panel,0,-.867,.22)
 ring(panel,black,0,-.867,.144,.298,.05,'z',pi)
 box(lever,brass,0,.16,0,.065,.38,.06);ball(lever,ruby,0,.323,0,.097)
 cyl(lever,brass,0,0,0,.091,.12,'z')
-let throwAngle=S.feed?-1.32:1.32
-bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),get:()=>throwAngle,
+// The actual end of the fork is its touch target, including when the
+// governor has just knocked it back from the shaft.
+const forkTip=ring(lever,brass,0,.323,.071,.082,.013)
+let throwAngle=S.feed?-1.32:1.32,showStroke=false
+bind(lever,{id:'feed',enabled:()=>!driven(),station:0,name:'Belt fork',kind:'turn',origin:world(1.91,1.173,1.38),
+ hit:()=>world(1.91-.323*sin(throwAngle),1.173+.323*cos(throwAngle),1.451),get:()=>throwAngle,
  set:a=>{
  throwAngle=cl(a,-1.32,1.32)
  if(throwAngle<-.92&&!S.feed){
- if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;sfx('heavy',0,.83)}
+ if(pressureOK()&&speedOK()&&!S.trip){S.feed=true;showStroke=true;sfx('heavy',0,.83)}
  else {throwAngle=0;say(S.trip?'The relief cap is up.':'The governor knocks the fork back.')}
- }else if(throwAngle>.9){S.feed=false;S.stroke=0}},end:()=>{if(!S.feed)sfx('grind',0,.46);else if(!S.keelEarned&&S.stroke<.88)reveal(0,'pressure')}})
+ }else if(throwAngle>.9){S.feed=false;showStroke=false;S.stroke=0}
+ },end:()=>{
+   // The rack can finish under a held finger. Only release the camera
+   // once the hand is clear, even for a slow stroke or the second load.
+   const engaged=showStroke
+   showStroke=false
+   if(!S.feed)sfx('grind',0,.46)
+   else if(engaged)reveal(0,'pressure')
+ }})
 plaque(panel,'SHAFT',.621,-.852,.094,.48);plaque(panel,'IDLE',-.621,-.852,.094,.48)
 // A carburettor-style rack physically winds the accumulator and lifts the keel latch.
 const cylinderFrame=group(water,3.097,1.157,1.288)
@@ -1697,19 +1709,23 @@ for(const y of [2.28,5]){
  wrap.scale.z=2.25
  if(y<3)wrap.rotation.z=pi
 }
+// The single brass crank pin on each rim makes slow rotation legible.
+for(const wheel of [upper,loose]){
+ box(wheel,brass,.393,0,.041,.308,.069,.027)
+ cyl(wheel,ink,.476,0,.073,.056,.039,'z')
+ cyl(wheel,pale,.476,0,.097,.036,.012,'z')
+}
 batch(upper);batch(loose);batch(dog)
 // Segmented leather with contrasting splice plates on both runs.
 const clips=new T.InstancedMesh(cube,mat(0xffffff),60),shoePose=new T.Object3D()
 clips.name='Governor / travelling belt'
 clips.frustumCulled=false
 transmission.add(clips)
-for(let i=0;i<clips.count;i++)clips.setColorAt(i,new T.Color(i%10===0?0xffbd69:i%10===1?0xd59a55:i%2?0x4c3a30:0x251e1a))
-function runBelt(dt){
+for(let i=0;i<clips.count;i++)clips.setColorAt(i,new T.Color(i%15===0?0xffdc92:i%15===1?0xc87a34:i%2?0x473224:0x1e1511))
+function runBelt(turn){
  // Casting unloads the pump. Its pressure interlock must not uncouple
  // the mill spindle from an already commissioned line shaft.
- const speed=S.keelEarned?S.inlet*.102:0
- fly+=(speed-fly)*(1-Math.exp(-dt*7))
- const turn=fly*dt
+ if(!S.keelEarned)turn=0
  upper.rotation.z+=turn;loose.rotation.z=upper.rotation.z
  dog.rotation.z=angle;dog.position.z=1.252+.128*Number(S.keelEarned)
  shaft.rotation.x+=turn
@@ -1724,7 +1740,7 @@ function runBelt(dt){
    o.position.y=(s>0?2.28:5)+s*(Math.min(reach,d)+beltRadius*sin(a))
    o.position.z=1.57
    o.rotation.z=a
-   o.scale.set(.079,i%10===1?.054:.141,.156)
+   o.scale.set(i%15===0?.11:.089,i%15===1?.086:.141,.17)
    o.updateMatrix()
    clips.setMatrixAt(i,o.matrix)
  }
@@ -1748,11 +1764,15 @@ tick(dt){
  rider.position.y=.183+S.stroke*1.078
  lock.rotation.z=-.91*cl((S.stroke-.8)/.2,0,1)
  let a=clock*1.7;for(let [i,v] of vapour.entries()){v.visible=S.trip;let t=(a*.66+i*.123)%1;v.position.set(sin(i*4)*t*.41,t*1.38+.44,.16);v.scale.setScalar(.16+.64*t);v.material.opacity=.4*(1-t)}
- angle+=dt*S.inlet*.102
- mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(dt)
+ // Once seated, the clutch is rigid. Both equal-radius sheaves must
+ // advance by exactly the same angle as the input on every frame.
+ const turn=dt*S.inlet*.102
+ angle+=turn
+ mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(turn)
  stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
  drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
+ forkTip.material=pressureOK()&&speedOK()&&!S.trip&&!S.feed?mint:brass
  lever.rotation.z=throwAngle
  relief.position.y=S.trip?.35-S.reset:0
  let ok=pressureOK()&&speedOK();if(ok&&!was)sfx('click',0);was=ok
@@ -11619,7 +11639,7 @@ function pick(x,y,hits){
 }
 function peekName(name){$('hover').textContent=name||'';$('hover').hidden=!name}
 function announce(s){peekName(s);clearTimeout(showTimer);showTimer=setTimeout(()=>peekName(),3400)}
-// A bearing belongs to a station. It never tracks a grip or a solution.
+// Point to the live working area without exposing settings or a solution.
 function sightline(){
  const bay=(i,label=names[i],at=specs[i]?.views?.[0]?.at)=>({label,spot:vec(at),i})
  if(S.boarded)return bay(cabinIndex,'Helm')
@@ -11630,6 +11650,14 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
+ // The governor has a different load after casting. An open cabinet
+ // doesn't mean its pressure supply is ready.
+ const governor=()=>bay(0,names[0],specs[0].views[1].at)
+ if(!driven()){
+   if(S.trip)return bay(0,names[0],gripPositions.reset())
+   if(pressureOK()&&speedOK())return bay(0,names[0],grip(controls.find(c=>c.id==='feed')).toArray())
+   if(S.cast&&S.keelEarned||assemblyOpen()||S.fabricated)return governor()
+ }
  if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.88,window.bedZ])
  if(S.fabricated&&driven())return bay(coreIndex)
  if(S.dock&&!S.shellFit){
@@ -11644,17 +11672,26 @@ function sightline(){
  const podAreas=[
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
-   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[-2.64,.58,1.45]],
+   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
    [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR'],'Bearing race',[-1.85,1.14,3.12]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
  const area=podAreas.find(([pending,ids])=>pending&&controls.some(c=>ids.includes(c.id)&&validControl(c)))
 
+ if(focus===0&&driven()&&area?.[2]==='Ballast bed')return bay(4,area[2],area[3])
  const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),!!area,!S.weight]
+ // The race and orrery were moved to the south wall by layout.js.
+ // Use their live transforms instead of the original view coordinates.
  const work=[]
  pending.forEach((needed,i)=>{
-   if(needed&&active.has(i))work.push(i===4?bay(4,area[2],area[3]):bay(i))
+   if(!needed||!active.has(i))return
+   if(i===0)work.push(governor())
+   else if(i===1||i===5){
+     const local=i===5?V(0,2.19,.29):S.locked?V(0,.65,1.53):V(0,2.26,1.43)
+     work.push(bay(i,names[i],stations[i].localToWorld(local).toArray()))
+   }else if(i===4)work.push(bay(4,area[2],area[3]))
+   else work.push(bay(i))
  })
  const forward=cam.getWorldDirection(V())
  const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
@@ -11669,6 +11706,10 @@ function dismissSight(){
 function markerUpdate(){
  if(!sight)return
  if(drag||jump||clock>until||!$('info').hidden){dismissSight();return}
+ if(sight.i===0&&driven()){
+   sight=sightline()
+   if(!sight){dismissSight();return}
+ }
  const v=cam.worldToLocal(sight.spot.clone()),q=sight.spot.clone().project(cam)
  const inside=v.z<0&&Math.abs(q.x)<.86&&Math.abs(q.y)<.69
  const w=innerWidth,h=innerHeight
@@ -11684,7 +11725,6 @@ function markerUpdate(){
    a=-side*pi/2
  }
  cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
- cueMark.style.opacity=cl((until-clock)*2,0,1)
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
  cueMark.hidden=false
 }
@@ -11830,8 +11870,9 @@ function reveal(i,event){
  }else if(event==='pour'){
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
  }else if(event==='pressure'){
+   inspection.driveStart=clock
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
-     [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
+     [[-5.58,2.9,-3.56,6.35,5.74,.8,.89],.83]])
  }
 }
 let bedShot=null
@@ -12348,6 +12389,13 @@ function view(dt){
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
  frameStation(dt);pressLens(dt)
+ // Bring both pulleys into view even when the player worked close to the gauges.
+ if(inspection?.driveStart!=null){
+   const t=easeLens(cl((clock-inspection.driveStart-1.55)/1.06,0,1))
+   cam.position.lerp(V(-5.62,2.93,1.64),t)
+   cam.quaternion.slerp(new T.Quaternion(),t)
+   cam.fov+=(360/pi*Math.atan(Math.max(6.24,6.72/cam.aspect)/10.12)-cam.fov)*t
+ }
  const transit=inspection?.station===1&&inspection
  if(transit&&transit.field!=='sky'){
    transit.align=Math.min(1,(transit.align||0)+dt/.38)

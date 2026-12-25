@@ -108,7 +108,7 @@ function pick(x,y,hits){
 }
 function peekName(name){$('hover').textContent=name||'';$('hover').hidden=!name}
 function announce(s){peekName(s);clearTimeout(showTimer);showTimer=setTimeout(()=>peekName(),3400)}
-// A bearing belongs to a station. It never tracks a grip or a solution.
+// Point to the live working area without exposing settings or a solution.
 function sightline(){
  const bay=(i,label=names[i],at=specs[i]?.views?.[0]?.at)=>({label,spot:vec(at),i})
  if(S.boarded)return bay(cabinIndex,'Helm')
@@ -119,6 +119,14 @@ function sightline(){
    return {label,spot:V(x,1.8,z)}
  }
  if(S.coreFit)return bay(4)
+ // The governor has a different load after casting. An open cabinet
+ // doesn't mean its pressure supply is ready.
+ const governor=()=>bay(0,names[0],specs[0].views[1].at)
+ if(!driven()){
+   if(S.trip)return bay(0,names[0],gripPositions.reset())
+   if(pressureOK()&&speedOK())return bay(0,names[0],grip(controls.find(c=>c.id==='feed')).toArray())
+   if(S.cast&&S.keelEarned||assemblyOpen()||S.fabricated)return governor()
+ }
  if(assemblyOpen())return bay(window.assemblyIndex,'Spring bed',[window.bedX,1.88,window.bedZ])
  if(S.fabricated&&driven())return bay(coreIndex)
  if(S.dock&&!S.shellFit){
@@ -133,17 +141,26 @@ function sightline(){
  const podAreas=[
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
-   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[-2.64,.58,1.45]],
+   [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
    [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR'],'Bearing race',[-1.85,1.14,3.12]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
  const area=podAreas.find(([pending,ids])=>pending&&controls.some(c=>ids.includes(c.id)&&validControl(c)))
 
+ if(focus===0&&driven()&&area?.[2]==='Ballast bed')return bay(4,area[2],area[3])
  const pending=[!driven(),!S.seatEarned,!S.cast,!S.dock&&(S.keelFit||S.weightHung),!!area,!S.weight]
+ // The race and orrery were moved to the south wall by layout.js.
+ // Use their live transforms instead of the original view coordinates.
  const work=[]
  pending.forEach((needed,i)=>{
-   if(needed&&active.has(i))work.push(i===4?bay(4,area[2],area[3]):bay(i))
+   if(!needed||!active.has(i))return
+   if(i===0)work.push(governor())
+   else if(i===1||i===5){
+     const local=i===5?V(0,2.19,.29):S.locked?V(0,.65,1.53):V(0,2.26,1.43)
+     work.push(bay(i,names[i],stations[i].localToWorld(local).toArray()))
+   }else if(i===4)work.push(bay(4,area[2],area[3]))
+   else work.push(bay(i))
  })
  const forward=cam.getWorldDirection(V())
  const score=({i,spot})=>spot.distanceTo(eye)-(focus===i?5:0)-2*forward.dot(spot.clone().sub(eye).normalize())
@@ -158,6 +175,10 @@ function dismissSight(){
 function markerUpdate(){
  if(!sight)return
  if(drag||jump||clock>until||!$('info').hidden){dismissSight();return}
+ if(sight.i===0&&driven()){
+   sight=sightline()
+   if(!sight){dismissSight();return}
+ }
  const v=cam.worldToLocal(sight.spot.clone()),q=sight.spot.clone().project(cam)
  const inside=v.z<0&&Math.abs(q.x)<.86&&Math.abs(q.y)<.69
  const w=innerWidth,h=innerHeight
@@ -173,7 +194,6 @@ function markerUpdate(){
    a=-side*pi/2
  }
  cueMark.style.left=(w/2+x)+'px';cueMark.style.top=(h/2+y)+'px'
- cueMark.style.opacity=cl((until-clock)*2,0,1)
  cueMark.style.transform='translate(-50%,-50%) rotate('+a+'rad)'
  cueMark.hidden=false
 }
@@ -319,8 +339,9 @@ function reveal(i,event){
  }else if(event==='pour'){
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
  }else if(event==='pressure'){
+   inspection.driveStart=clock
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
-     [[-5.36,2.12,-3.64,5.73,3.89,.8,.89],.83]])
+     [[-5.58,2.9,-3.56,6.35,5.74,.8,.89],.83]])
  }
 }
 let bedShot=null
@@ -837,6 +858,13 @@ function view(dt){
  cam.fov=360/pi*Math.atan(Math.tan(basicFov()*pi/360)/zoom)
  cam.position.copy(eye);cam.rotation.set(pitch,yaw,0,'YXZ')
  frameStation(dt);pressLens(dt)
+ // Bring both pulleys into view even when the player worked close to the gauges.
+ if(inspection?.driveStart!=null){
+   const t=easeLens(cl((clock-inspection.driveStart-1.55)/1.06,0,1))
+   cam.position.lerp(V(-5.62,2.93,1.64),t)
+   cam.quaternion.slerp(new T.Quaternion(),t)
+   cam.fov+=(360/pi*Math.atan(Math.max(6.24,6.72/cam.aspect)/10.12)-cam.fov)*t
+ }
  const transit=inspection?.station===1&&inspection
  if(transit&&transit.field!=='sky'){
    transit.align=Math.min(1,(transit.align||0)+dt/.38)

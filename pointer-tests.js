@@ -226,7 +226,7 @@ m('ladle',-1.38);advance(.8);m('ladle',0);advance(2);verify(S.bronze===0,'Sprue 
 m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must shorten the stream');m('ladle',-1.32);advance(4);m('ladle',0);advance(4)
 m('dieRear',1.48,1);m('dieFront',-1.48,1);m('casting',.6)
 verify(S.cast&&!S.feed,'ring slip')
-m('weight5',[0,-1.24,0],1);m('weight2',[-1.2,0,0],1);m('weight3',[1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7);m('feed',-1.34,1);advance(2.2);verify(driven(),'retune')
+if(!alt)retuneWorks()
 advance()
 if(alt)m('keel',3.35,1);else {m('counter',1.6);verify(S.weightHung,'weight blocked')}
 verify(!validControl(controls.find(c=>c.id==='hoistLine')),'Arm still stowed')
@@ -270,6 +270,16 @@ function pilot(){
  advance(3);console.log('Era',S.era)
 }
 
+function retuneWorks(){
+ m('weight5',[0,-1.24,0],1);m('weight2',[-1.2,0,0],1)
+ m('weight3',[1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7)
+ m('feed',-1.34,1);advance(2.2);verify(driven(),'retune')
+}
+function checkBearing(station){
+ dismissSight();$('marks').onclick();advance(.08)
+ verify(sight?.i===station&&!cueMark.hidden,'Expected station '+station+', received '+sight?.label)
+ dismissSight()
+}
 function build(code){
  const [r,s,h]=code.split('').map(Number)
  if(S.cycle===1){
@@ -289,6 +299,14 @@ function build(code){
    for(const key of ['slugL','slugR','springPin','jacketHose']){
      verify(validControl(controls.find(c=>c.id===key)),'Missing refit grip '+key)
    }
+ }
+ // The casting can be installed before restoring pressure. Leave power
+ // disconnected on this route until the complete engine is on the stand.
+ const deferred=alt&&!quick&&!S.cycle
+ if(deferred){
+   if(window.bedInMotion())advance(3.1)
+   verify(assemblyOpen()&&!driven(),'Expected unpowered spring bed')
+   checkBearing(0)
  }
  assembleCore(r,s,h,!S.cycle)
  advance(1)
@@ -316,7 +334,19 @@ m('sealB',.38);verify(!validControl(controls.find(c=>c.id==='sealA')),'Overlappe
 m('sealB',0);m('sealA',.38);m('sealB',.38);m('sleeve',.02);
  }
  verify(S.fabricated&&!S.coreFit,'Casing seat')
- m('governor',.97);advance(1.93);snap('proof');m('ram',.55)
+ m('governor',.97);advance(1.93)
+ if(deferred){
+   const ram=controls.find(c=>c.id==='ram')
+   verify(S.fabricated&&S.hubTravel===.96&&!S.coreSpin&&!validControl(ram),'Unpowered engine ran')
+   checkBearing(0)
+   back();advance(.48)
+   retuneWorks();advance(1.93)
+   verify(S.coreSpin>=tau&&validControl(ram),'Restoring power did not release the ram')
+   checkBearing(coreIndex)
+   back();advance(.48)
+   aimFor(ram);selectForTest(ram)
+ }
+ snap('proof');m('ram',.55)
  if(!S.cycle){
    verify(podCycle.loading&&!validControl(controls.find(c=>c.id==='enter')),'Boarding during the trunnion stroke')
    if(alt)checkRelease('transfer',.916)

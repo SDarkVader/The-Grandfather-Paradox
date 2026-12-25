@@ -68,3 +68,66 @@ assert.equal(S.stroke,0)
 assert(line()-oldLine>2)
 assert.notDeepEqual(mark(),oldMark)
 console.log('The belt keeps turning with the mill after casting unloads the pump')
+
+// Play the same two loads through the real controls, restoring the serialised
+// station on both sides of the load change. No injected pressure or stroke.
+function stationAfterLoad(snapshot){
+ const events=[]
+ const ctx=vm.createContext({
+   THREE:env.THREE,document:env.document,innerWidth:844,innerHeight:390,devicePixelRatio:1,
+   window:{workbench:snapshot},WorksSound:{play(){}},console,
+   reveal:(station,name)=>events.push([station,name])
+ })
+ for(const file of ['hall','engine','water'])vm.runInContext(fs.readFileSync(__dirname+'/'+file+'.js','utf8'),ctx)
+ const {state,step,controls,water,shaft,mill}=vm.runInContext('({state:S,step:specs[0].tick,controls,water,shaft,mill})',ctx)
+ const find=id=>controls.find(c=>c.id===id)
+ const advance=n=>{while(n-->0)step(1/60)}
+ const place=(i,side)=>{
+   const c=find('weight'+i)
+   assert(c.enabled())
+   const [x,y]=c.hit()
+   c.move(new env.THREE.Vector3((side?side===1?-4.89:-3.69:-5.25+.48*(i-1))-x,(side?1.84:.65)-y,0))
+   c.end();advance(30)
+   assert.equal(state.pans[i-1],side)
+ }
+ const belt=water.getObjectByName('Governor / travelling belt')
+ const crown=water.getObjectByName('Governor / crown')
+ const verifyMotion=()=>{
+   const from=[mill.rotation.z,crown.rotation.z,shaft.rotation.x]
+   const m=belt.instanceMatrix.array
+   const right=m[13],left=m[30*16+13]
+   advance(30)
+   const delta=mill.rotation.z-from[0]
+   assert(delta>.25)
+   assert(Math.abs(crown.rotation.z-from[1]-delta)<1e-6)
+   assert(Math.abs(shaft.rotation.x-from[2]-delta)<1e-6)
+   assert(m[13]>right+.15&&m[30*16+13]<left-.15,'Opposing runs must move')
+ }
+ advance(1)
+ return {state,advance,place,events,fork:find('feed'),shaft,verifyMotion}
+}
+let test=stationAfterLoad({})
+test.place(2,2);test.place(3,1);test.place(5,1)
+assert.equal(test.shaft.rotation.x,0)
+test.fork.set(-1.32)
+test.advance(160) // hold the end of the throw beyond the stroke
+assert.equal(test.events.length,0)
+assert(test.state.keelEarned)
+test.fork.end()
+assert.deepEqual(test.events,[[0,'pressure']])
+test=stationAfterLoad(test.state)
+test.verifyMotion()
+assert(!test.fork.enabled())
+assert.deepEqual(test.events,[])
+test.state.cast=true;test.state.feed=false
+test.advance(76)
+test.place(5,0);test.place(2,1);test.place(3,2);test.place(4,1)
+test.fork.set(-1.32);test.fork.end()
+assert.deepEqual(test.events,[[0,'pressure']])
+test.advance(140)
+assert(!test.fork.enabled())
+test=stationAfterLoad(test.state)
+test.verifyMotion()
+assert(!test.fork.enabled())
+assert.deepEqual(test.events,[])
+console.log('Both real fork strokes, slow release, opposing belt runs and cold reload passed')

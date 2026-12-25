@@ -146,6 +146,10 @@ async function main(){
   await weight(4,0)
   const ready=await shot('04-balanced')
   assert(ready.head===6&&ready.flow===10&&!ready.earned&&!ready.feed)
+  await page.locator('#marks').tap()
+  await advance(.1)
+  assert(await page.evaluate(()=>sight.i===0&&sight.spot.distanceTo(grip(controls.find(c=>c.id==='feed')))<.01&&
+    !cueMark.hidden&&getComputedStyle(cueMark,'::before').backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(cueMark).opacity==='1'))
   await dragPart('feed',-1.32)
   assert(await page.evaluate(()=>S.feed&&S.stroke>0&&S.stroke<1&&!S.keelEarned))
   await advance(1.65)
@@ -157,6 +161,37 @@ async function main(){
   assert(await page.evaluate(()=>!!sequence))
   await page.evaluate(()=>{keys.KeyW=1;view(.03);keys.KeyW=0})
   assert(await page.evaluate(()=>!walking&&!!inspection))
+  await advance(.94)
+  // Check the actual GPU output along each run in the post-stroke camera.
+  async function sampleDrive(label){
+   const r=await page.evaluate(()=>{
+    renderer.render(scene,cam)
+    const gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
+    const read=(x,y)=>{const q=V(x,y,-3.44).project(cam);return [Math.round((1+q.x)*w/2),Math.round((1+q.y)*h/2)]}
+    const strips=[-1,1].map(side=>{
+     const x=-6.58+side*.606,[u,v]=read(x,2.43),top=read(x,4.86)[1]
+     const pixels=new Uint8Array(6*(top-v)*4)
+     gl.readPixels(u-3,v,6,top-v,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     return Array.from(pixels)
+    })
+    return {strips,top:read(-6.58,5.65)[1]/h,base:read(-6.58,1.63)[1]/h,shaft:shaft.rotation.x}
+   })
+   assert(r.top<.98&&r.base>.05)
+   if(shots)await page.screenshot({path:path.join(shots,label+'.jpg'),quality:96})
+   return r
+  }
+  const first=await sampleDrive('05a-running')
+  await advance(.85)
+  const next=await sampleDrive('05b-running')
+  assert(next.shaft>first.shaft+.5)
+  for(const [i,strip] of first.strips.entries()){
+   const changed=strip.filter((v,j)=>Math.abs(v-next.strips[i][j])>20).length/strip.length
+   console.log('Rendered belt change',i,changed)
+   assert(changed>.04)
+  }
+  await page.locator('#marks').tap()
+  await advance(.1)
+  assert(await page.evaluate(()=>sight&&sight.i!==0&&sight.i!==assemblyIndex&&sight.i!==coreIndex))
   await stand(-3.04,4.61,-2.04,.36,1.34)
   await shot('06-ballast')
   await dragPart('keel',3.35)
