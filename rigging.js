@@ -29,8 +29,10 @@
     m.specular.setHex(0xddeafa)
   }
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
-    spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:.62,clevis:0,dock:false,
+    spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
+  // Upgrade the original parked height only before the hoist becomes usable.
+  if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
   if(!S.canopyFit)S.visor=1.72
   const greenLight=flat(0xc8ffbc), darkGlass=glass.clone()
   darkGlass.opacity=.26

@@ -102,7 +102,7 @@ async function main(){
       if(movie&&record)await capture()
     }
     assert.deepEqual(await pose(),base)
-    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<.00001))
+    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.fixed?V(...inspection.fixed.slice(0,3)):eye)<.00001))
     await finger('touchEnd')
     if(!record)await advance(.28)
   }
@@ -116,7 +116,7 @@ async function main(){
       if(i%hz===0)console.log(name,i)
     }
     assert.deepEqual(await pose(),base)
-    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<.00001))
+    assert(await page.evaluate(()=>!releaseView&&cam.position.distanceTo(inspection?.fixed?V(...inspection.fixed.slice(0,3)):eye)<.00001))
   }
   await advance(.3)
   await stand(.83,4.45,.9,1.01,1.88)

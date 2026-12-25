@@ -312,6 +312,22 @@ function inspect(i,p,c){
  }
  else if(dockFace(i,c)&&eye.z>1)frameDock(inspection)
  else if(pressStation(i))inspection.settle=0
+ else if(S.era==='now'&&[0,2,3,5].includes(i)){
+   // Compose on the plane of the controls, independent of the walking path.
+   inspection.settle=0
+   if(i===0)inspection.fixed=[-4.29,2.16,-.45,0,4.58,3.8,-3.03]
+   if(i===2){
+     // Look down the two vertical cam spindles using the mould's inspection angle.
+     const v=specs[2].views[1], [x,y,z]=v.at
+     inspection.fixed=p.y<1.55?[x,y+v.d*sin(v.el),z+v.d*cos(v.el),0,v.span,v.width,z,-v.el,v.d]:[5.9,2.12,.7,0,4.6,5.4,-2.65]
+   }
+   if(i===5)inspection.fixed=[-5.99,2.19,2.5,pi,4.6,5.5,6.36]
+   if(i===3){
+     if(S.dock)inspection.fixed=[0,1.85,-4.6,pi,4.3,6.4,-.8]
+     else if(c?.id==='traverse')inspection.fixed=[2.5,4.95,6.55,0,3.6,7.3,2.5]
+     else inspection.fixed=[S.travel*.5+.42,2.29,4.19,0,4.7,4.2,2.5]
+   }
+ }
  else if(field)playAngles([[field,.43]])
  syncLens()
 }
@@ -337,6 +353,7 @@ function reveal(i,event){
    inspection.field='catch'
    playAngles([['catch',.65]])
  }else if(event==='pour'){
+   delete inspection.fixed
    playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
  }else if(event==='pressure'){
    inspection.driveStart=clock
@@ -614,19 +631,19 @@ function valid(a,b){
  }
  if(S.era==='past')return Math.hypot(a,b-1)>1.31&&!(a< -3.17&&a> -8.34&&b<.12&&b> -4.17)
  // Leave working clearance for the ends of the trunnions and the raised mirror.
- if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -1.15)return false
+ if(Math.abs(a-5.91)<1.43&&b>4.08||Math.abs(a+4.29)<1.54&&b< -2.92)return false
  if(partitions.some(o=>o.visible&&o.userData.intersects?.(a,b)))return false
  if((a< -3.21&&b>5.96)||(a>3.04&&b>5.49))return false
  if(a< -7.48&&Math.abs(b-window.bedZ)<1.5)return false
  // Each traveller occupies its own footprint as the hull closes.
  const wing=a<0?1:2
  const offset=(wing===1?1.344:.792)-S.height[wing]
- if((Math.max(0,Math.abs(a)-offset)/2.58)**2+((b-(S.dock?1:-.89))/2.02)**2<1)return false
+ if((Math.max(0,Math.abs(a)-offset)/2.50)**2+((b-(S.dock?1:-.19))/1.94)**2<1)return false
  if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
  if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
  if(S.cast&&!S.ringTrue&&a> -4.12&&a<-.22&&b>2.73&&b<3.55)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
-  !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.57||Math.hypot(a-S.travel*.5,b-1)<1.28))
+  !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.42||S.cable<1.65&&Math.hypot(a-S.travel*.5,b-1)<1.18))
 }
 function walk(dt){
  if(lockedView()){walking=false;walkTo=null;return}
@@ -813,11 +830,11 @@ function frameStation(dt){
  const q=inspection
  if(!q?.fixed)return
  q.settle=Math.min(.38,q.settle+dt)
- const [x,y,z,a,h,w,front]=q.fixed,t=easeLens(q.settle/.38)
+ const [x,y,z,a,h,w,front,tilt=0,distance=Math.abs(front-z)]=q.fixed,t=easeLens(q.settle/.38)
  cam.position.lerp(V(x,y,z),t)
- cam.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),a),t)
+ cam.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(tilt,a,0,'YXZ')),t)
  const span=Math.max(h,w/cam.aspect)
- cam.fov+=(360/pi*Math.atan(span/(2*Math.abs(front-z)))-cam.fov)*t
+ cam.fov+=(360/pi*Math.atan(span/(2*distance))-cam.fov)*t
 }
 function pressLens(dt){
  const q=inspection

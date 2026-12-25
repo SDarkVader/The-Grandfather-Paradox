@@ -644,7 +644,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  const docks=group(pod)
  for(const s of [-1,1]){
-   const q=group(docks,s*2.898,0,-1.28)
+   const q=group(docks,s*2.898,0,-.58)
    box(q,ink,0,.123,0,.799,.216,2.46)
    for(let x of [-.301,.301])box(q,chrome,x,.231,0,.067,.035,2.4)
    for(let y of [-.768,.24,.796]){
@@ -727,7 +727,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
      const s=j===1?-1:1,u=progress(j),d=travel[j]*(1-u)
      const p=parts[j]
      rearPins[j-1].position.y=1.898+.316*u
-     p.position.set(s*d,(1-trans)*.064,-1.89*(1-trans))
+     p.position.set(s*d,(1-trans)*.064,-1.19*(1-trans))
      p.rotation.z=-s*(1-u)*.069
      if(stalled===j&&impact>0)p.position.x+=s*impact*.096*sin(clock*85)
      const locked=S.stuck[j],jam=S.boundShoe===j

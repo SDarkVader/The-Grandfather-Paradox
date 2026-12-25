@@ -107,12 +107,12 @@ function checkRelease(name,seconds){
  const origin=[...eye.toArray(),yaw,pitch,zoom]
  verify(releaseView?.name===name,'Missing release '+name)
  advance(seconds)
- verify(cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)>.13,'Missing camera movement '+name)
+ verify(cam.position.distanceTo(inspection?.fixed?V(...inspection.fixed.slice(0,3)):eye)>.13,'Missing camera movement '+name)
  const e={clientX:innerWidth*.5,clientY:innerHeight*.5,pointerId:27,button:0}
  canvas.onpointerdown(e);canvas.onpointerup(e);advance()
  verify(releaseView?.name===name&&!$('skipFilm').hidden,'Ordinary tap cut the release')
  $('skipFilm').onclick();advance()
- verify(!releaseView&&!drag&&cam.position.distanceTo(inspection?.dockFace?V(0,2.02,6.45):eye)<1e-5,'Release did not yield '+name)
+ verify(!releaseView&&!drag&&cam.position.distanceTo(inspection?.fixed?V(...inspection.fixed.slice(0,3)):eye)<1e-5,'Release did not yield '+name)
  verify(origin.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Release changed player pose '+name)
  if(name!=='transfer')verify(podCycle.age(name)>=100,'Skipped arm still loaded '+name)
 }

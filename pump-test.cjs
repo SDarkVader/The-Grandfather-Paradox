@@ -147,6 +147,7 @@ async function main(){
   const ready=await shot('04-balanced')
   assert(ready.head===6&&ready.flow===10&&!ready.earned&&!ready.feed)
   await page.locator('#marks').tap()
+  await page.waitForFunction(()=>!!sight,null,{polling:50,timeout:3000})
   await advance(.1)
   assert(await page.evaluate(()=>sight.i===0&&sight.spot.distanceTo(grip(controls.find(c=>c.id==='feed')))<.01&&
     !cueMark.hidden&&getComputedStyle(cueMark,'::before').backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(cueMark).opacity==='1'))
@@ -190,6 +191,7 @@ async function main(){
    assert(changed>.04)
   }
   await page.locator('#marks').tap()
+  await page.waitForFunction(()=>!!sight,null,{polling:50,timeout:3000})
   await advance(.1)
   assert(await page.evaluate(()=>sight&&sight.i!==0&&sight.i!==assemblyIndex&&sight.i!==coreIndex))
   await stand(-3.04,4.61,-2.04,.36,1.34)
