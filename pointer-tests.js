@@ -29,6 +29,7 @@ function aimFor(c){
   10:[5.34,1.06,5.35,2.65,-3.47],
   11:[-5.52,2.1,-5.52,2.2,6.67]
  }
+ if(c.lens)data[3]=[0,c.lens[2],c.lens[6],c.lens[1],c.lens[2]]
  if(id==='reset')data[0][3]=3.9
  if(id==='lens'||id==='fan'||id==='seatGrip')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
  if(id.startsWith('die'))data[2]=[6.55,-1.96,6.63,1.01,-3.38,1.42]
@@ -57,7 +58,18 @@ function aimFor(c){
 }
 function testMove(id,value,viewIndex=0,selected=false){
  let c=controls.find(t=>t.id===id)
- if(!selected&&!(inspection?.station===c.station&&(c.station===coreIndex||id==='fork'||S.era==='past'&&id!=='enter')))aimFor(c)
+ if(!selected&&!S.boarded){
+   const wanted=partFace(id)
+   if(inspection?.recess!==c.lens)aimFor(c)
+   else if(inspection?.face&&wanted&&((inspection.station===2)===(c.station===2))&&
+      (inspection.station===c.station||S.dock)){
+     for(let n=0;n<5&&inspection.face!==wanted;n++){
+       verify(!faceButton.hidden,'Missing face '+id)
+       faceButton.onclick();advance(.5)
+     }
+     verify(inspection.face===wanted,'Unreachable face '+id)
+   }else if(inspection?.station!==c.station)aimFor(c)
+ }
  let a=grip(c),center=project(origin(c))
  let p=project(a)
  let bounds=new T.Box3;for(let obj of c.objs)bounds.expandByObject(obj)
@@ -211,6 +223,14 @@ for(const xy of [[innerWidth*.5,innerHeight*.5],[innerWidth*.372,innerHeight*.85
  verify(camState.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Tap moved view')
 }
 testInspection()
+function recoverDog(haul){
+ const key=haul?'haulDog':'brakeCam'
+ m(haul?'haulCover':'brakeCover',.73)
+ verify(validControl(controls.find(c=>c.id===key)),'Still hidden '+key)
+ m(key)
+ verify(S[key]===1&&!validControl(controls.find(c=>c.id===key)),'Not collected '+key)
+}
+recoverDog(alt)
 if(alt)doOrrery()
 m('rail0',-.2);advance(6.5);verify(S.stage===5,'An unprepared transfer should send the ball to the return lift')
 m('rail0',0);m('cage',2.63);verify(S.stage===0,'The brass cage must return the ball')
@@ -227,11 +247,19 @@ m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must short
 m('dieRear',1.48,1);m('dieFront',-1.48,1);m('casting',.6)
 verify(S.cast&&!S.feed,'ring slip')
 if(!alt)retuneWorks()
+if(alt)recoverDog(false)
 advance()
 if(alt)m('keel',3.35,1);else {m('counter',1.6);verify(S.weightHung,'weight blocked')}
 verify(!validControl(controls.find(c=>c.id==='hoistLine')),'Arm still stowed')
 advance(.72)
 m('traverse',0);verify(S.travel>9,"obstruction")
+const parked=S.cable
+m('hoistLine',1.2);advance(.45)
+verify(S.cable===parked,'Empty spindle drove load')
+if(!alt){m('fitbrakeCam');recoverDog(true)}
+m('fithaulDog')
+if(alt)m('fitbrakeCam')
+verify(S.haulDog===2&&S.brakeCam===2,'Missing pendant components')
 for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1)
 checkRelease('unship',1.12);verify(S.dock,"delivery")
 m('fin3',1.7,3);verify(!S.stuck[2]&&S.height[2]>0,'gap missing')

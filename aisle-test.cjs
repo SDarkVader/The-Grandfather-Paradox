@@ -49,7 +49,11 @@ async function main(){
     view(0);cam.updateMatrixWorld()
     return project(p).toArray()
    })
-   await page.touchscreen.tap(...pos)
+   // A small thumb wobble must still select the station.
+   const finger=(type,point)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{x:point[0],y:point[1],id:1}]:[]})
+   await finger('touchStart',pos)
+   await finger('touchMove',[pos[0]+8,pos[1]+2])
+   await finger('touchEnd')
    await page.evaluate(()=>{
     for(let i=0;i<30;i++)view(1/60)
     cam.updateMatrixWorld()
@@ -59,6 +63,11 @@ async function main(){
      if(x<10||x>innerWidth-10||y<10||y>innerHeight-10)throw Error('Clipped '+c.id)
     }
    })
+   // Touch just beyond the rack weight, without selecting its neighbour.
+   const weight=await page.evaluate(()=>project(grip(controls.find(c=>c.id==='weight3'))).toArray())
+   await finger('touchStart',[weight[0],weight[1]-25])
+   assert.equal(await page.evaluate(()=>drag?.c?.id),'weight3')
+   await finger('touchEnd')
    await page.locator('#back').tap()
    await page.evaluate(()=>{for(let i=0;i<60;i++)view(1/60)})
   }
@@ -85,6 +94,11 @@ async function main(){
    if(frame)fs.writeFileSync(path.join(shots,label+'.jpg'),Buffer.from(frame,'base64'))
   }
   await settle('locked')
+  for(const face of ['Crucible','Clamps']){
+   await page.locator('#workFace').tap()
+   await page.waitForFunction(f=>inspection?.face===f,face,{polling:50,timeout:3000})
+   await page.evaluate(()=>{for(let i=0;i<30;i++)view(1/60)})
+  }
   for(const [id,target] of [['dieRear',1.48],['dieFront',-1.48],['dieSlide',0],['dieRear',0],['dieFront',0]]){
    const touch=(type,p)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1],id:1}]:[]})
    await touch('touchStart',await point(id))

@@ -126,13 +126,81 @@
   box(tackle,carbon,1.248,3.63,1.48,1.097,.36,.255)
   for(let off of [-.16,.16])box(tackle,titanium,1.248,3.63+off,1.48,1.123,.046,.284)
   const lamp=cyl(tackle,fire,1.248,3.63,1.63,.062,.041,'z')
+  // 0 in the wall recess, 1 carried, 2 pinned into the pendant.
+  // A pre-existing rig that has already moved retains its working dogs.
+  const oldRig=S.dock||S.travel!==10||S.used.hoistLine||S.used.brakeLine||S.cable!==1.84
+  init({haulDog:oldRig?2:0,brakeCam:oldRig?2:0,haulCover:0,brakeCover:0})
+  function pendantPart(sign,dx,material,pawl){
+    const haul=sign===1,key=haul?'haulDog':'brakeCam',cover=haul?'haulCover':'brakeCover'
+    const name=haul?'Ratchet pawl':'Brake eccentric'
+    const X=haul?-3.09:3.12,Z=haul?7.09:-5.66,Y=haul?1.33:1.98
+    const casework=group(hoist,X-5,Y,Z-1)
+    casework.rotation.y=sign*pi/2
+    casework.userData.recess=true
+    const lens=[X+sign*1.87,Y,Z,sign*pi/2,1.94,2.12,X+sign*.29,0,1.58]
+    const point=o=>()=>o.getWorldPosition(V()).toArray()
+    const bindCase=(o,id,grip,props)=>bind(o,{station:3,id,lens,hit:point(grip),...props})
+    box(casework,carbon,0,0,.094,.79,.78,.055)
+    for(const t of [-1,1]){
+      box(casework,nickel,t*.384,0,.189,.037,.82,.176)
+      box(casework,titanium,0,t*.373,.19,.76,.043,.174)
+      if(haul)box(casework,brass,t*.346,-.36,.294,.024,1.48,.026)
+      else box(casework,brass,-.36,t*.346,.294,1.48,.024,.026)
+    }
+    const lid=group(casework,0,0,.311)
+    box(lid,green,0,0,0,.706,.73,.045)
+    for(let j=-2;j<=2;j++)box(lid,iron,0,j*.073-.048,.032,.54,.036,.044)
+    const lip=group(lid,0,.234,.067)
+    if(!haul){lip.position.set(.252,0,.067);lip.rotation.z=pi/2}
+    cyl(lip,material,0,0,0,.039,.365,'x')
+    for(let t of [-1,1])cyl(lip,brass,t*.159,0,-.029,.041,.093,'z')
+    plaque(lid,haul?'LIFT  /  I':'FALL  /  II',0,-.281,.025,.48)
+    bindCase(lid,cover,lip,{name:'Inspection shutter',kind:'pull',axis:haul?[0,-1,0]:[0,0,-1],
+      enabled:()=>S[key]===0,get:()=>S[cover],set:v=>{S[cover]=cl(v,0,.726)},
+      end:()=>{if(S[cover]>.59){S[cover]=.726;sfx('latch',3)}}})
+    function component(parent,finish){
+      const g=group(parent)
+      if(haul){
+        box(g,finish,.036,0,0,.218,.074,.045)
+        box(g,finish,.117,-.04,0,.056,.1,.045).rotation.z=-.34
+      }else{
+        cyl(g,finish,.031,0,0,.113,.046,'z')
+        box(g,brass,-.074,0,0,.135,.043,.038)
+      }
+      ring(g,brass,0,0,.029,.051,.014)
+      cyl(g,black,0,0,.028,.036,.018,'z')
+      return g
+    }
+    cyl(casework,nickel,0,0,.155,.032,.089,'z')
+    const spare=component(casework,material)
+    spare.position.z=.172;spare.scale.setScalar(1.65)
+    bindCase(spare,key,spare,{name,kind:'tap',enabled:()=>S[key]===0&&S[cover]>.64,
+      tap:()=>{S[key]=1;sfx('click',3);announce(name+' · carried')}})
+    const socket=group(tackle,dx,3.63,1.626)
+    box(socket,black,0,0,0,.302,.257,.026)
+    ring(socket,material,0,0,.017,.068,.012)
+    cyl(socket,nickel,0,0,.041,.029,.081,'z')
+    component(pawl,material)
+    plaque(tackle,haul?'I':'II',dx,3.837,1.655,.19)
+    bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
+      enabled:()=>free()&&swung===1&&S[key]!==2,
+      tap:()=>{
+        if(S[key]===0){announce(name+' · empty spindle');sfx('grind',3,.32);return}
+        S[key]=2;sfx('latch',3);announce(name+' · fitted')
+      }})
+    return {key,sync(){
+      if(haul)lid.position.y=-S[cover]
+      else lid.position.x=-S[cover]
+      spare.visible=S[key]===0
+      pawl.visible=S[key]===2
+    }}
+  }
   for(const sign of [1,-1]){
     const dx=1.248-sign*.336, material=sign===1?coral:enamel
     const hand=group(tackle,dx,rest,1.48)
     const strand=cyl(tackle,oak,dx,0,1.48,.029,1)
     const pawl=group(tackle,dx,3.63,1.64)
-    box(pawl,material,0,0,0,.2,.117,.065)
-    cyl(pawl,nickel,0,0,.04,.031,.024,'z')
+    const part=pendantPart(sign,dx,material,pawl)
     cyl(tackle,titanium,dx,3.445,1.48,.081,.128)
     cyl(tackle,carbon,dx,3.379,1.48,.058,.041)
     for(let side of [-1,1]){
@@ -148,7 +216,7 @@
     const whipping=group(tackle,dx,rest,1.48)
     for(let i=0;i<4;i++)cyl(whipping,material,0,.424+.123*i,0,.037,.041)
     batch(hand,true)
-    const line={hand,strand,whipping,pawl,sign,pull:0,held:false}
+    const line={part,hand,strand,whipping,pawl,sign,pull:0,held:false}
     lines.push(line)
     bind([hand,strand],{station:3,id:sign===1?'hoistLine':'brakeLine',
       name:sign===1?'Haul line':'Lowering brake',kind:'pull',axis:[0,-1,0],
@@ -162,6 +230,10 @@
         const teeth=Math.floor((next+.00001)/pitch)-Math.floor((line.pull+.00001)/pitch)
         line.pull=next
         if(teeth<=0)return
+        if(S[part.key]!==2){
+          if(next-teeth*pitch<pitch){sfx('grind',3,.35);announce(sign===1?'Ratchet spindle empty':'Brake spindle empty')}
+          return
+        }
         let n=cl(S.cable+sign*teeth*pitch/2,0,maxLift)
         if(Math.abs(x()-low)<radius-.001&&n<min){n=min;jam()}
         if(Math.abs(x()-high)<radius-.001&&n>max){n=max;jam()}
@@ -567,9 +639,10 @@
         for(const o of line.whipping.children)o.visible=o.position.y+h<3.37
         line.strand.position.y=(3.39+h+.352)/2
         line.strand.scale.y=3.39-h-.352
+        line.part.sync()
         line.pawl.rotation.z=line.sign*.31*sin(line.pull*pi/pitch)
       }
-      lamp.material=free()?greenLight:danger
+      lamp.material=free()&&S.haulDog===2&&S.brakeCam===2?greenLight:danger
       car.position.set(rail()-5,5.54,0)
       deck.position.set(x()-5,y(),0)
       deck.rotation.z=.06*shake*sin(shake*42)

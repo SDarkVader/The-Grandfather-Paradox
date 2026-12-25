@@ -122,19 +122,26 @@ async function main(){
   await stand(.83,4.45,.9,1.01,1.88)
   await pull('clevis',.739,true)
   await run('unship',[6,13,21,34,47,63],76)
-  await stand(.18,-3.64,0,1.44,-.5)
+  const continuous=process.env.POD_CONTINUOUS!=='0'
+  async function face(name){
+    await page.locator('#workFace').tap()
+    await page.waitForFunction(name=>inspection?.face===name,name,{polling:50,timeout:3000})
+    await advance(.5)
+  }
+  if(continuous)await face('Rear')
+  else await stand(.18,-3.64,0,1.44,-.5)
   await pull('fin1',1.12)
-  await stand(0,5.64,0,1.71,1.79)
-  // Re-enter through the seat after the rear lock. No second focus tap
-  // should be needed to drag a door or reach the rest of the assembly.
-  const continuous=!!process.env.POD_CONTINUOUS
-  const seat=await page.evaluate(()=>project(grip(controls.find(c=>c.id==='couch'))).toArray())
-  await finger('touchStart',seat);await finger('touchEnd');await advance(.5)
+  if(continuous)await face('Front')
+  else{
+    await stand(0,5.64,0,1.71,1.79)
+    const seat=await page.evaluate(()=>project(grip(controls.find(c=>c.id==='couch'))).toArray())
+    await finger('touchStart',seat);await finger('touchEnd');await advance(.5)
+  }
   for(const [width,height] of [[667,320],[844,390],[915,370],[1280,575],[882,360]]){
     await page.setViewportSize({width,height})
     await page.evaluate(()=>resize())
     await advance(.12)
-    assert(await page.evaluate(()=>inspection?.dockFace&&inspection.station===4&&
+    assert(await page.evaluate(()=>inspection?.dockFace&&inspection.face==="Front"&&
       ['fin2','fin3','fin4','canopy','couch'].every(id=>{
         const c=controls.find(o=>o.id===id),p=project(grip(c))
         return p.x>22&&p.x<innerWidth-22&&p.y>22&&p.y<innerHeight-22&&pick(p.x,p.y)===c
@@ -169,7 +176,7 @@ async function main(){
   assert(await page.evaluate(()=>!scene.getObjectByName('Harness bail').visible&&
     !window.carriageHandle.visible&&sightline()?.label!=='Pilot cradle'))
   assert(await page.evaluate(()=>S.seatFit&&!validControl(controls.find(c=>c.id==="seatback"))&&scene.getObjectByName("Pilot guide ends").position.z===0&&S.shellFit&&S.canopyFit&&!S.coreFit&&S.dock))
-  assert(await page.evaluate(expected=>fingers.length===expected&&fingers.every(Boolean),continuous?14:17))
+  assert(await page.evaluate(expected=>fingers.length===expected&&fingers.every(Boolean),continuous?12:17))
   assert.deepEqual(errors,[])
   if(movie)fs.writeFileSync(path.join(movie,'events.json'),JSON.stringify(marks))
   console.log('PASS delivery, bridge jam, load reversal, three transfers, seat installation')

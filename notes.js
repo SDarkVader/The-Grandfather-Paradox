@@ -133,7 +133,8 @@ function showNotebook(){
  $('edition').textContent='Passage '+(S.cycle+1)+'  /  '+dates[S.era]
  $('imprint').setAttribute('aria-hidden','false')
  $('imprint').setAttribute('aria-label',dates[S.era])
- $('log').textContent=logEntry()
+ const carried=[S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
+ $('log').textContent=logEntry()+(carried.length?' · Carrying '+carried.join(' and '):'')
  const seen=S.seen||[]
  const list=specs.map((s,i)=>s.note&&(seen.includes(i)||allowed(i)&&stations[i]?.visible)?'<details><summary>'+names[i]+'</summary><p>'+s.note+'</p></details>':'').join('')
  const evidence=S.records.map((a,i)=>{
