@@ -1,0 +1,68 @@
+<!doctype html><html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Grandfather Paradox · The Fracture</title>
+<style>
+@font-face{font-family:space;src:url(../title/space-grotesk.woff2)}
+*{touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+body{margin:0;background:#07090f;color:#eaf3ff;overflow:hidden;font:15px space,Arial}
+#edge{pointer-events:none;background:radial-gradient(ellipse,transparent 42%,#03061754 100%)}
+aside{position:fixed;inset:0;background:#030710bc;backdrop-filter:blur(10px);display:grid;place-content:center;justify-items:center;gap:14px}
+h1{font:500 clamp(24px,6vw,56px) space;letter-spacing:.1em;margin:0}
+small{letter-spacing:.3em;color:#9ec5fb}
+input{accent-color:#72b2ff;vertical-align:middle}
+aside button{width:auto;border-radius:3px;padding:0 20px;font:14px space;letter-spacing:.09em}
+nav{display:flex;gap:12px}
+#shHall aside button{position:relative;top:0}#edge{position:absolute;inset:0}
+</style><body class=shWalking><div id=shHall><style>
+#shHall{position:fixed;inset:0;z-index:9999;background:#030c13;overflow:hidden;color:#faedd5;user-select:none;touch-action:none;overscroll-behavior:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom))}
+#shHall *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent}
+#shView{width:100dvw;height:100dvh;position:absolute;left:0;top:0;overflow:hidden;font:16px Georgia,serif}
+@media(orientation:portrait){body.shWalking{transform:none;width:100dvw;height:100dvh}#shView{width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);--l:max(12px,env(safe-area-inset-top));--r:max(12px,env(safe-area-inset-bottom));--t:12px;--b:12px}}
+#shScene{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab}
+#shHall button{display:grid;place-content:center;min-height:46px;min-width:46px;position:absolute;top:var(--t);border-radius:26px;padding:0 14px;background:#06171ad9;color:#dcf7ed;border:1px solid #90b8ae94;box-shadow:inset 0 0 0 3px #081418,inset 0 0 0 4px #426065,0 4px 15px #0004;font:16px Georgia;letter-spacing:0;cursor:pointer}
+#shHall button:active{background:#814323}
+#shHall [hidden]{display:none!important}
+#shHall svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
+#shExit{left:var(--l)}#shBook{right:var(--r)}#shMute{right:calc(var(--r) + 56px)}#shGuide{right:calc(var(--r) + 112px)}
+#shHall #shPad{position:absolute;bottom:var(--b);left:var(--l);width:clamp(96px,31vmin,154px);aspect-ratio:1;border:1px solid #a9dcdab3;border-radius:50%;box-shadow:inset 0 0 0 4px #06181d,inset 0 0 0 5px #406267,0 0 25px #040e1699;background:radial-gradient(#2a5056bf,#031219b5);color:#acf2e0}
+#shPad b{position:absolute;top:28%;left:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#617779,#11282d 67%);border:1px solid #b6eee2;box-shadow:0 2px 12px #0009;pointer-events:none}
+#shPad i{position:absolute;left:47%;width:6%;height:6%;top:12%;transform-origin:50% 633%;background:#daead9;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#shNote{position:absolute;bottom:var(--b);width:60%;left:20%;pointer-events:none;text-align:center;font:italic clamp(15px,3.8vmin,22px) Georgia;line-height:1.35;text-shadow:0 1px 4px black,0 2px 10px black;padding:7px;background:linear-gradient(90deg,transparent,#06161dc9 25% 75%,transparent)}
+#shNote:empty{display:none}
+#shPages{position:absolute;inset:6% 13%;background:linear-gradient(129deg,#143038,#07161e 77%);border:4px double #b18e5a;box-shadow:0 0 0 100vmax #030912b8;overflow-y:auto;padding:16px 26px;touch-action:pan-y}
+#shPages h2{font:normal clamp(20px,5vmin,32px) Georgia;letter-spacing:.04em;margin:10px 0 18px;color:#f7e5bb}
+#shPages small{font:12px Georgia;letter-spacing:.18em;color:#8ed0c2}
+#shPages p{font:clamp(15px,3.6vmin,20px)/1.4 Georgia;color:#f4e4ca;margin:11px 0}
+#shPages div,#shPages p{touch-action:pan-y}
+#shHall #shClose{right:12px;position:sticky;float:right;top:0}
+#shHall iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#04131c;z-index:2}
+#shArrow{position:absolute;pointer-events:none;font:36px Georgia;line-height:1;color:white;filter:drop-shadow(0 1px 4px black)}
+#shVeil{position:absolute;inset:0;background:#041117;opacity:0;pointer-events:none}
+#shHall #shGuide{right:calc(var(--r) + 228px)}
+#shLevel{position:absolute;top:var(--t);right:calc(var(--r) + 114px);width:102px;height:46px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px black)}
+#shVolume{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+#shVolume::-webkit-slider-runnable-track{height:17px;background:linear-gradient(90deg,#e4f4ff var(--fill),#667687 var(--fill));mask:repeating-linear-gradient(90deg,black 0 4px,transparent 4px 7px);clip-path:polygon(0 69%,100% 0,100% 100%,0 100%)}
+#shVolume::-webkit-slider-thumb{appearance:none;width:2px;height:17px;background:#98dcff}
+#shVolume::-moz-range-track{height:10px;background:linear-gradient(90deg,#e4f4ff var(--fill),#667687 var(--fill))}
+#shVolume::-moz-range-thumb{background:white;border:0;width:2px;height:16px}
+@media(max-width:410px) and (orientation:landscape){#shLevel{width:78px}#shVolume{width:64px}#shHall #shGuide{right:calc(var(--r) + 194px)}}
+</style>
+<div id="shView">
+<canvas id="shScene" aria-label="The Fracture"></canvas><div id=edge></div>
+<div id="shPad" role="group" aria-label="Walk"><i></i><i style="transform:rotate(90deg)"></i><i style="transform:rotate(180deg)"></i><i style="transform:rotate(270deg)"></i><b></b></div>
+<button id="shExit" aria-label="Pause">Ⅱ</button>
+<button id="shBook" aria-label="Field journal"><svg viewBox="0 0 24 24"><path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1ZM12 5v16"/></svg></button>
+<label id="shLevel"><input type="range" id="shVolume" aria-label="Volume" min="0" max="100" value="100"></label>
+<button id="shMute" aria-label="Sound">◖))</button>
+<button id="shGuide" aria-label="Locate work"><svg viewBox="0 0 24 24"><path d="M1 12Q12-5 23 12 12 29 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button>
+<button id=skip style="top:auto;right:16px;bottom:14px" hidden>Skip</button>
+<div id="shArrow" hidden>↓</div>
+<div id="shNote" role="status"></div>
+<section id="shPages" hidden><button id="shClose" aria-label="Close journal">×</button>
+<small>FIELD JOURNAL &nbsp; / &nbsp; 2361</small><h2>The Fracture</h2><div></div></section>
+<aside id=menu hidden><small id=caption>2361　 /　 THE FOLD</small><h1>THE FRACTURE</h1>
+<nav><button id=resume>RESUME</button><button id=titleBack hidden>JOURNEY</button><button id=reset>RESTART LEVEL</button></nav>
+<small id=saveInfo></small></aside>
+</div></div>
+<script src="../three.min.js"></script>
+<script src="../fracture/world.js"></script><script src="plant.js"></script><script src="../fracture/arrival.js"></script><script src="walk.js"></script></html>
