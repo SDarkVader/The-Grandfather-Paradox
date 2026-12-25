@@ -1347,6 +1347,7 @@ window.observeNow=()=>{
  record.witnessed=true
  S.trace.push({kind:'crossing',cycle:S.cycle,outcome:S.outcome})
  save()
+ window.storyHost?.crossing?.()
 }
 window.rebuild=()=>{
  if(S.era!=='home'||!S.witnessed||S.outcome==='saved'||jump)return

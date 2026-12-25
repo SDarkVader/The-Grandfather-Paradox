@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Meridian · The Empty House</title>
+<style>
+*{touch-action:none;user-select:none;box-sizing:border-box}
+body{background:#02080c;margin:0;overflow:hidden;color:#f6e8ca}
+canvas{display:block;width:100vw;height:100vh}
+button{position:fixed;top:max(8px,env(safe-area-inset-top));border:1px solid #90a898;box-shadow:inset 0 0 0 3px #0b1a20,inset 0 0 0 4px #3b5151;border-radius:28px;background:#081a20e8;color:#f9ead0;font:17px Georgia;min-width:46px;height:46px;padding:0 15px}
+#back,#shelf{left:max(10px,env(safe-area-inset-left))}
+#back{font-size:24px}
+#sound{right:max(12px,env(safe-area-inset-right));padding:0 8px}
+#skip:not([hidden])~#sound{right:calc(104px + env(safe-area-inset-right))}
+#skip{right:max(12px,env(safe-area-inset-right))}
+output{position:fixed;bottom:4%;width:100%;text-align:center;background:#1b100aea;font:16px Georgia}
+output:empty{display:none}
+</style>
+<canvas aria-label="Meridian return carriage"></canvas>
+<button id="back" hidden aria-label="Leave inspection">‹</button>
+<button id="skip" hidden>Skip ›</button>
+<button id="sound" aria-label="Sound"></button>
+<button id="shelf" hidden>‹ Journey</button>
+<output role="alert"></output>
+<script src="pod-art.js"></script><script src="house-art.js"></script><script src="departure.js"></script></html>

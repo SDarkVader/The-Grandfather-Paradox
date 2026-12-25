@@ -1,0 +1,48 @@
+<style>
+#shHall{position:fixed;inset:0;z-index:9999;background:#030c13;overflow:hidden;color:#faedd5;user-select:none;touch-action:none;overscroll-behavior:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom))}
+#shHall *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent}
+#shView{width:100dvw;height:100dvh;position:absolute;left:0;top:0;overflow:hidden;font:16px Georgia,serif}
+@media(orientation:portrait){body.shWalking{transform:none;width:100dvw;height:100dvh}#shView{width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);--l:max(12px,env(safe-area-inset-top));--r:max(12px,env(safe-area-inset-bottom));--t:12px;--b:12px}}
+#shScene{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab}
+#shHall button{display:grid;place-content:center;min-height:46px;min-width:46px;position:absolute;top:var(--t);border-radius:26px;padding:0 14px;background:#06171ad9;color:#dcf7ed;border:1px solid #90b8ae94;box-shadow:inset 0 0 0 3px #081418,inset 0 0 0 4px #426065,0 4px 15px #0004;font:16px Georgia;letter-spacing:0;cursor:pointer}
+#shHall button:active{background:#814323}
+#shHall [hidden]{display:none!important}
+#shHall svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
+#shExit{left:var(--l)}#shBook{right:var(--r)}#shMute{right:calc(var(--r) + 56px)}#shGuide{right:calc(var(--r) + 112px)}
+#shHall #shPad{position:absolute;bottom:var(--b);left:var(--l);width:clamp(96px,31vmin,154px);aspect-ratio:1;border:1px solid #a9dcdab3;border-radius:50%;box-shadow:inset 0 0 0 4px #06181d,inset 0 0 0 5px #406267,0 0 25px #040e1699;background:radial-gradient(#2a5056bf,#031219b5);color:#acf2e0}
+#shPad b{position:absolute;top:28%;left:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#617779,#11282d 67%);border:1px solid #b6eee2;box-shadow:0 2px 12px #0009;pointer-events:none}
+#shPad i{position:absolute;left:47%;width:6%;height:6%;top:12%;transform-origin:50% 633%;background:#daead9;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#shNote{position:absolute;bottom:var(--b);width:60%;left:20%;pointer-events:none;text-align:center;font:italic clamp(15px,3.8vmin,22px) Georgia;line-height:1.35;text-shadow:0 1px 4px black,0 2px 10px black;padding:7px;background:linear-gradient(90deg,transparent,#06161dc9 25% 75%,transparent)}
+#shNote:empty{display:none}
+#shPages{position:absolute;inset:6% 13%;background:linear-gradient(129deg,#143038,#07161e 77%);border:4px double #b18e5a;box-shadow:0 0 0 100vmax #030912b8;overflow-y:auto;padding:16px 26px;touch-action:pan-y}
+#shPages h2{font:normal clamp(20px,5vmin,32px) Georgia;letter-spacing:.04em;margin:10px 0 18px;color:#f7e5bb}
+#shPages small{font:12px Georgia;letter-spacing:.18em;color:#8ed0c2}
+#shPages p{font:clamp(15px,3.6vmin,20px)/1.4 Georgia;color:#f4e4ca;margin:11px 0}
+#shPages div,#shPages p{touch-action:pan-y}
+#shHall #shClose{right:12px;position:sticky;float:right;top:0}
+#shHall iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#04131c;z-index:2}
+#shArrow{position:absolute;pointer-events:none;font:36px Georgia;line-height:1;color:white;filter:drop-shadow(0 1px 4px black)}
+#shVeil{position:absolute;inset:0;background:#041117;opacity:0;pointer-events:none}
+#shHall #shGuide{right:calc(var(--r) + 228px)}
+#shLevel{position:absolute;top:var(--t);right:calc(var(--r) + 111px);width:110px;height:46px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#142e34,#061217);border:1px solid #739797;border-radius:24px;box-shadow:inset 0 0 0 3px #06151c,inset 0 0 0 4px #395358}
+#shVolume{appearance:none;-webkit-appearance:none;margin:0;width:88px;height:44px;background:repeating-linear-gradient(90deg,#c9af79 0 1px,transparent 1px 8px) center 7px/81px 4px no-repeat;cursor:pointer}
+#shVolume::-webkit-slider-runnable-track{height:6px;border-radius:5px;background:linear-gradient(to right,#e6b574 var(--fill),#061116 var(--fill));box-shadow:0 1px #638080,inset 0 2px #0008}
+#shVolume::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:23px;margin-top:-9px;border-radius:5px;border:1px solid #342318;background:linear-gradient(90deg,#75452a,#f6dfab 27%,#ab6c39 47%,#372316 50%,#ebbe77 60%,#603720);box-shadow:1px 2px 4px #000}
+#shVolume::-moz-range-thumb{width:16px;height:22px;background:#e0b476}
+#shVolume::-moz-range-track{height:5px;background:#829796}
+@media(max-width:410px) and (orientation:landscape){#shLevel{width:78px}#shVolume{width:64px}#shHall #shGuide{right:calc(var(--r) + 194px)}}
+</style>
+<div id="shView">
+<canvas id="shScene" aria-label="Upper acoustic gallery"></canvas>
+<div id="shPad" role="group" aria-label="Walk"><i></i><i style="transform:rotate(90deg)"></i><i style="transform:rotate(180deg)"></i><i style="transform:rotate(270deg)"></i><b></b></div>
+<button id="shExit" aria-label="Leave gallery">‹ Journey</button>
+<button id="shBook" aria-label="Field journal"><svg viewBox="0 0 24 24"><path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1ZM12 5v16"/></svg></button>
+<label id="shLevel"><input type="range" id="shVolume" aria-label="Volume" min="0" max="100" value="100"></label>
+<button id="shMute" aria-label="Sound">◖))</button>
+<button id="shGuide" aria-label="Locate work"><svg viewBox="0 0 24 24"><path d="M1 12Q12-5 23 12 12 29 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button>
+<div id="shArrow" hidden>↓</div>
+<div id="shNote" role="status"></div>
+<section id="shPages" hidden><button id="shClose" aria-label="Close journal">×</button>
+<small>FIELD JOURNAL &nbsp; / &nbsp; 1912</small><h2>The Sounding House</h2><div></div></section>
+<div id="shVeil"></div>
+</div>

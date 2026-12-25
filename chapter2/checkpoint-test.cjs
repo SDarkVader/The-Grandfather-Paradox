@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict')
+const {checkpoint,trace,weights}=require('./resonator.js')
+const data=new Map([['parent','unchanged']])
+const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}
+const spec={sourceSlot:'x',routeVersion:1,routeId:'SH',sourceCycle:1}
+const child=checkpoint(storage,'child',spec)
+child.write({shoe:1.35})
+const resume=()=>checkpoint(storage,'child',spec)
+assert.deepEqual(resume().state,child.state)
+assert.equal(weights(child.state.shoe).every(n=>n===0),true)
+assert.notEqual(trace(0,.05),trace(child.state.shoe,.05))
+const stale=resume()
+child.write({shoe:0,recording:0})
+assert.throws(()=>stale.write({shoe:0}))
+const valid=data.get('child')
+const blocked=checkpoint({...storage,setItem(){throw Error('quota')}},'child',spec)
+assert.throws(()=>blocked.write({shoe:.1}))
+assert.equal(data.get('child'),valid)
+assert.deepEqual(blocked.state,child.state)
+for(const patch of [{revision:-1},{schema:2},{sourceSlot:'other'},{routeVersion:2},{routeId:'FL'},{shoe:99},{pendingReveal:true}]){
+ const bad=JSON.stringify({...child.state,...patch})
+ data.set('child',bad)
+ assert.throws(resume)
+ assert.equal(data.get('child'),bad)
+}
+assert.equal(data.get('parent'),'unchanged')
+console.log('Contact loss, reload, quota failure, stale writers, malformed data and parent isolation passed')

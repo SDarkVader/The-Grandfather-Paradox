@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Recording Archive · The Sounding House</title>
+<style>
+*{touch-action:none;user-select:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;overscroll-behavior:none;background:#031019;color:#f6e7ca;font-family:Georgia,serif}
+main{position:absolute;width:100dvw;height:100dvh;overflow:hidden;--left:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));--top:max(8px,env(safe-area-inset-top));--bottom:max(8px,env(safe-area-inset-bottom))}
+@media(orientation:portrait){main{width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);--left:max(10px,env(safe-area-inset-top));--right:max(10px,env(safe-area-inset-bottom));--top:max(8px,env(safe-area-inset-right));--bottom:max(8px,env(safe-area-inset-left))}}
+canvas{width:100%;height:100%;display:block}
+button{position:absolute;min-width:46px;height:46px;background:#071a21ee;border:1px solid #78a6a6;color:#dafaf1;border-radius:25px;font:16px Georgia;box-shadow:inset 0 0 0 3px #07151b,inset 0 0 0 4px #446269;cursor:pointer}
+button:active{background:#894020}
+#back,#sound,#cue{top:var(--top)}
+#back,#prev,#switch{left:var(--left)}
+#sound,#next,#skip,#journal{right:var(--right)}
+#cue{right:calc(var(--right) + 52px)}
+#back{font-size:17px}
+#journal,#prev,#next,#skip,#switch{bottom:var(--bottom)}
+#prev,#next{font-size:24px}
+#journal,#switch,#back,#skip{padding:0 14px}
+#next{right:calc(var(--right) + 93px)}
+#book{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a1c21fa;border:4px double #cea973;padding:16px 24px;width:min(480px,78%);max-height:96%;font-size:clamp(14px,2.4vmin,20px);box-shadow:0 10px 90px 45px #0009}
+h2{font-size:1.2em;font-weight:normal;letter-spacing:.12em;color:#94d0cd}
+#book button{right:8px;top:8px}
+output{position:absolute;bottom:var(--bottom);left:20%;width:60%;text-align:center;font:italic clamp(14px,3.8vmin,22px) Georgia;text-shadow:0 2px 3px black,0 0 6px black;pointer-events:none;background:linear-gradient(90deg,transparent,#031019e6 20% 80%,transparent);padding:5px 0}
+output:empty{display:none}
+</style>
+<main><canvas aria-label="Recording archive and gallery"></canvas>
+<button id="back" aria-label="Back">←</button><button id="sound" aria-label="Sound">◖))</button>
+<button id="cue" aria-label="Locate work">◇</button><button id="prev" aria-label="West approach">‹</button><button id="next" aria-label="East approach">›</button>
+<button id="switch" hidden>Bearings</button><button id="journal">Journal</button>
+<button id="skip" hidden>Skip ▹</button>
+<section id="book" hidden><button id="close" aria-label="Close journal">×</button><h2>1912  /  SOUNDING HOUSE</h2><div></div></section>
+<output></output></main>
+<script src="../three.min.js"></script><script src="archive.js"></script><script src="archive-art.js"></script><script src="archive-view.js"></script>
+</html>

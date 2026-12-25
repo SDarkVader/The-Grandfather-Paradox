@@ -222,6 +222,7 @@ function pauseMenu(){
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')
+ if(chapterII.ready(playing()))button('Continue to Chapter II',()=>{leave();chapterII.cross(playing())},'primary')
  if(frame.contentWindow.canRefit?.())button('Reopen spring bed',()=>{
   frame.contentWindow.refit();panel.close()
  })
@@ -243,6 +244,7 @@ function leave(){
  frame.contentWindow.haltGame?.(true)
  const ctx=session?.audioContext
  if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+ document.getElementById('nextChapter')?.remove()
  const old=frame;session=null;frame=null;paused=false
  old.remove();panel.close();el('loading').hidden=true
  el('landing').hidden=false;render();lights(true)
@@ -285,9 +287,17 @@ function launch(){
   save(state){if(session?.id===id&&playing()===slot)saveFrame(state)},
   onSound(value){if(session?.id===id){library.sound=value;persist()}},
   pause:pauseGame,
+  crossing(){
+   if(session?.id!==id||!chapterII.ready(slot)||document.getElementById('nextChapter'))return
+   const next=node('button','primary','Chapter II  ›')
+   next.id='nextChapter'
+   next.style.cssText='position:absolute;bottom:8%;right:6%;z-index:1000;padding:14px 26px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
+   next.onclick=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}
+   document.body.append(next)
+  },
   ready(){
    if(session?.id!==id)return
-   el('loading').hidden=true;frame.focus()
+   el('loading').hidden=true;frame.focus();session.crossing()
   }}
  window.Meridian=session
  frame.srcdoc=GAME
@@ -303,7 +313,7 @@ el('abort').onclick=leave
 el('dismiss').onclick=()=>panel.close()
 el('profile').onclick=profiles
 el('new').onclick=newGame
-el('play').onclick=()=>playing()?launch():newGame()
+el('play').onclick=()=>chapterII.ready(playing())?details(playing()):playing()?launch():newGame()
 el('volume').onclick=()=>{
  library.sound=!library.sound;persist();directControls()
 }

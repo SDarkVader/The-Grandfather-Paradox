@@ -71,6 +71,9 @@ parts = {
 doc = read('menu.html')
 for k,v in parts.items():
     doc = doc.replace('@'+k+'@', v)
+import runpy
+chapter_one_template=doc
+doc = runpy.run_path(str(root/'chapter2/preview.py'), init_globals={'launcher':doc})['connected']
 worker = read('worker.js')
 digest = sha256((doc+worker+(root / 'app.webmanifest').read_text()+blob('icon192.png')+blob('icon512.png')).encode()).hexdigest()[:12]
 for name,data in [('index.html',doc),('sw.js',worker)]:

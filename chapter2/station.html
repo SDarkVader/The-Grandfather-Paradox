@@ -1,0 +1,14 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Sounding House · Meridian Works</title>
+<style>
+*{touch-action:none;user-select:none;box-sizing:border-box}
+body{margin:0;background:#031019;overflow:hidden;overscroll-behavior:none;color:#f7ecd0}
+main{width:100dvw;height:100dvh;position:absolute;overflow:hidden}
+@media(orientation:portrait){main{width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg)}}
+canvas{width:100%;height:100%;display:block}
+button{position:absolute;top:4%;width:46px;height:46px;border-radius:100%;background:#072027dc;border:1px solid #86bbb9;color:#cdfaf4;font:24px Georgia;box-shadow:inset 0 0 0 3px #07151b,inset 0 0 0 4px #446269}
+#back{left:max(3%,env(safe-area-inset-left))}#sound{right:max(3%,env(safe-area-inset-right));font-size:14px}
+output{position:absolute;bottom:3%;width:100%;text-align:center;font:italic clamp(14px,3vh,22px) Georgia;text-shadow:0 1px 5px black;pointer-events:none}
+</style><main><canvas></canvas><button id=back aria-label="Back">←</button><button id=sound aria-label="Sound">◖))</button><button hidden id=skip style="top:auto;bottom:4%;right:3%;width:84px;border-radius:24px;font-size:17px">Skip ▹</button><output></output><a hidden id="archiveLink" href="archive.html" style="position:absolute;left:3%;bottom:4%;background:#071a21ed;border:1px solid #86bbb9;border-radius:24px;padding:13px;color:#cdfaf4;text-decoration:none">Archive ›</a></main>
+<script>if(window===parent)document.querySelector('#archiveLink').hidden=false</script>
+<script src="../three.min.js"></script><script src="resonator.js"></script><script src="station.js"></script></html>
