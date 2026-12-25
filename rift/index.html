@@ -58,6 +58,20 @@ nav{display:flex;gap:12px}
 <button id=skip style="top:auto;right:16px;bottom:14px" hidden>Skip</button>
 <div id="shArrow" hidden>↓</div>
 <div id="shNote" role="status"></div>
+<style>
+#link{position:absolute;bottom:3%;left:10%;width:80%;display:grid;justify-items:center;gap:7px;background:linear-gradient(transparent,#030912ef 28%);padding:22px 0 9px;border-bottom:1px solid #6cb9ffa3}
+#link p{font:clamp(15px,4vmin,21px)/1.27 Georgia;margin:0 auto;text-align:center;max-width:90%}
+#shHall #link button{position:static;font:13px space;min-height:40px;letter-spacing:.06em;border:1px solid #8aceff73;border-radius:3px;background:#09223bdd}
+#link input{user-select:text;touch-action:auto;font:17px space;color:white;background:#0008;border:none;border-bottom:1px solid #84ccff;width:45vw;padding:7px}
+#link form{display:flex;gap:8px}
+#link small{font:11px space;text-shadow:0 1px 5px #000;letter-spacing:.22em}
+#link:focus-within:has(input:focus){bottom:auto;top:0;padding:4px;background:#030912ed}
+#link:has(input:focus) p,#link:has(input:focus) small,#link:has(input:focus) #ask{display:none}
+</style>
+<section hidden id="link"><small>MNEME　 /　 DISTRIBUTED INTELLIGENCE</small>
+<p id="spoken" aria-live="polite"></p>
+<button id="ask">What are the words?</button>
+<form id="passage" hidden autocomplete="off"><input id="phrase" aria-label="Passphrase" placeholder="Passphrase" autocorrect="off" spellcheck="false"><button id="enterPhrase" type="button">Enter</button></form></section>
 <section id="shPages" hidden><button id="shClose" aria-label="Close journal">×</button>
 <small>FIELD JOURNAL &nbsp; / &nbsp; 2361</small><h2>The Fracture</h2><div></div></section>
 <aside id=menu hidden><small id=caption>2361　 /　 THE FOLD</small><h1>THE FRACTURE</h1>
@@ -65,4 +79,4 @@ nav{display:flex;gap:12px}
 <small id=saveInfo></small></aside>
 </div></div>
 <script src="../three.min.js"></script>
-<script src="../fracture/world.js"></script><script src="plant.js"></script><script src="../fracture/arrival.js"></script><script src="walk.js"></script></html>
+<script src="../fracture/world.js"></script><script src="plant.js?v=2"></script><script src="../fracture/arrival.js"></script><script src="walk.js?v=2"></script></html>

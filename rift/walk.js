@@ -3,6 +3,69 @@ let opening=(!restored&&(host||location.hash==="#arrival"))?0:1
 const pad=$('shPad'),stick=pad.querySelector('b'),back=$('shExit'),arrow=$('shArrow'),menu=$('menu'),pages=$('shPages'),volume=$('shVolume')
 let cut=null,inspect=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false
 let soundCtx,bus,air,muted=false
+const link=$('link'),say=$('spoken'),ask=$('ask'),form=$('passage')
+const dialogue=[
+ "Oh, thank God. I thought I’d gone deaf. I can hear you, but half of me is still over there.",
+ "I’m sorry. I’ve lost the end of your question. Would you ask me again when you get across?",
+ "There you are. Go on. Ask me again.",
+ "I remember now. The words are… The ash remembers rain."
+]
+let speech,analyser,token=0
+const bins=new Uint8Array(32)
+function voiceEnergy(){
+ if(!analyser||!speech)return 0
+ analyser.getByteFrequencyData(bins)
+ return bins.slice(0,8).reduce((a,b)=>a+b,0)/1350
+}
+function silence(){
+ token++
+ if(speech){speech.stop();speech.disconnect();speech=null}
+}
+async function speak(i){
+ silence();say.textContent=dialogue[i]
+ if(muted)return
+ wake()
+ if(!soundCtx)return
+ const n=token
+ try{
+  const response=await fetch('echo'+i+'.mp3')
+  const decoded=await soundCtx.decodeAudioData(await response.arrayBuffer())
+  if(n!==token)return
+  if(!analyser){analyser=soundCtx.createAnalyser();analyser.fftSize=64;analyser.connect(bus)}
+  speech=soundCtx.createBufferSource();speech.buffer=decoded
+  speech.connect(analyser);speech.onended=()=>{if(n===token)speech=null};speech.start()
+ }catch{if(n===token)say.textContent=dialogue[i]}
+}
+function requestAnswer(){
+ focusStation(terminal);link.hidden=false;form.hidden=!s.answered||s.passed
+ ask.textContent=s.passed?'Return to the crossing':s.answered?'Repeat the words':s.asked?'Ask again':'What are the words?'
+ if(s.passed){say.textContent='Passage granted.';return}
+ if(s.asked&&!s.done){say.textContent='…';return}
+ if(s.answered){say.textContent='…';return}
+ speak(s.asked?2:0)
+}
+function askAgain(){requestAnswer()}
+ask.onclick=()=>{
+ if(s.passed){focusStation(null);return}
+ if(!s.asked||!s.done){
+  s.asked=true;speak(1);ask.textContent='Ask again'
+ }else{
+  s.answered=true;speak(3);ask.textContent='Repeat the words';form.hidden=false
+ }
+ save()
+}
+const plain=t=>t.toLowerCase().replace(/[^a-z ]/g,'').trim().replace(/ +/g,' ')
+$('enterPhrase').onclick=()=>form.requestSubmit()
+form.onsubmit=e=>{
+ e.preventDefault()
+ const good=s.done&&s.answered&&plain($('phrase').value)===plain(dialogue[3].split('…')[1])
+ $('phrase').value='';$('phrase').blur()
+ if(!good){pulse(84,.24,.054);say.textContent='…';return}
+ s.passed=true;save();focusStation(null);pulse(184,.55,.082,1.5)
+ $('caption').textContent='2361　/　PASSAGE GRANTED'
+ $('saveInfo').textContent='LEVEL ONE COMPLETE　 /　 STAGE TWO UNLOCKED'
+ menu.hidden=false;setPause(true)
+}
 try{volume.value=localStorage.getItem('meridian.II.volume.1')??'65';muted=host?!host.sound:localStorage.getItem(slot+'.mute')==='1'}catch{}
 function level(){
  volume.style.setProperty('--fill',volume.value+'%')
@@ -65,7 +128,7 @@ function view(){
  const {curve,g}=loads[cut.kind],t=cut.t,k=cut.kind
  g.visible=true
  g.position.copy(curve.getPointAt(t))
- if(k==='fork'){g.rotation.x=-PI*.5*t;g.rotation.z=-PI*.5*t;g.scale.setScalar(1+1.31*t)}
+ g.rotation.x=t*12;g.scale.setScalar(1+.42*t)
  if(k==='coil')g.rotation.y=(t-1)*PI/2
  cam.fov=59
  const follow=g.position.clone().add(k==='rail'?V(-2.1,2.8,3.78):k==='fork'?V(2.1,1.51,2.56):V(-1.86,1.97,3.15))
@@ -76,7 +139,8 @@ function view(){
  const t=s.run,x=-5.8+20*t
  cam.fov=64+10*sin(PI*t)
  cam.position.set(x-3.51*cos(t*PI*.86),5.4+1.94*sin(PI*t),-7+4.2*sin(PI*t*.96))
- cam.lookAt(x+1.51-.9*t,4.13,-7)
+ cam.position.add(car.position.clone().sub(V(x,4.21,-7)))
+ cam.lookAt(car.position.clone().add(V(1.4,0,0)))
  }else if(inspect){
  const f=inspect,d=4.88,h=max(f.h*1.53,f.w*1.4/cam.aspect)
  cam.fov=2*180/PI*Math.atan(h/(2*d))
@@ -96,6 +160,7 @@ function view(){
  taskLight.position.copy(inspect?inspect.point(-1.69,2.01,2.36):cam.position);cam.updateProjectionMatrix();cam.updateMatrixWorld();sky.position.copy(cam.position)
 }
 function focusStation(f){
+ if(f!==terminal){silence();link.hidden=true;say.textContent=""}
  clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=!!f
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=!!f||s.done;view()
@@ -147,7 +212,7 @@ function pick(x,y){
  if(!c.enabled())continue
  const [a,b]=screenPoint(anchor(c))
  const r=hypot(x-a,y-b)
- if(r<max(25,H*.07)&&r<best){part=c;best=r}
+ if(r<max(25,H*(c.radius||.07))&&r<best){part=c;best=r}
  }
  return part
 }
@@ -156,7 +221,7 @@ function stroke(c){
  const [a,b]=screenPoint(pos.add(v));return [a-x,b-y]
 }
 function choose(x,y){
- if(s.done)return
+ if(s.done){requestAnswer();return}
  const cast=new T.Raycaster()
  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
  let best=6.8,sel
@@ -165,7 +230,7 @@ function choose(x,y){
  const hit=cast.intersectObjects(f===cache?[f.p,pod]:f===drive||f===receiver?[f.p,car]:[f.p],true).find(h=>h.distance<best&&h.object.visible&&h.object.parent.visible)
  if(hit){best=hit.distance;sel=f}
  }
- if(sel)focusStation(sel)
+ if(sel===terminal)requestAnswer();else if(sel)focusStation(sel)
 }
 function down(e){
  if(opening<1){wake();return}
@@ -200,6 +265,7 @@ function move(e){
  s.yaw=h.yaw-dx*3.6/W;s.pitch=clamp(h.pitch-dy*2.28/H,-1.21,1.21)
  }else if(h.part&&h.part.enabled()){
  const c=h.part,[u,v]=h.axis
+ if(c.gesture){c.gesture(h,x,y);return}
  if(c.roll){
  if(!h.rolled&&max(abs(dx),abs(dy))>max(11,hypot(u,v)*.46)){
  h.rolled=true;const moved=c.roll(...(abs(dx)>abs(dy)?[Math.sign(dx),0]:[0,-Math.sign(dy)]))
@@ -263,6 +329,7 @@ document.onvisibilitychange=()=>{
 onresize=resize
 function chase(kind){
  pulse(73,1.8,.184,1.95)
+ if(kind==="rail")loads.rail.curve=route()
  cut={kind,t:0,start:cam.position.clone()}
  clearHands()
 }
@@ -276,7 +343,7 @@ if(host){
  $('titleBack').onclick=()=>{save();if(soundCtx&&soundCtx!==host.audio)soundCtx.close().catch(()=>{});host.close()}
  if(host.audio){wake();if(opening<1){pulse(141,2.32,.124,1.96);pulse(218,1.78,.061,1.29)}}
 }
-resize();focusStation(s.throw===1&&!s.done?receiver:null)
+s.done&&terminal.p.position.set(19.54,5.2,-7);resize();focusStation(s.throw===1&&!s.done?receiver:null)
 function frame(now){
  const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.1);last=now
  if(Math.floor(clock*5)!==Math.floor((clock+dt)*5))renderer.shadowMap.needsUpdate=true
@@ -305,6 +372,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 frame(last)
+if(s.done&&!s.passed)requestAnswer()
 
 // Touch browsers can suppress the compatibility click after a captured drag.
 for(const button of document.querySelectorAll('button')){
