@@ -1,0 +1,33 @@
+name: Build verified Meridian release artifacts
+on:
+  push:
+    branches: [release/meridian-pack-4f26edb05309]
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Confirm pinned tested parent and build exact assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = aaaac2ce7ac62f502371104d7772988f61c1c85c
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/pack-verified-release.yml
+          python3 pack.py
+          sha256sum -c <<'EOF'
+          849346def7e2ac1f860d3ee395816d7f12230c994afac199d389aaed2d7be8ed  index.html
+          e223dbbcfde869152c2f7d3f42764d9eff154978e394b0367e72aec172a7b934  sw.js
+          c379f42adaeed313ca18d3e8bfe42db36ea3aadc6f1db5bf804494f84ac05cc3  dist/Meridian-V.html
+          5ad70f611f3d5c605e1fbf62f13cbed39dcc8d54220344461821302e599ceaf0  dist/Meridian-V-Core.html
+          EOF
+          test "$(git diff --name-only | sort)" = "$(printf '%s\n' dist/Meridian-V-Core.html dist/Meridian-V.html index.html sw.js | sort)"
+          git add index.html sw.js dist/Meridian-V.html dist/Meridian-V-Core.html
+          test "$(git diff --cached --name-only | sort)" = "$(printf '%s\n' dist/Meridian-V-Core.html dist/Meridian-V.html index.html sw.js | sort)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Pack verified release 4f26edb05309'
+          git ls-tree -r HEAD -- index.html sw.js dist/Meridian-V.html dist/Meridian-V-Core.html
+          git push origin HEAD:refs/heads/release/meridian-pack-4f26edb05309
