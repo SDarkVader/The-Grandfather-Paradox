@@ -1,0 +1,538 @@
+'use strict'
+/* Chapter III entirety (2026-12-26): the causeway beyond the terrace.
+   A glimpse of now that cannot be touched. 1916 coast wave-field /
+   1947 fracture workshop / 2280 observation archive / platform lock.
+   Mini-games nested inside puzzles, mechanically connected to their
+   host: lamp-signal repeat, cast-ring timing lock, observation track.
+   Earned parts only; breakable chains with retry, no softlock.
+   No solutions documented. Existing mechanisms untouched. */
+{
+const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
+ bendA:.25,bendB:.7,bendC:.4,stress:0,broke:0,rings:0,cast:0,
+ rate:.3,obs:.65,track:0,arch:0,lockArch:0,lockAsh:0,chain:0,chainBreak:0,
+ done:0,carry:0,sel:''}
+if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
+else s.ch3={...def3,...s.ch3}
+const C=()=>s.ch3
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
+const plain=(c,m=.55,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r})
+const darkP=plain(0x232a36,.6,.45),paleP=plain(0x39434f,.55,.4),brassP=plain(0x8a5a2e,.8,.35),
+ copperP=plain(0x9a4a28,.85,.32),ironP=plain(0x2c2f36,.7,.5),boneP=plain(0xd8d2c4,.15,.6),
+ slateP=plain(0x2e3742,.35,.7),wetP=plain(0x1c2733,.5,.35)
+const tealG=glow(0x2fd8c8),amberG=glow(0xd98a3d),seaG=glow(0x3fae8a),dimG=glow(0x24333d)
+/* direct chapter entry: story prerequisites carried, position at gate */
+if(location.pathname.endsWith('chapter3.html')&&!s.ch3.entered){
+ s.ch3.entered=1;s.ron.part=3;s.ch2.done=1;s.ch2.ash=2;s.ch2.sel='ash'
+ s.x=0;s.z=45.5;s.yaw=PI;s.pitch=0;save()
+}
+
+/* ---------- causeway: terrace south rail opens to a long wet deck ---------- */
+const way=group(scene)
+for(let j=0;j<16;j++){
+ const seg=box(way,j%3?wetP:slateP,0,-.18,48.5+j*1.9,5.6,.36,1.82);seg.castShadow=false
+ box(way,tealG,-2.62,.02,48.5+j*1.9,.06,.05,1.5);box(way,amberG,2.62,.02,48.5+j*1.9,.06,.05,1.5)
+}
+for(const k of sides)for(let j=0;j<9;j++){ /* side decks to era bays */
+ const seg=box(way,j%2?slateP:wetP,k*(3.4+j*1.35),-.18,56,1.28,.36,7.6);seg.castShadow=false
+ const seg2=box(way,j%2?wetP:slateP,k*(3.4+j*1.35),-.18,66,1.28,.36,7.6);seg2.castShadow=false
+}
+for(const k of sides){ /* rails along causeway, banister lights */
+ for(let j=0;j<15;j++){box(way,carbon,k*2.85,.45,48+j*1.9,.09,.9,.09)
+  if(j%2===0)box(way,j%4?tealG:amberG,k*2.85,.95,48+j*1.9,.13,.07,.13)}
+ bar(way,steel,[k*2.85,.92,48],[k*2.85,.92,75],.035)
+}
+/* era floor inlays west/east */
+for(const k of sides)for(const z of[56,66])for(let i=0;i<6;i++)
+ box(way,k<0?brassP:copperP,k*(3.6+i*1.25),.015,z,.7,.03,.16).castShadow=false
+
+/* weather: Storm Calm rain over causeway, sea spray west, dust east, ash south */
+function weather(x,z,w,d,n,color,size,fall,drift){
+ const g=new T.BufferGeometry(),pos=new Float32Array(n*3),seedArr=[]
+ let sd=9871+x*131+z*17
+ const rr=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296)
+ for(let i=0;i<n;i++){pos[i*3]=x+(rr()-.5)*w;pos[i*3+1]=rr()*7;pos[i*3+2]=z+(rr()-.5)*d;seedArr.push(rr())}
+ g.setAttribute('position',new T.BufferAttribute(pos,3))
+ const pts=new T.Points(g,new T.PointsMaterial({size,color,transparent:true,opacity:.5,depthWrite:false}))
+ pts.frustumCulled=false;scene.add(pts)
+ updates.push(dt=>{
+  const a=g.attributes.position.array
+  for(let i=0;i<n;i++){a[i*3+1]-=dt*fall*(0.7+seedArr[i]*.6);a[i*3]+=dt*drift*(seedArr[i]-.3)
+   if(a[i*3+1]<0){a[i*3+1]=7;a[i*3]=x+(seedArr[i]-.5)*w}}
+  g.attributes.position.needsUpdate=true
+ })
+ return pts
+}
+weather(0,61,7,30,700,0x9fc4d8,.035,6.5,.6)      /* rain */
+weather(-11,56,10,9,260,0xd8ecf2,.05,1.1,1.6)    /* sea spray */
+weather(11,56,10,9,180,0xd8b98a,.04,.35,.5)      /* workshop dust */
+weather(0,72,16,10,320,0xc8c6c5,.04,.8,.3)       /* ash fall */
+
+/* ---------- shared machinery (same logic as Chapter II) ---------- */
+const lock={station:null}
+function drag(key,couple,onMove){
+ return (h,x,y)=>{
+  const c=C();if(lock.station)return
+  if(h.base==null){h.base=c[key];h.sx=x;h.sy=y}
+  const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
+  const d=v-c[key];c[key]=v
+  if(couple&&abs(d)>.0001)couple(d)
+  if(onMove)onMove(d)
+  save()
+ }
+}
+function coherenceOf(pairs,cross){
+ let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
+ return clamp(1-Math.sqrt(e+cross*cross)*2.1)
+}
+function releaseMachine(st,ready,onDone,doneAlready){
+ const m={dwell:0,rel:doneAlready?1:0,t:doneAlready?-2:-1}
+ updates.push(dt=>{
+  if(m.rel>=1&&m.t<0)return
+  if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6)
+   if(typeof inspect!=='undefined'&&inspect!==st)focusStation(st)
+   if(m.t>=6){m.rel=1;m.t=-2;lock.station=null;onDone();save();pulse(262,.7,.09,1.5)}
+   return}
+  if(ready()){m.dwell+=dt;if(m.dwell>3.5){m.t=0;lock.station=st;pulse(164,1.4,.1,1.8)}}
+  else m.dwell=max(0,m.dwell-dt*1.5)
+ })
+ return m
+}
+function earnHand(st,obj,stateKey,next,onTake){
+ hand(st,obj,()=>C()[stateKey]===1,(h)=>{
+  if(h.used)return;h.used=true
+  C()[stateKey]=next;C().sel=stateKey;if(onTake)onTake()
+  pulse(220,.5,.08,1.6);save()
+ },.17)
+}
+const tray3=document.createElement('div')
+tray3.id='ch3Tray'
+tray3.style.cssText='position:absolute;right:var(--r);bottom:calc(var(--b) + 108px);display:flex;gap:8px;z-index:5'
+$('shView').appendChild(tray3)
+const names3={tide:'Tide tooth',cast:'Cast interlock',arch:'Archive spindle',carry:'Platform key'}
+let traySig3=''
+updates.push(()=>{
+ const held=['tide','cast','arch','carry'].filter(k=>C()[k]===2)
+ const sig=held.join()+':'+C().sel
+ if(sig===traySig3)return;traySig3=sig;tray3.innerHTML=''
+ for(const k of held){
+  const b=document.createElement('button')
+  b.textContent=names3[k]
+  b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(C().sel===k?'border-color:#fff3db;color:#fff3db':'')
+  b.onclick=()=>{C().sel=C().sel===k?'':k;s.ch2.sel='';traySig3='';save()}
+  tray3.appendChild(b)
+ }
+ tray3.style.display=held.length?'flex':'none'
+})
+
+/* ================= gate at terrace rail — ash key seated by choice ================= */
+const gateSt=station(0,0,47.6,7,4.4,PI)
+gateSt.camera=[0,2.3,7.4];gateSt.aim=[0,1.3,0];gateSt.angle=50
+let gateL,gateR
+{
+ const p=gateSt.p
+ for(const k of sides){panel(p,ironP,k*2.4,1.8,0,.5,3.6,.5,.12);box(p,amberG,k*2.4,3.3,.28,.12,.5,.06)}
+ const top=mesh(p,new T.TorusGeometry(2.4,.15,8,30,PI),ironP,0,3.6,0)
+ label(p,0,4.35,.1,3.2,.3,'CHAPTER THREE')
+ gateL=panel(p,slateP,-1.05,1.35,.1,2.05,2.7,.16,.08)
+ gateR=panel(p,slateP,1.05,1.35,.1,2.05,2.7,.16,.08)
+ for(const k of sides)for(let i=0;i<4;i++)box(k<0?gateL:gateR,k<0?tealG:amberG,k*.5,-.9+i*.6,.12,.5,.06,.05)
+ const sock=group(p,3.3,1.1,.25)
+ panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12)
+ mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
+ box(sock,amberG,0,-.48,.04,.48,.06,.05)
+ hand(gateSt,sock,()=>!C().gate,(h)=>{
+  if(h.used)return;h.used=true
+  if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;s.ch2.sel='';pulse(196,.6,.09,1.6)
+   $('caption').textContent='2361　/　THE CAUSEWAY'}
+  else pulse(82,.3,.07)
+  save()
+ },.18)
+ updates.push(()=>{
+  const open=C().gate?smooth(clamp((clock-(C().gateT||0))/2)):0
+  if(C().gate&&!C().gateT)C().gateT=clock
+  gateL.position.x=-1.05-open*1.9;gateR.position.x=1.05+open*1.9
+ })
+}
+
+/* ================= 1916 — coast wave-field + lamp-signal mini-game =================
+   Era worldview: signalling lamps, harbour engineering, phase by eye.
+   Wave nodes land in a phase field; the lamp mini-game inside the
+   puzzle sets the reference the field must match. */
+const coast=station(-11,0,56,8.5,5.2,PI/2)
+coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
+{
+ const p=coast.p
+ panel(p,ironP,0,1.6,-.6,7.4,3.3,.5,.2)
+ label(p,0,3.6,-.28,1.9,.3,'1916')
+ /* node field: 5x3 landing nodes, heights from phase field */
+ const nodes=[]
+ for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+  const g=group(p,-2.6+i*1.3,.35+j*.12,.35-j*.55)
+  const post=box(g,slateP,0,.3,0,.34,.6,.34)
+  const cap=mesh(g,new T.CylinderGeometry(.3,.38,.22,6),j%2?brassP:copperP,0,.72,0)
+  nodes.push({g,cap,i,j})
+ }
+ /* sea wall + water sheet */
+ box(p,wetP,0,.12,1.15,7.2,.24,1.1).castShadow=false
+ const sheet=box(p,tealG,0,.26,1.15,7.0,.03,.9);sheet.material=tealG
+ /* controls: phase wheel, amplitude lever, clearance gate */
+ const wheel=mesh(p,new T.TorusGeometry(.52,.07,8,32),brassP,-3.1,2.35,.3)
+ for(let i=0;i<4;i++){const a=i/4*PI*2;bar(wheel,brassP,[0,0,0],[cos(a)*.52,sin(a)*.52,0],.045)}
+ const lever=group(p,3.1,1.5,.3);bar(lever,ironP,[0,-.7,0],[0,.7,0],.06)
+ const leverKnob=mesh(lever,new T.IcosahedronGeometry(.17,1),amber,0,.7,0)
+ const gateBar=group(p,0,2.95,.25)
+ bar(gateBar,steel,[-2.8,0,0],[2.8,0,0],.05)
+ for(let i=0;i<7;i++)box(gateBar,i%2?tealG:amberG,-2.4+i*.8,.14,0,.1,.22,.06)
+ /* lamp-signal mini-game: three harbour lamps on the panel */
+ const lamps=[],lampMats=[glow(0xffd9a0),glow(0x9fe8ff),glow(0xa8ffc8)]
+ const seq=[0,2,1,2,0,1] /* signal pattern; shown, then repeated */
+ let showT=-1
+ for(let i=0;i<3;i++){
+  const g=group(p,-1.1+i*1.1,2.35,.32)
+  panel(g,ironP,0,0,-.14,.72,.72,.26,.1)
+  const bulb=mesh(g,new T.IcosahedronGeometry(.2,1),dimG,0,0,.12)
+  lamps.push({g,bulb,i})
+  hand(coast,g,()=>C().tide===0&&C().sig<2,(h)=>{
+   if(h.used)return;h.used=true
+   if(C().sig===0){C().sig=1;C().sigStep=0;showT=clock;pulse(330,.4,.07,1.4)}
+   else if(showT>=0&&clock-showT<seq.length*.85+.6){pulse(90,.25,.06)}
+   else{
+    if(i===seq[C().sigStep]){C().sigStep++;pulse(392+C().sigStep*40,.35,.07,1.4)
+     if(C().sigStep>=seq.length){C().sig=2;pulse(523,.8,.09,1.7)}}
+    else{C().sigStep=0;showT=clock;pulse(74,.4,.09)}
+   }
+   save()
+  },.16)
+ }
+ const tideObj=group(p,0,3.15,.2)
+ for(let i=0;i<5;i++){const t=panel(tideObj,brassP,-.44+i*.22,0,0,.16,.6,.08,.04);t.rotation.z=(i-2)*.18}
+ mesh(tideObj,new T.IcosahedronGeometry(.13,1),cold,0,.42,.06)
+ const lidL=panel(p,ironP,-.62,3.15,.38,1.05,.85,.12,.08),lidR=panel(p,ironP,.62,3.15,.38,1.05,.85,.12,.08)
+ const coh=()=>coherenceOf([[C().phase,.63],[C().amp,.38],[C().clear,.57]],
+  .5*(C().phase-.63)*(C().amp-.38))
+ const m=releaseMachine(coast,()=>C().tide===0&&C().sig===2&&coh()>.93,()=>{C().tide=1},C().tide>=1)
+ const cP=hand(coast,wheel,()=>C().tide===0,drag('phase',d=>{C().amp=clamp(C().amp-d*.34)}),.19)
+ const cA=hand(coast,lever,()=>C().tide===0,drag('amp',d=>{C().clear=clamp(C().clear+d*.28)}),.19)
+ const cC=hand(coast,gateBar,()=>C().tide===0,drag('clear',d=>{C().phase=clamp(C().phase-d*.2)}),.18)
+ cP.view={camera:[-3.4,2.6,3.6],aim:[-3.1,2.2,0],angle:44}
+ cA.view={camera:[3.4,2.2,3.6],aim:[3.1,1.6,0],angle:44}
+ earnHand(coast,tideObj,'tide',2)
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  wheel.rotation.z=c.phase*PI*3
+  lever.rotation.z=(c.amp-.5)*1.1
+  gateBar.position.y=2.95-(c.clear-.5)*.7
+  for(const n of nodes){
+   const hgt=.5+.5*sin((n.i*.85+n.j*1.7)+c.phase*PI*2)*(0.35+c.amp*.85)
+   n.cap.position.y=.45+hgt*.55
+   n.g.position.y=.35+n.j*.12+sin(clock*1.3+n.i+n.j)*(1-k)*.03
+  }
+  sheet.position.y=.24+sin(clock*1.7)*.02
+  /* lamp display: showing sequence, or progress, or solved */
+  lamps.forEach((L,i)=>{
+   let lit=false
+   if(c.sig===2)lit=true
+   else if(showT>=0&&clock-showT<seq.length*.85){
+    const idx=Math.floor((clock-showT)/.85)
+    lit=seq[idx]===i&&(clock-showT)%0.85<.55
+   }else if(c.sig===1)lit=false /* no giveaway: memory only */
+   L.bulb.material=lit?lampMats[i]:dimG
+  })
+  lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
+  tideObj.visible=c.tide<2;tideObj.rotation.y=m.rel*1.4
+ })
+}
+
+/* ================= 1947 — fracture workshop + cast-ring mini-game =================
+   Era worldview: post-war bench engineering, brittle materials.
+   Three rods must be bent into a cast interlock; overstress breaks
+   the chain and the episode retries. Then drifting cast rings must
+   be locked by timing — the mini-game inside the puzzle. */
+const bench=station(11,0,56,8.5,5.2,-PI/2)
+bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
+{
+ const p=bench.p
+ panel(p,ironP,0,1.6,-.6,7.4,3.3,.5,.2)
+ label(p,0,3.6,-.28,1.9,.3,'1947')
+ box(p,slateP,0,.45,.5,7.0,.9,1.6) /* bench top */
+ const rods=[]
+ const rodKeys=['bendA','bendB','bendC']
+ for(let i=0;i<3;i++){
+  const g=group(p,-2.2+i*2.2,.9,.55)
+  panel(g,ironP,0,.25,-.3,1.5,.5,.4,.1) /* vice */
+  const rod=group(g,0,.55,0)
+  for(let seg=0;seg<6;seg++){
+   const sgm=box(rod,seg%2?copperP:brassP,0,seg*.26,0,.13,.3,.13)
+   sgm.position.x=sin(seg*.5)*.05
+  }
+  const tip=mesh(rod,new T.IcosahedronGeometry(.15,1),i===1?amber:cold,0,1.72,0)
+  rods.push({g,rod,tip,i})
+ }
+ /* stress gauge */
+ const gauge=group(p,0,2.9,.3)
+ mesh(gauge,new T.TorusGeometry(.42,.06,8,36),brassP)
+ const needle=bar(gauge,amberG,[0,0,.06],[0,.36,.06],.035)
+ for(let i=0;i<9;i++){const a=-2.2+i*.55;box(gauge,i>6?amberG:edge,sin(a)*.36,cos(a)*.36,.04,.04,.1,.03).rotation.z=-a}
+ /* cast rings mini-game: three rings drift, tap to lock aligned */
+ const rings=[]
+ for(let i=0;i<3;i++){
+  const g=group(p,-1.6+i*1.6,1.15,1.15)
+  const ringM=mesh(g,new T.TorusGeometry(.42,.07,8,36),i%2?steel:bronze)
+  const notch=box(ringM,amberG,0,.42,0,.12,.16,.1)
+  const post=bar(g,ironP,[0,-.75,-.1],[0,-.3,-.1],.05)
+  rings.push({g,ringM,i,locked:false})
+  hand(bench,g,()=>C().cast===0&&C().rings<3&&coh()>.9,(h)=>{
+   if(h.used)return;h.used=true
+   const ang=((clock*(0.55+i*.23)+i*2.1)%(PI*2))
+   const err=Math.min(ang,PI*2-ang)
+   if(err<.42){C().rings++;rings[i].locked=true;pulse(440+C().rings*60,.45,.08,1.5)}
+   else{C().rings=0;rings.forEach(r=>r.locked=false);pulse(74,.4,.09)}
+   save()
+  },.17)
+ }
+ const castObj=group(p,0,3.15,.2)
+ mesh(castObj,new T.TorusGeometry(.4,.09,10,40),bronze)
+ mesh(castObj,new T.TorusGeometry(.4,.09,10,40),steel).rotation.y=PI/2
+ mesh(castObj,new T.IcosahedronGeometry(.14,1),amber,0,0,.05)
+ const lidL=panel(p,ironP,-.62,3.15,.38,1.05,.85,.12,.08),lidR=panel(p,ironP,.62,3.15,.38,1.05,.85,.12,.08)
+ const coh=()=>coherenceOf([[C().bendA,.58],[C().bendB,.36],[C().bendC,.66]],
+  .55*(C().bendA-.58)*(C().bendC-.66))
+ let breakT=-9
+ const m=releaseMachine(bench,()=>C().cast===0&&coh()>.93&&C().rings>=3,()=>{C().cast=1},C().cast>=1)
+ const stressCheck=d=>{
+  C().stress=clamp(C().stress+abs(d)*2.6-.012)
+  if(C().stress>=1&&C().cast===0){ /* chain breaks: episode retry */
+   C().stress=0;C().broke++;C().bendA=.25;C().bendB=.7;C().bendC=.4;C().rings=0
+   rings.forEach(r=>r.locked=false);breakT=clock;pulse(58,.9,.12,1.2);save()
+  }
+ }
+ const c1=hand(bench,rods[0].tip,()=>C().cast===0,drag('bendA',d=>{C().bendB=clamp(C().bendB-d*.36)},stressCheck),.19)
+ const c2=hand(bench,rods[1].tip,()=>C().cast===0,drag('bendB',d=>{C().bendC=clamp(C().bendC+d*.3)},stressCheck),.19)
+ const c3=hand(bench,rods[2].tip,()=>C().cast===0,drag('bendC',d=>{C().bendA=clamp(C().bendA-d*.22)},stressCheck),.19)
+ c1.view={camera:[-3,2.4,3.8],aim:[-2.2,1.7,0],angle:44}
+ c3.view={camera:[3,2.4,3.8],aim:[2.2,1.7,0],angle:44}
+ earnHand(bench,castObj,'cast',2)
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  c.stress=clamp(c.stress-dt*.045)
+  rods.forEach((r,i)=>{
+   const v=c[rodKeys[i]]
+   const snap=clamp(1-(clock-breakT)/.8)
+   r.rod.rotation.z=(v-.5)*1.15+snap*sin(clock*40+i)*.12
+   r.rod.children.forEach((sgm,seg)=>{sgm.rotation.z=(v-.5)*seg*.16})
+  })
+  needle.rotation.z=-2.2+c.stress*4.4
+  rings.forEach((r,i)=>{
+   if(r.locked||c.rings>i)r.ringM.rotation.z=0
+   else r.ringM.rotation.z=clock*(0.55+i*.23)+i*2.1
+   r.g.position.y=1.15+sin(clock*2+i)*(coh()>.9?.04:.01)
+  })
+  lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
+  castObj.visible=c.cast<2;castObj.rotation.y=m.rel*1.6
+ })
+}
+
+/* ================= 2280 — observation archive + tracking mini-game =================
+   Future: sliding panels, touch surfaces, no exposed gears.
+   Parts from the past seat here. The tracking mini-game inside:
+   an orb moves behind sliding panels; observe, then choose. */
+const archSt=station(0,0,68.5,10,5.8,PI)
+archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
+{
+ const p=archSt.p
+ panel(p,darkP,0,1.95,-.7,9.2,4.0,.55,.24)
+ label(p,0,4.3,-.38,1.9,.3,'2280')
+ const sockets={}
+ for(const[key,x]of[['tide',-3.8],['cast',3.8]]){
+  const g=group(p,x,1.0,.2)
+  panel(g,darkP,0,0,-.18,1.05,1.5,.34,.12)
+  mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='tide'?brassP:bronze,0,.25,.12)
+  box(g,key==='tide'?tealG:amberG,0,-.45,.05,.5,.06,.05)
+  sockets[key]=g
+  hand(archSt,g,()=>C()[key]===2,(h)=>{
+   if(h.used)return;h.used=true
+   if(C().sel===key){C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
+   else pulse(82,.3,.07)
+   save()
+  },.18)
+ }
+ /* sliding observation panels + tracked orb */
+ const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.24,1),amber,0,2.5,.45)
+ let trackPhase=0,trackTarget=1,shuffling=0
+ for(let i=0;i<3;i++){
+  const g=group(p,-1.7+i*1.7,2.5,.55)
+  const slab=panel(g,paleP,0,0,0,1.45,1.7,.14,.1)
+  box(g,i===1?tealG:seaG,0,-.65,.1,.7,.06,.05)
+  panels3.push({g,slab,i})
+  hand(archSt,g,()=>C().arch===0&&C().tide===3&&C().cast===3&&C().track<2,(h)=>{
+   if(h.used)return;h.used=true
+   if(C().track===0){C().track=1;shuffling=clock;pulse(330,.4,.07,1.4)}
+   else if(clock-shuffling<4.2){pulse(90,.25,.06)}
+   else{
+    if(i===trackTarget){C().track=2;pulse(523,.8,.09,1.7)}
+    else{C().track=1;shuffling=clock;pulse(74,.4,.09)}
+   }
+   save()
+  },.17)
+ }
+ const ratePad=panel(p,paleP,-1.7,.45,.55,1.7,.85,.2,.1);ratePad.rotation.x=-.5
+ box(p,tealG,-1.7,.71,.68,1.25,.06,.05).rotation.x=-.5
+ const obsPad=panel(p,paleP,1.7,.45,.55,1.7,.85,.2,.1);obsPad.rotation.x=-.5
+ box(p,amberG,1.7,.71,.68,1.25,.06,.05).rotation.x=-.5
+ const archObj=group(p,0,3.7,.2)
+ bar(archObj,steel,[0,-.55,0],[0,.55,0],.06)
+ for(let i=0;i<3;i++){const t=mesh(archObj,new T.TorusGeometry(.3-i*.06,.05,8,32),i%2?tealG:bronze,0,-.3+i*.3,0);t.rotation.x=PI/2}
+ mesh(archObj,new T.IcosahedronGeometry(.13,1),cold,0,.62,.05)
+ const lidL=panel(p,darkP,-.62,3.7,.38,1.05,.95,.12,.08),lidR=panel(p,darkP,.62,3.7,.38,1.05,.95,.12,.08)
+ const seated=()=>C().tide===3&&C().cast===3
+ const coh=()=>coherenceOf([[C().rate,.56],[C().obs,.4]],
+  .55*(C().rate-.56)*(C().obs-.4))
+ const m=releaseMachine(archSt,()=>C().arch===0&&seated()&&C().track===2&&coh()>.93,()=>{C().arch=1},C().arch>=1)
+ const cR=hand(archSt,ratePad,()=>C().arch===0,drag('rate',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
+ const cO=hand(archSt,obsPad,()=>C().arch===0,drag('obs',d=>{C().rate=clamp(C().rate+d*.22)}),.19)
+ cR.view={camera:[-2.8,1.8,3.8],aim:[-1.7,.8,0],angle:44}
+ cO.view={camera:[2.8,1.8,3.8],aim:[1.7,.8,0],angle:44}
+ earnHand(archSt,archObj,'arch',2)
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  /* orb path: visible before shuffle, hidden during, target fixed by phase */
+  if(c.track===1&&clock-shuffling<4.2){
+   trackPhase=(clock-shuffling)/4.2
+   const stops=[1,2,0,1]
+   trackTarget=stops[stops.length-1]
+   const seg=min(2,Math.floor(trackPhase*3)),fr=trackPhase*3-seg
+   orb.visible=trackPhase<.78 /* watch it move, then it hides: track, don't guess */
+   orb.position.x=-1.7+(stops[seg]+(stops[seg+1]-stops[seg])*smooth(fr))*1.7
+  }else{
+   orb.visible=c.track!==1||c.arch>=1
+   orb.position.x=-1.7+(c.track===2?trackTarget:1)*1.7
+  }
+  orb.position.y=2.5+sin(clock*2.4)*.07
+  orb.scale.setScalar(.85+k*.4)
+  panels3.forEach((pn,i)=>{
+   const slide=c.track===1&&clock-shuffling<4.2?sin(trackPhase*PI*6+i*2.1)*.34:0
+   pn.g.position.x=-1.7+i*1.7+slide
+   pn.slab.position.z=c.track===2&&i===trackTarget?.42:0
+  })
+  ratePad.position.y=.45-c.rate*.14;obsPad.position.y=.45-c.obs*.14
+  lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
+  archObj.visible=c.arch<2;archObj.rotation.y=m.rel*1.5
+ })
+}
+
+/* ================= platform lock + glimpse of now =================
+   The station as it should be, behind a time veil: bench, board,
+   clock at 03:17, no train. Seat the archive part and the ash key,
+   then tension the mechanical chain in the order the eras taught.
+   Wrong order breaks the chain; retry. Completion rebuilds a
+   section of platform — and the glimpse changes, unresolved. */
+const platSt=station(0,0,74.5,11,6.2,PI)
+platSt.camera=[0,3.1,10.4];platSt.aim=[0,1.6,0];platSt.angle=54
+let trainLights,figure,veilMat
+{
+ const p=platSt.p
+ /* platform glimpse behind veil */
+ box(p,slateP,0,.3,-2.2,11,.6,3.4).castShadow=false
+ for(let i=0;i<9;i++)box(p,i%2?amberG:dimG,-4.8+i*1.2,.62,-.62,.7,.05,.08)
+ const canopy=panel(p,darkP,0,4.6,-2.4,11,.3,3.6,.12)
+ for(const k of[-4.6,-1.6,1.6,4.6])bar(p,ironP,[k,.6,-3.6],[k,4.5,-3.6],.07)
+ const board=panel(p,ironP,0,3.7,-3.55,4.6,1.0,.16,.08)
+ label(p,0,3.7,-3.42,4.2,.62,'03:17')
+ const benchG=group(p,-2.8,1.0,-2.6)
+ box(benchG,brassP,0,.25,0,2.2,.12,.55);box(benchG,brassP,0,.75,-.28,2.2,.5,.1)
+ for(const k of sides)box(benchG,ironP,k*.95,-.1,0,.12,.6,.5)
+ const clockG=group(p,3.4,3.4,-3.5)
+ mesh(clockG,new T.TorusGeometry(.55,.07,8,40),brassP)
+ bar(clockG,white,[0,0,.06],[.12,.42,.06],.04)
+ bar(clockG,amberG,[0,0,.08],[.34,-.18,.08],.03)
+ /* figure at platform edge, far and still — appears only after lock */
+ figure=group(p,1.9,.6,-1.5)
+ const fMat=plain(0x141a24,.2,.8)
+ mesh(figure,new T.CylinderGeometry(.17,.26,1.15,10),fMat,0,.85,0)
+ mesh(figure,new T.IcosahedronGeometry(.17,1),fMat,0,1.65,0)
+ figure.visible=false
+ /* train lights in the cutting, approach on completion, never arrive */
+ trainLights=group(p,-7.5,1.5,-4.6)
+ for(const k of sides)mesh(trainLights,new T.IcosahedronGeometry(.17,1),white,k*.55,0,0)
+ box(trainLights,darkP,0,.5,-.4,2.2,1.7,.8)
+ trainLights.visible=false
+ /* veil */
+ veilMat=new T.MeshBasicMaterial({color:0x89dfff,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide})
+ const veil=mesh(p,new T.PlaneGeometry(11,5.4),veilMat,0,2.7,-.9);veil.castShadow=false
+ /* lock sockets + decoys */
+ const sockDefs=[
+  {key:'lockArch',x:-2.9,mat:bronze,glowM:tealG,test:()=>C().sel==='arch',seat:()=>{C().arch=3;C().lockArch=1;C().sel=''}},
+  {key:'lockAsh',x:2.9,mat:boneP,glowM:amberG,test:()=>s.ch2.sel==='ash'&&s.ch2.ash===2,seat:()=>{s.ch2.ash=3;s.ch2.sel='';C().lockAsh=1}},
+  {key:'decoyL',x:-4.6,mat:ironP,glowM:seaG,decoy:true},
+  {key:'decoyR',x:4.6,mat:ironP,glowM:seaG,decoy:true},
+ ]
+ let rejectT=-9,rejectX=0
+ for(const d of sockDefs){
+  const g=group(p,d.x,1.25,.15)
+  panel(g,darkP,0,0,-.2,.95,1.7,.36,.12)
+  mesh(g,new T.TorusGeometry(.33,.07,8,28),d.mat,0,.3,.1)
+  box(g,d.glowM,0,-.5,.04,.48,.06,.05)
+  d.g=g
+  hand(platSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
+   if(h.used)return;h.used=true
+   if(d.decoy){rejectT=clock;rejectX=d.x;pulse(74,.34,.09)}
+   else if(d.test()){d.seat();pulse(196,.55,.09,1.6)}
+   else pulse(88,.28,.06)
+   save()
+  },.18)
+ }
+ /* mechanical chain: three tension levers, order taught by eras.
+    Wrong order breaks the chain; the episode retries. */
+ const chainOrder=[0,1,2] /* chronological: 1916 teal, 1947 amber, 2280 sea */,levers=[]
+ let chainBreakT=-9
+ for(let i=0;i<3;i++){
+  const g=group(p,-1.5+i*1.5,.95,.7)
+  panel(g,ironP,0,-.25,-.2,.8,.9,.34,.1)
+  const arm=group(g,0,.1,0)
+  bar(arm,steel,[0,0,0],[0,.85,0],.055)
+  mesh(arm,new T.IcosahedronGeometry(.15,1),[tealG,amberG,seaG][i],0,.92,0)
+  const link=mesh(g,new T.TorusGeometry(.2,.05,8,24),bronze,0,-.62,.12)
+  levers.push({g,arm,link,i})
+  hand(platSt,g,()=>!C().done&&C().lockArch&&C().lockAsh,(h)=>{
+   if(h.used)return;h.used=true
+   if(i===chainOrder[C().chain]){C().chain++;pulse(330+C().chain*70,.45,.08,1.5)}
+   else{C().chain=0;C().chainBreak++;chainBreakT=clock;pulse(58,.8,.11,1.2)}
+   save()
+  },.17)
+ }
+ bar(p,bronze,[-1.5,.33,.82],[0,.33,.82],.04);bar(p,bronze,[0,.33,.82],[1.5,.33,.82],.04)
+ const carryObj=group(p,0,2.6,.3)
+ mesh(carryObj,new T.OctahedronGeometry(.3),boneP)
+ bar(carryObj,brassP,[0,-.6,0],[0,.3,0],.06)
+ for(const k of sides)bar(carryObj,brassP,[k*.2,-.68,0],[k*.2,-.4,0],.045)
+ mesh(carryObj,new T.TorusGeometry(.22,.05,8,28),tealG,0,.48,0)
+ const m=releaseMachine(platSt,()=>!C().done&&C().lockArch&&C().lockAsh&&C().chain>=3,()=>{
+  C().done=1;C().carry=1
+  $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
+  $('saveInfo').textContent='NOW, GLIMPSED　/　CHAPTER FOUR AWAITS'
+ },C().done>=1)
+ earnHand(platSt,carryObj,'carry',2,()=>{
+  $('caption').textContent='2361　/　PLATFORM KEY CARRIED'
+ })
+ updates.push(dt=>{
+  const c=C()
+  const rej=clamp(1-(clock-rejectT)/.7)
+  for(const d of sockDefs)if(d.decoy)d.g.position.x=d.x+(d.x===rejectX?rej*.22*Math.sign(d.x):0)
+  const snap=clamp(1-(clock-chainBreakT)/.8)
+  levers.forEach((L,i)=>{
+   const pulled=chainOrder.indexOf(i)<c.chain
+   L.arm.rotation.z=(pulled?.85:-.15)+snap*sin(clock*38+i*2)*.14
+   L.link.rotation.x=pulled?PI/2:0
+  })
+  veilMat.opacity=.13-m.rel*.07+sin(clock*1.4)*.015
+  figure.visible=m.rel>.45
+  trainLights.visible=m.rel>.25
+  trainLights.position.x=-7.5+m.rel*3.4 /* approaches, stops short */
+  carryObj.visible=c.carry===1
+  carryObj.rotation.y=m.rel*2.4
+  carryObj.position.y=2.6+m.rel*.3
+ })
+}
+/* expose for end-to-end tests (state only, no solutions) */
+window.ch3Stations={gateSt,coast,bench,archSt,platSt}
+}

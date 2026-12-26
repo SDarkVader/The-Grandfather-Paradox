@@ -117,6 +117,12 @@ function ground(x,z){
  return 0
 }
 function legal(x,z){
+ if(s.ch3&&s.ch3.gate){
+  if(hypot(x,z-68.5)<3.4||hypot(x+11,z-56)<2.7||hypot(x-11,z-56)<2.7)return false
+  if(x>=-2.6&&x<=2.6&&z>=46.5&&z<=73)return true
+  if(z>=52.5&&z<=59.5&&x>=-14.5&&x<=14.5&&hypot(x+11,z-56)>2.7&&hypot(x-11,z-56)>2.7)return true
+  if(z>=63.5&&z<=72.5&&x>=-6&&x<=6&&hypot(x,z-68.5)>3.4)return true
+ }
  if(s.ron.part>=1&&x>=-1.3&&x<=1.3&&z>=20.5&&z<=30)return true
  if(s.ron.part>=1&&x>=-15&&x<=15&&z>=29&&z<=47){
   if(hypot(x+10,z-37)<2.6||hypot(x-10,z-37)<2.6||hypot(x,z-44.5)<3.2||hypot(x,z-33.5)<2.4)return false
@@ -189,7 +195,7 @@ $('reset').onclick=()=>{
 }
 $('shBook').onclick=()=>{
  setPause(true);pages.hidden=false
- pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
+ pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.ch3&&s.ch3.tide>=1?'<p>The harbour lamps answered in order, and the water landed where the light said it would.</p>':'')+(s.ch3&&s.ch3.cast>=1?'<p>Three rods, bent until they nearly broke. Nearly is the whole craft.</p>':'')+(s.ch3&&s.ch3.arch>=1?'<p>I watched the orb by not watching it. The archive only opens for that kind of attention.</p>':'')+(s.ch3&&s.ch3.done?'<p>The platform was there. The train was not. She was, for a moment, and then the veil took the moment back. Now is still ahead of me.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
 $('shGuide').onclick=()=>{guide=clock+3.2}
