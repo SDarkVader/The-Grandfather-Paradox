@@ -10,7 +10,7 @@
 const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
  bendA:.25,bendB:.7,bendC:.4,stress:0,broke:0,rings:0,cast:0,
  rate:.3,obs:.65,track:0,arch:0,lockArch:0,lockAsh:0,chain:0,chainBreak:0,
- done:0,carry:0,sel:'',weight:0,bal:.3,latch:0,lockWeight:0,shield:0}
+ done:0,carry:0,sel:'',weight:0,bal:.3,latch:0,lockWeight:0,shield:0,trackTry:0}
 if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
 else s.ch3={...def3,...s.ch3}
 const C=()=>s.ch3
@@ -22,29 +22,51 @@ const darkP=plain(0x232a36,.6,.45),paleP=plain(0x39434f,.55,.4),brassP=plain(0x8
 const tealG=glow(0x2fd8c8),amberG=glow(0xd98a3d),seaG=glow(0x3fae8a),dimG=glow(0x24333d)
 /* direct chapter entry: story prerequisites carried, position at gate */
 const direct3=location.pathname.endsWith('chapter3.html')
+const spawn3=()=>{s.x=-5.6;s.z=45.6;s.yaw=-1.96;s.pitch=-.03}
 if(direct3&&!s.ch3.entered){
  s.ch3.entered=1;s.ron.part=3;s.ch2.done=1;s.ch2.ash=2;s.ch2.sel='ash'
- s.x=0;s.z=42.2;s.yaw=PI;s.pitch=-.04;save()
+ spawn3();save()
 }
-/* unstick: anyone saved nose-against the closed gate is set back to
-   the readable spawn framing (terrace, gate and socket in view) */
-if(direct3&&!s.ch3.gate&&s.z>44.2&&Math.abs(s.x)<3){s.x=0;s.z=42.2;s.yaw=PI;s.pitch=-.04;save()}
+/* unstick: the dilation station stands between the old spawn and the
+   gate; anyone saved inside its footprint or nose-against the gate is
+   set back to the west-lane framing (gate and socket in view) */
+if(direct3&&!s.ch3.gate&&(hypot(s.x,s.z-44.5)<3.2||s.z>44.2&&Math.abs(s.x)<3)){spawn3();save()}
 /* ---------- Chapter III intro: title, story beat, begin/skip ----------
    Direct entry never dumps the player into the scene. */
 if(direct3&&!s.ch3.introSeen){
  const intro=document.createElement('div');intro.id='ch3Intro'
- intro.style.cssText='position:absolute;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(180deg,#030c13d9,#07141fd9 55%,#030c13e6);color:#faedd5'
+ intro.style.cssText='position:absolute;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(180deg,#030c13,#07141f 55%,#030c13);color:#faedd5'
  intro.innerHTML='<small style="letter-spacing:.34em;color:#9ec5fb;font:12px space">2361&nbsp;&nbsp;/&nbsp;&nbsp;THE CAUSEWAY</small>'
   +'<h1 style="font:500 clamp(26px,6vw,54px) space;letter-spacing:.12em;margin:0">THE GRANDFATHER PARADOX</h1>'
   +'<div style="letter-spacing:.3em;color:#8ed0c2;font:13px space">CHAPTER THREE</div>'
   +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried — across the causeway, where now can be seen and not touched.</p>'
+  +'<small style="letter-spacing:.18em;color:#8ed0c2;font:11px space">WALK WITH THE PAD &nbsp;·&nbsp; TAP MACHINERY TO WORK IT &nbsp;·&nbsp; THE EYE FINDS WORK</small>'
   +'<div style="display:flex;gap:12px"><button id="ch3Begin" style="position:static;min-height:48px;padding:0 26px;font:14px space;letter-spacing:.09em">BEGIN</button>'
   +'<button id="ch3Skip" style="position:static;min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button></div>'
  $('shView').appendChild(intro)
- const doneIntro=()=>{s.ch3.introSeen=1;save();intro.remove();if(typeof wake==='function')wake()}
- intro.querySelector('#ch3Begin').onclick=doneIntro
- intro.querySelector('#ch3Skip').onclick=doneIntro
+ let glide=0
+ const doneIntro=begin=>{s.ch3.introSeen=1;save();intro.remove();if(typeof wake==='function')wake()
+  if(begin){glide=1;s.x=-7.6;s.z=44.4;s.yaw=-2.15;s.pitch=.05}
+  else spawn3()
+  note3('A gate across the causeway. A socket beside it, worn bright by use.')}
+ intro.querySelector('#ch3Begin').onclick=()=>doneIntro(true)
+ intro.querySelector('#ch3Skip').onclick=()=>doneIntro(false)
+ updates.push(dt=>{
+  if(!glide)return
+  if(typeof keys!=='undefined'&&Object.values(keys).some(Boolean)){glide=0;return}
+  glide+=dt/4.5;const k=smooth(clamp(glide-1))
+  s.x=-7.6+2*k;s.z=44.4+1.2*k;s.yaw=-2.15+.19*k;s.pitch=.05-.08*k
+  if(glide>=2)glide=0
+ })
+ for(const el of[$('shPad'),canvas])el.addEventListener('pointerdown',()=>{glide=0})
 }
+
+/* state notes: story and place, never instructions or solutions */
+let noteT=0
+function note3(txt,secs=7){const n=$('shNote');if(!n)return;n.textContent=txt;noteT=clock+secs}
+updates.push(()=>{const n=$('shNote');if(n&&noteT&&clock>noteT){n.textContent='';noteT=0}})
+/* tagged static decor, merged at the end for draw calls */
+const S3=o=>{o.userData.st3=1;o.castShadow=false;return o}
 
 /* ---------- causeway: terrace south rail opens to a long wet deck ---------- */
 const way=group(scene)
@@ -60,6 +82,17 @@ for(const k of sides){ /* rails along causeway, banister lights */
  for(let j=0;j<15;j++){box(way,carbon,k*2.85,.45,48+j*1.9,.09,.9,.09)
   if(j%2===0)box(way,j%4?tealG:amberG,k*2.85,.95,48+j*1.9,.13,.07,.13)}
  bar(way,steel,[k*2.85,.92,48],[k*2.85,.92,75],.035)
+}
+for(const k of sides)S3(box(way,ironP,k*2.78,-.02,61,.14,.3,27)) /* kerbs */
+S3(box(way,wetP,0,.005,61,.5,.02,27)) /* centre drainage channel */
+for(let j=0;j<10;j++)S3(box(way,ironP,0,.02,49+j*2.7,.56,.025,.14)) /* drain grates */
+{ /* archive apron: floor under the whole legal archive area */
+ const ap=S3(box(way,slateP,0,-.18,68.6,12.4,.36,8.6));ap.receiveShadow=true
+ for(let i=0;i<7;i++)S3(box(way,i%2?tealG:seaG,-4.5+i*1.5,.015,64.6,1.1,.03,.09))
+ /* counterweight spur: deck, edge and struts down into the dark */
+ const sp=S3(box(way,wetP,3.15,-.18,61,1.7,.36,2.8));sp.receiveShadow=true
+ S3(box(way,amberG,3.95,.02,61,.06,.05,2.6))
+ for(const dz of[-1.1,1.1])S3(bar(way,ironP,[3.9,-.3,61+dz],[2.7,-2.6,61+dz],.06))
 }
 /* era floor inlays west/east */
 for(const k of sides)for(const z of[56,66])for(let i=0;i<6;i++)
@@ -160,9 +193,23 @@ $('shView').appendChild(tray3)
    the inventory trays on the right; nothing overlaps at phone sizes */
 {const st=document.createElement('style')
  st.textContent='#ronWide{bottom:var(--b)!important;left:calc(var(--l) + clamp(96px,31vmin,154px) + 12px)!important}'
-  +'#ronSky{bottom:calc(var(--b) + 162px)!important;right:var(--r)!important}'
-  +'#ronTray{bottom:var(--b)!important}#ch2Tray{bottom:calc(var(--b) + 54px)!important}#ch3Tray{bottom:calc(var(--b) + 108px)!important}'
+  +'#shNote{left:31%!important;width:42%!important}'
  document.head.appendChild(st)}
+/* trays stack from the bottom with no gaps and no floating Sky button;
+   Wide pulls the walking view back instead of sitting dead */
+let wide3=false
+updates.push(()=>{
+ const trays=[$('ronTray'),$('ch2Tray'),tray3].filter(t=>t&&t.style.display!=='none'&&t.children.length)
+ trays.forEach((t,i)=>t.style.bottom='calc(var(--b) + '+(i*54)+'px)')
+ const sky=$('ronSky');if(sky)sky.style.bottom='calc(var(--b) + '+(trays.length*54)+'px)'
+ if(wide3&&typeof inspect!=='undefined'&&!inspect&&s.z>40){cam.fov*=1.16;cam.updateProjectionMatrix()}
+})
+{const wb=$('ronWide')
+ if(wb)wb.onclick=()=>{if(window.ronLock?.on)return
+  if(typeof inspect!=='undefined'&&inspect){
+   if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}
+   else focusStation(null)}
+  else{wide3=!wide3;wb.setAttribute('aria-pressed',wide3)}}}
 const names3={tide:'Tide tooth',cast:'Cast interlock',arch:'Archive spindle',carry:'Platform key',weight:'Counterweight'}
 let traySig3=''
 updates.push(()=>{
@@ -260,6 +307,7 @@ updates.push(dt=>{
  set(beds.ash,.024*near(0,70,16))
  set(beds.station,.03*near(0,74.5,15)*(C().done?1.7:1))
 })
+window.ch3Phys=phys
 /* coherence gauge: era-neutral arc of segments, state not numbers */
 function gaugeArc(p,x,y,z,mat){
  const segs=[]
@@ -270,7 +318,7 @@ function gaugeArc(p,x,y,z,mat){
 
 /* ================= gate at terrace rail — ash key seated by choice ================= */
 const gateSt=station(0,0,47.6,7,4.4,PI)
-gateSt.camera=[0,2.3,7.4];gateSt.aim=[0,1.3,0];gateSt.angle=50
+gateSt.camera=[5.2,2.2,1.6];gateSt.aim=[1.8,1.25,0];gateSt.angle=54
 let gateL,gateR
 {
  const p=gateSt.p
@@ -294,6 +342,9 @@ let gateL,gateR
   for(let i=0;i<4;i++)box(leaf,k<0?tealG:amberG,k*.5,-.9+i*.6,.16,.5,.06,.05)
   for(let i=0;i<3;i++){const hinge=mesh(leaf,new T.CylinderGeometry(.07,.07,.34,10),brassP,k*1.02,-.85+i*.85,.05)}
   box(leaf,steel,k*-.88,0,.16,.09,.9,.06) /* meeting stile handle rail */}
+ const sockRing=mesh(p,new T.TorusGeometry(.52,.03,8,36),amberG,3.3,1.38,.42);sockRing.castShadow=false
+ for(let i=0;i<4;i++){ /* worn guide strips on the terrace floor to the socket */
+  S3(box(scene,i%2?tealG:amberG,-5.3+i*.62,.02,45.9+i*.42,.5,.025,.1)).rotation.y=-.6}
  const sock=group(p,3.3,1.1,.25)
  panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12)
  mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
@@ -301,15 +352,18 @@ let gateL,gateR
  const gateHand=hand(gateSt,sock,()=>!C().gate,(h)=>{
   if(h.used)return;h.used=true
   if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;s.ch2.sel='';phys('clunk',.13,[0,47.6])
-   $('caption').textContent='2361　/　THE CAUSEWAY'}
+   $('caption').textContent='2361　/　THE CAUSEWAY'
+   note3('The causeway. Three eras lean on each other along it, and the platform waits at the end.')}
   else phys('reject',.1,[0,47.6])
   save()
  },.18)
- gateHand.view={camera:[3.4,1.7,3.4],aim:[3.3,1.1,0],angle:44}
+ gateHand.view={camera:[5.8,1.9,2.8],aim:[3.3,1.1,0],angle:44}
  updates.push(()=>{
   if(C().gate&&(!C().gateT||C().gateT>clock))C().gateT=clock-2.1 /* reload: gate stays open */
   const open=C().gate?smooth(clamp((clock-C().gateT)/2)):0
   gateL.position.x=-1.05-open*1.9;gateR.position.x=1.05+open*1.9
+  sockRing.visible=!C().gate
+  if(sockRing.visible){const pu=1+sin(clock*2.6)*.07;sockRing.scale.set(pu,pu,1)}
  })
 }
 
@@ -322,7 +376,18 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
 {
  const p=coast.p
  panel(p,ironP,0,1.6,-.6,7.4,3.3,.5,.2)
- label(p,0,3.6,-.28,1.9,.3,'1916')
+ label(p,0,3.45,-.28,1.9,.3,'1916')
+ for(const bx of[-2.45,0,2.45]){ /* framed harbour bays, recessed centres */
+  S3(panel(p,slateP,bx,1.6,-.34,2.2,2.9,.14,.1))
+  S3(box(p,brassP,bx-1.1,1.6,-.26,.09,2.9,.07));S3(box(p,brassP,bx+1.1,1.6,-.26,.09,2.9,.07))
+  S3(box(p,brassP,bx,3.02,-.26,2.3,.09,.07));S3(box(p,brassP,bx,.18,-.26,2.3,.09,.07))
+  for(let rv=0;rv<5;rv++)S3(box(p,steel,bx-1.1,.45+rv*.58,-.21,.05,.05,.04))
+ }
+ /* conduits: every control runs to the gauge and the sealed lid */
+ S3(pipe(p,copperP,[[-3.1,2.35,.18],[-2.2,1.5,-.1],[-.7,1.05,.3]],.04))
+ S3(pipe(p,copperP,[[3.1,1.5,.18],[2.2,1.2,-.1],[.7,1.05,.3]],.04))
+ S3(pipe(p,brassP,[[0,2.95,.1],[0,2.2,-.15],[0,1.7,.3]],.035))
+ S3(pipe(p,brassP,[[0,1.7,.3],[0,2.5,-.1],[0,3.0,.12]],.035))
  for(let i=0;i<7;i++)box(p,darkP,-3.3+i*1.1,1.6,-.32,.16,3.3,.1) /* back-wall ribs */
  box(p,steel,0,3.18,-.3,7.4,.12,.12);box(p,steel,0,.08,-.3,7.4,.16,.14)
  /* node field: 5x3 landing nodes, heights from phase field */
@@ -335,14 +400,16 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  }
  /* sea wall + water sheet */
  box(p,wetP,0,.12,1.15,7.2,.24,1.1).castShadow=false
- const sheet=box(p,tealG,0,.26,1.15,7.0,.03,.9);sheet.material=tealG
+ const sheet=group(p,0,.26,1.15)
+ for(let i=0;i<9;i++){const ch=box(sheet,i%2?seaG:tealG,-3.1+i*.78,0,0,.6,.03,.85);ch.castShadow=false}
+ for(let i=0;i<10;i++)S3(box(p,ironP,-3.5+i*.78,.3,1.15,.07,.12,.95)) /* channel dividers */
  /* controls: phase wheel, amplitude lever, clearance gate */
  const wheel=mesh(p,new T.TorusGeometry(.52,.07,8,32),brassP,-3.1,2.35,.3)
  for(let i=0;i<4;i++){const a=i/4*PI*2;bar(wheel,brassP,[0,0,0],[cos(a)*.52,sin(a)*.52,0],.045)}
- const lever=group(p,3.1,1.5,.3);bar(lever,ironP,[0,-.7,0],[0,.7,0],.06)
+ const lever=group(p,3.1,1.5,.3);bar(lever,steel,[0,-.7,0],[0,.7,0],.06);mesh(lever,new T.TorusGeometry(.3,.04,8,24),brassP,0,0,-.05)
  const leverKnob=mesh(lever,new T.IcosahedronGeometry(.17,1),amber,0,.7,0)
  const gateBar=group(p,0,2.95,.25)
- bar(gateBar,steel,[-2.8,0,0],[2.8,0,0],.05)
+ bar(gateBar,brassP,[-2.8,0,0],[2.8,0,0],.055)
  for(let i=0;i<7;i++)box(gateBar,i%2?tealG:amberG,-2.4+i*.8,.14,0,.1,.22,.06)
  /* lamp-signal mini-game: three harbour lamps on the panel */
  const lamps=[],lampMats=[glow(0xffd9a0),glow(0x9fe8ff),glow(0xa8ffc8)]
@@ -351,6 +418,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  for(let i=0;i<3;i++){
   const g=group(p,-1.1+i*1.1,2.35,.32)
   panel(g,ironP,0,0,-.14,.72,.72,.26,.1)
+  mesh(g,new T.TorusGeometry(.27,.045,8,24),brassP,0,0,.1)
   const bulb=mesh(g,new T.IcosahedronGeometry(.2,1),dimG,0,0,.12)
   lamps.push({g,bulb,i})
   const lh=hand(coast,g,()=>C().tide===0&&C().sig<2,(h)=>{
@@ -365,6 +433,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
    save()
   },.16);lh.view={camera:[0,2.7,3.8],aim:[0,2.35,0],angle:44}
  }
+ const pips=[];for(let i=0;i<8;i++){const pp=box(p,dimG,-.77+i*.22,1.82,.34,.13,.07,.04);pp.castShadow=false;pips.push(pp)}
  /* harbour scale: masts, crane jib, rigging, mooring bollards */
  for(const mx of[-4.6,4.6]){
   bar(p,ironP,[mx,.2,-.2],[mx,5.6,-.2],.07)
@@ -399,7 +468,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
    n.cap.position.y=.45+hgt*.55
    n.g.position.y=.35+n.j*.12+sin(clock*1.3+n.i+n.j)*(1-k)*.03
   }
-  sheet.position.y=.24+sin(clock*1.7)*.02
+  sheet.position.y=.26+sin(clock*1.7)*.02;sheet.children.forEach((ch,i)=>ch.position.y=sin(clock*2.2+i*1.3)*.015)
   /* lamp display: showing sequence, or progress, or solved */
   lamps.forEach((L,i)=>{
    let lit=false
@@ -410,7 +479,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
    }else if(c.sig===1)lit=false /* no giveaway: memory only */
    L.bulb.material=lit?lampMats[i]:dimG
   })
-  coastGauge(k)
+  coastGauge(k);pips.forEach((pp,i)=>pp.material=c.sig===2||i<c.sigStep?seaG:dimG)
   lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
   tideObj.visible=c.tide<2;tideObj.rotation.y=m.rel*1.4
  })
@@ -430,11 +499,21 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  for(let i=0;i<7;i++)box(p,darkP,-3.3+i*1.1,1.6,-.32,.16,3.3,.1) /* back-wall ribs */
  box(p,steel,0,3.18,-.3,7.4,.12,.12);box(p,steel,0,.08,-.3,7.4,.16,.14)
  box(p,slateP,0,.45,.5,7.0,.9,1.6) /* bench top */
+ for(let i=0;i<4;i++){S3(panel(p,darkP,-2.6+i*1.73,.48,1.32,1.5,.62,.08,.06))
+  S3(bar(p,brassP,[-2.85+i*1.73,.48,1.4],[-2.35+i*1.73,.48,1.4],.03))}
+ S3(pipe(p,copperP,[[-2.2,1.15,.3],[-1.2,2.0,-.1],[-.3,2.75,.2]],.04))
+ S3(pipe(p,copperP,[[2.2,1.15,.3],[1.2,2.0,-.1],[.3,2.75,.2]],.04))
+ S3(pipe(p,brassP,[[0,3.3,.15],[0,3.15,.2]],.04))
+ for(const bx of[-2.45,0,2.45]){S3(panel(p,slateP,bx,1.9,-.34,2.2,2.2,.14,.1))
+  S3(box(p,ironP,bx-1.1,1.9,-.26,.09,2.2,.07));S3(box(p,ironP,bx+1.1,1.9,-.26,.09,2.2,.07))}
  const rods=[]
  const rodKeys=['bendA','bendB','bendC']
  for(let i=0;i<3;i++){
   const g=group(p,-2.2+i*2.2,.9,.55)
   panel(g,ironP,0,.25,-.3,1.5,.5,.4,.1) /* vice */
+  bar(g,steel,[-.85,.25,-.3],[.85,.25,-.3],.045)
+  mesh(g,new T.IcosahedronGeometry(.09,1),brassP,-.92,.25,-.3);mesh(g,new T.IcosahedronGeometry(.09,1),brassP,.92,.25,-.3)
+  mesh(g,new T.TorusGeometry(.17,.035,8,20),steel,0,.62,0).rotation.x=PI/2 /* rod guide ring */
   const rod=group(g,0,.55,0)
   for(let seg=0;seg<6;seg++){
    const sgm=box(rod,seg%2?copperP:brassP,0,seg*.26,0,.13,.3,.13)
@@ -451,10 +530,12 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  /* cast rings mini-game: three rings drift, tap to lock aligned */
  const rings=[]
  for(let i=0;i<3;i++){
-  const g=group(p,-1.6+i*1.6,1.15,1.15)
+  const g=group(p,-1.6+i*1.6,1.46,1.15)
   const ringM=mesh(g,new T.TorusGeometry(.42,.07,8,36),i%2?steel:bronze)
   const notch=box(ringM,amberG,0,.42,0,.12,.16,.1)
-  const post=bar(g,ironP,[0,-.75,-.1],[0,-.3,-.1],.05)
+  const post=bar(g,ironP,[0,-.56,-.1],[0,-.3,-.1],.05)
+  box(g,amberG,0,.56,-.02,.07,.16,.06).castShadow=false /* fixed marker the notch must meet */
+  bar(g,steel,[0,.42,-.12],[0,.56,-.12],.03)
   rings.push({g,ringM,i,locked:false})
   const rh=hand(bench,g,()=>C().cast===0&&C().rings<3&&coh()>.9,(h)=>{
    if(h.used)return;h.used=true
@@ -463,7 +544,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
    if(err<.3){C().rings++;rings[i].locked=true;phys('ring',.11,[11,56])}
    else{C().rings=0;rings.forEach(r=>r.locked=false);phys('reject',.11)}
    save()
-  },.17);rh.view={camera:[0,1.7,3.8],aim:[0,1.15,0],angle:44}
+  },.17);rh.view={camera:[0,1.9,3.8],aim:[0,1.4,0],angle:44}
  }
  /* workshop scale: shelving, hanging lamps, tool silhouettes, dust shaft */
  for(const sx of[-4.3,4.3]){
@@ -484,10 +565,11 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  const lidL=panel(p,ironP,-.62,3.15,.38,1.05,.85,.12,.08),lidR=panel(p,ironP,.62,3.15,.38,1.05,.85,.12,.08)
  const coh=()=>{const T3=benchT();return coherenceOf([[C().bendA,T3.a],[C().bendB,T3.b],[C().bendC,T3.c]],
   .55*(C().bendA-T3.a)*(C().bendC-T3.c))}
- let breakT=-9
+ let breakT=-9,stressT=0
  const m=releaseMachine(bench,()=>C().cast===0&&coh()>.93&&C().rings>=3,()=>{C().cast=1},C().cast>=1)
  const stressCheck=d=>{
-  C().stress=clamp(C().stress+abs(d)*2.6-.012)
+  const now=clock,dt=max(.008,now-stressT);stressT=now
+  C().stress=clamp(C().stress+max(0,abs(d)/dt-.55)*dt*1.9)
   if(C().stress>=1&&C().cast===0){ /* chain breaks: episode retry */
    C().stress=0;C().broke++;C().bendA=.25;C().bendB=.7;C().bendC=.4;C().rings=0
    rings.forEach(r=>r.locked=false);breakT=clock;phys('break',.16,[11,56]);save()
@@ -512,7 +594,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   rings.forEach((r,i)=>{
    if(r.locked||c.rings>i)r.ringM.rotation.z=0
    else r.ringM.rotation.z=clock*(0.68+i*.29)+i*2.1
-   r.g.position.y=1.15+sin(clock*2+i)*(coh()>.9?.04:.01)
+   r.g.position.y=1.46+sin(clock*2+i)*(coh()>.9?.03:.008)
   })
   benchGauge(k)
   if(c.stress>.72&&c.cast===0&&clock-(bench._creak||0)>1.4){bench._creak=clock;phys('creak',.06,[11,56])}
@@ -547,21 +629,31 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
    save()
   },.18);sh.view={camera:[x*.8,1.6,3.6],aim:[x,1.0,0],angle:44}
  }
+ for(const ry of[1.58,3.42]){S3(bar(p,steel,[-2.9,ry,.5],[2.9,ry,.5],.04))
+  S3(box(p,seaG,0,ry+(ry<2?-.12:.12),.42,5.8,.04,.04))}
+ S3(pipe(p,copperP,[[-3.8,1.0,.05],[-2.4,.7,-.1],[-.6,1.05,.3]],.04))
+ S3(pipe(p,copperP,[[3.8,1.0,.05],[2.4,.7,-.1],[.6,1.05,.3]],.04))
+ S3(pipe(p,brassP,[[0,1.7,.3],[0,2.6,-.12],[0,3.45,.12]],.035))
+ for(const bx of[-2.9,0,2.9]){S3(panel(p,slateP,bx,2.0,-.42,2.6,3.4,.12,.12))
+  S3(box(p,ironP,bx-1.3,2.0,-.34,.09,3.4,.07));S3(box(p,ironP,bx+1.3,2.0,-.34,.09,3.4,.07))}
  /* sliding observation panels + tracked orb */
- const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.24,1),amber,0,2.5,.45)
+ const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.22,1),amber,0,2.5,.28)
  let trackPhase=0,trackTarget=1,shuffling=0
  for(let i=0;i<3;i++){
   const g=group(p,-1.7+i*1.7,2.5,.55)
   const slab=panel(g,paleP,0,0,0,1.45,1.7,.14,.1)
+  box(g,darkP,-.68,0,.09,.08,1.7,.06);box(g,darkP,.68,0,.09,.08,1.7,.06)
+  box(g,darkP,0,.8,.09,1.45,.08,.06);box(g,darkP,0,-.8,.09,1.45,.08,.06)
   box(g,i===1?tealG:seaG,0,-.65,.1,.7,.06,.05)
+  for(const ry of[-.92,.92])mesh(g,new T.CylinderGeometry(.07,.07,.1,10),steel,0,ry,-.02).rotation.x=PI/2
   panels3.push({g,slab,i})
   const ph=hand(archSt,g,()=>C().arch===0&&C().tide===3&&C().cast===3&&C().track<2,(h)=>{
    if(h.used)return;h.used=true
-   if(C().track===0){C().track=1;shuffling=clock;phys('shutter',.1,[-11,56])}
+   if(C().track===0){C().track=1;C().trackTry++;shuffling=clock;phys('shutter',.1,[-11,56])}
    else if(clock-shuffling<5.0){phys('reject',.07)}
    else{
     if(i===trackTarget){C().track=2;phys('ring',.1,[-11,56])}
-    else{C().track=1;shuffling=clock;phys('reject',.11)}
+    else{C().track=1;C().trackTry++;shuffling=clock;phys('reject',.11)}
    }
    save()
   },.17);ph.view={camera:[0,2.9,4.0],aim:[0,2.5,0],angle:44}
@@ -596,7 +688,8 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
   /* orb path: visible before shuffle, hidden during, target fixed by phase */
   if(c.track===1&&clock-shuffling<5.0){
    trackPhase=(clock-shuffling)/5.0
-   const stops=[1,2,0,2,1]
+   let sd3=7919+C().trackTry*104729;const rr3=()=>((sd3=Math.imul(sd3,1664525)+1013904223>>>0)/4294967296)
+   const stops=[1];for(let q=0;q<4;q++){let nx=Math.floor(rr3()*3);if(nx===stops[q])nx=(nx+1+Math.floor(rr3()*2))%3;stops.push(nx)}
    trackTarget=stops[stops.length-1]
    const seg=min(3,Math.floor(trackPhase*4)),fr=trackPhase*4-seg
    orb.visible=trackPhase<.66 /* watch it move, then it hides: track, don't guess */
@@ -630,7 +723,6 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
 {
  const p=weightSt.p
  panel(p,ironP,0,1.8,-.55,4.6,3.6,.45,.16)
- label(p,0,3.85,-.3,2.6,.28,'COUNTERWEIGHT')
  const door=panel(p,slateP,0,1.7,.32,3.4,3.2,.14,.08)
  box(door,ironP,-1.62,0,.09,.14,3.2,.09);box(door,ironP,1.62,0,.09,.14,3.2,.09);box(door,ironP,0,1.52,.09,3.4,.14,.09);box(door,ironP,0,-1.52,.09,3.4,.14,.09)
  for(let i=0;i<3;i++)box(door,darkP,0,-.8+i*.8,.1,3.0,.15,.06)
@@ -649,7 +741,9 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  const open3=()=>C().tide>=1||C().cast>=1
  const balCoh=()=>clamp(1-abs(C().bal-.62)*3.2)
  const m=releaseMachine(weightSt,()=>C().weight===0&&open3()&&C().latch>=3&&balCoh()>.9,()=>{C().weight=1},C().weight>=1)
- const cB=hand(weightSt,bob,()=>C().weight===0&&open3(),drag('bal',d=>{if(abs(d)>.02)C().latch=max(0,C().latch-1)}),.19)
+ let balTravel=0
+ const cB=hand(weightSt,bob,()=>C().weight===0&&open3(),drag('bal',d=>{balTravel+=abs(d)
+  if(balTravel>.09){balTravel=0;C().latch=max(0,C().latch-1)}}),.19)
  cB.view={camera:[0,2.0,4.2],aim:[0,1.6,0],angle:44}
  const latchObj=group(p,1.35,.95,.35)
  panel(latchObj,darkP,0,0,-.15,.7,.9,.3,.1)
@@ -686,7 +780,7 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
    Wrong order breaks the chain; retry. Completion rebuilds a
    section of platform — and the glimpse changes, unresolved. */
 const platSt=station(0,0,74.5,11,6.2,PI)
-platSt.camera=[0,3.1,10.4];platSt.aim=[0,1.6,0];platSt.angle=54
+platSt.camera=[0,2.9,4.7];platSt.aim=[0,1.7,0];platSt.angle=58
 let trainLights,figure,veilMat
 {
  const p=platSt.p
@@ -694,6 +788,10 @@ let trainLights,figure,veilMat
  box(p,slateP,0,.3,-2.2,11,.6,3.4).castShadow=false
  for(let i=0;i<9;i++)box(p,i%2?amberG:dimG,-4.8+i*1.2,.62,-.62,.7,.05,.08)
  const canopy=panel(p,darkP,0,4.6,-2.4,11,.3,3.6,.12)
+ for(let i=0;i<9;i++)S3(box(p,ironP,-4.8+i*1.2,4.42,-2.4,.14,.14,3.6))
+ for(let i=0;i<5;i++)S3(box(p,i%2?amberG:tealG,-3.6+i*1.8,4.4,-.75,.5,.06,.06))
+ for(const lx of[-4.6,4.6]){S3(bar(p,ironP,[lx,.6,-1.1],[lx,3.1,-1.1],.05))
+  S3(mesh(p,new T.IcosahedronGeometry(.13,1),amber,lx,3.25,-1.1))}
  for(const k of[-4.6,-1.6,1.6,4.6])bar(p,ironP,[k,.6,-3.6],[k,4.5,-3.6],.07)
  const board=panel(p,ironP,0,3.7,-3.55,4.6,1.0,.16,.08)
  label(p,0,3.7,-3.42,4.2,.62,'03:17')
@@ -788,6 +886,10 @@ let trainLights,figure,veilMat
   },.17);lh.view={camera:[0,1.6,3.9],aim:[0,.95,0],angle:44}
  }
  bar(p,bronze,[-1.5,.33,.82],[0,.33,.82],.04);bar(p,bronze,[0,.33,.82],[1.5,.33,.82],.04)
+ S3(pipe(p,copperP,[[-2.9,1.25,.0],[-2.1,.7,.5],[-1.5,.4,.75]],.04))
+ S3(pipe(p,copperP,[[2.9,1.25,.0],[2.1,.7,.5],[1.5,.4,.75]],.04))
+ S3(pipe(p,brassP,[[0,2.15,.0],[0,1.5,.45],[0,.45,.75]],.04))
+ S3(pipe(p,brassP,[[0,.45,.75],[0,1.6,.4],[0,2.35,.2]],.035))
  const carryObj=group(p,0,2.6,.3)
  mesh(carryObj,new T.OctahedronGeometry(.3),boneP)
  bar(carryObj,brassP,[0,-.6,0],[0,.3,0],.06)
@@ -797,6 +899,7 @@ let trainLights,figure,veilMat
   C().done=1;C().carry=1
   $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
   $('saveInfo').textContent='NOW, GLIMPSED　/　CHAPTER FOUR AWAITS'
+  note3('Now, glimpsed and not touched. The shape holds. Chapter Four waits.',12)
  },C().done>=1)
  earnHand(platSt,carryObj,'carry',2,()=>{
   $('caption').textContent='2361　/　PLATFORM KEY CARRIED'
@@ -819,6 +922,33 @@ let trainLights,figure,veilMat
   carryObj.rotation.y=m.rel*2.4
   carryObj.position.y=2.6+m.rel*.3
  })
+}
+/* merge tagged static decor by material within each root */
+for(const root of[way,gateSt.p,coast.p,bench.p,archSt.p,weightSt.p,platSt.p,scene]){
+ const byMat=new Map(),inv=new T.Matrix4().copy(root.matrixWorld).invert()
+ root.updateMatrixWorld(true)
+ root.traverse(o=>{if(o.isMesh&&o.userData.st3&&o.parent===root||o.isMesh&&o.userData.st3&&root===scene&&o.parent===scene){
+  if(!byMat.has(o.material.uuid))byMat.set(o.material.uuid,{mat:o.material,list:[]})
+  byMat.get(o.material.uuid).list.push(o)}})
+ for(const{mat,list}of byMat.values()){
+  if(list.length<3)continue
+  let total=0;const parts=list.map(o=>{
+   let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
+   if(!g.attributes.normal)g.computeVertexNormals()
+   if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2))
+   total+=g.attributes.position.count;return g})
+  const pos=new Float32Array(total*3),nor=new Float32Array(total*3),uv=new Float32Array(total*2)
+  let off=0
+  for(const g of parts){pos.set(g.attributes.position.array,off*3);nor.set(g.attributes.normal.array,off*3)
+   uv.set(g.attributes.uv.array,off*2);off+=g.attributes.position.count}
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('normal',new T.BufferAttribute(nor,3))
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+  const merged=new T.Mesh(geo,mat);merged.receiveShadow=!!mat.isMeshStandardMaterial
+  root.add(merged);for(const o of list)o.parent.remove(o)
+ }
 }
 /* perf: small decor never casts; panels/machinery keep their shadows */
 for(const st of[gateSt,coast,bench,archSt,weightSt,platSt])st.p.traverse(o=>{

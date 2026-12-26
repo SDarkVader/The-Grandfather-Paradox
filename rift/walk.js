@@ -1,7 +1,7 @@
 'use strict'
 let opening=(!restored&&(host||location.hash==="#arrival"))?0:1
 const pad=$('shPad'),stick=pad.querySelector('b'),back=$('shExit'),arrow=$('shArrow'),menu=$('menu'),pages=$('shPages'),volume=$('shVolume')
-let cut=null,inspect=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false,frameEMA=.016,pixelScale=1
+let cut=null,inspect=null,pinch=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false,frameEMA=.016,pixelScale=1
 let soundCtx,bus,air,muted=false
 const link=$('link'),say=$('spoken'),ask=$('ask'),form=$('passage')
 const dialogue=[
@@ -88,6 +88,8 @@ function wake(){
  if(soundCtx.state!=='running')soundCtx.resume().catch(()=>{})
 }
 function pulse(hz,d=.16,amp=.05,end=.53){
+ if(s.ch3&&s.z>40&&window.ch3Phys){ /* Chapter III: physical sounds only, no beeps */
+  window.ch3Phys(s.z>46&&hz<120?'stepWet':hz<100?'clunk':hz<190?'detent':'shutter',Math.min(.14,amp*1.6));return}
  if(muted||!bus)return
  const c=soundCtx,t=c.currentTime,o=c.createOscillator(),g=c.createGain()
  o.type='triangle';o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*end,t+d)
@@ -119,6 +121,7 @@ function ground(x,z){
 function legal(x,z){
  if(s.ch3&&s.ch3.gate){
   if(hypot(x,z-68.5)<3.4||hypot(x+11,z-56)<2.7||hypot(x-11,z-56)<2.7||hypot(x-3.6,z-61)<.9)return false
+  if(x>=2.6&&x<=3.35&&z>=59.7&&z<=62.3)return true
   if(x>=-2.6&&x<=2.6&&z>=46.5&&z<=73)return true
   if(z>=52.5&&z<=59.5&&x>=-14.5&&x<=14.5&&hypot(x+11,z-56)>2.7&&hypot(x-11,z-56)>2.7)return true
   if(z>=63.5&&z<=72.5&&x>=-6&&x<=6&&hypot(x,z-68.5)>3.4)return true
@@ -176,9 +179,10 @@ function view(){
 function focusStation(f){
  if(f!==terminal){silence();link.hidden=true;say.textContent=""}
  clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=false
- if(f&&!f.baseCam&&f.camera){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
+ if(f&&f.baseCam){f.camera=f.baseCam;f.aim=f.baseAim;f.angle=f.baseAngle;f.baseCam=null}
+ if(f&&!f.baseCam&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}else f.angle=f._angle}
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
- $('shGuide').hidden=!!f||s.done;view()
+ $('shGuide').hidden=(!!f||s.done)&&!(s.ch3&&s.z>40);view()
 }
 $('cityGate').onclick=()=>{if(s.passed){save();location.assign('habitat.html')}}
 function setPause(v){
@@ -198,12 +202,15 @@ $('shBook').onclick=()=>{
  pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.ch3&&s.ch3.tide>=1?'<p>The harbour lamps answered in order, and the water landed where the light said it would.</p>':'')+(s.ch3&&s.ch3.cast>=1?'<p>Three rods, bent until they nearly broke. Nearly is the whole craft.</p>':'')+(s.ch3&&s.ch3.arch>=1?'<p>I watched the orb by not watching it. The archive only opens for that kind of attention.</p>':'')+(s.ch3&&s.ch3.gate?'<p>What rests in one era leans on the next. Nothing here is solved alone; the gauge only tells the truth about all of it at once.</p>':'')+(s.ch3&&s.ch3.weight>=1?'<p>Behind the arch, a counterweight waited for a mechanism to be understood first. Patience, latched at the centre of the swing.</p>':'')+(s.ch3&&s.ch3.done?'<p>The platform was there. The train was not. She was, for a moment, and then the veil took the moment back. Now is still ahead of me.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
-$('shGuide').onclick=()=>{guide=clock+3.2}
+$('shGuide').onclick=()=>{if(inspect&&s.ch3&&s.z>40)focusStation(null);guide=clock+3.2}
 function direction(){
- arrow.hidden=clock>=guide||!!inspect||paused||s.done
+ arrow.hidden=clock>=guide||!!inspect||paused||(s.done&&!(s.ch3&&s.z>40))
  if(arrow.hidden)return
  let pos
- if(s.throw===1)pos=receiver.point(0,.7,0)
+ if(s.ch3&&s.z>40){const c=s.ch3
+  pos=!c.gate?V(-3.3,1.2,47.4):c.tide<2?V(-11,1.6,56):c.cast<2?V(11,1.6,56):
+   c.arch<2?V(0,1.8,68.5):!c.done?V(0,1.8,74.5):V(0,2,74.5)}
+ else if(s.throw===1)pos=receiver.point(0,.7,0)
  else if(s.bearing>=1&&s.clasp>=1){
  pos=s.z>8.23||s.z>0&&s.x>-9?V(-10.25,1.45,8.54):s.x< -9&&s.z>-2.6?V(-10.62,5,-3.78):drive.point(0,0,0)
  }else pos=(s.bearing<1?wreck:field).point(0,0,.2)
@@ -272,6 +279,8 @@ function down(e){
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
  e.currentTarget.setPointerCapture(e.pointerId)
  hands.set(e.pointerId,h)
+ if(hands.size>1&&inspect&&window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)){
+  const hs=[...hands.values()];pinch={d:hypot(hs[0].x-hs[1].x,hs[0].y-hs[1].y),a:inspect.angle};avoid=true;return}
  if(hands.size>1&&(inspect||![...hands.values()].some(h=>h.pad))){avoid=true;return}
  if(h.pad){
  const rect=pad.getBoundingClientRect()
@@ -285,7 +294,13 @@ function down(e){
 }
 function move(e){
  const h=hands.get(e.pointerId)
- if(!h||avoid)return
+ if(!h)return
+ if(pinch&&inspect){const[x,y]=local(e);h.x=x;h.y=y
+  const hs=[...hands.values()]
+  if(hs.length>1){const d=hypot(hs[0].x-hs[1].x,hs[0].y-hs[1].y)
+   if(d>8)inspect.angle=clamp(pinch.a*pinch.d/d,24,66);view()}
+  return}
+ if(avoid)return
  const [x,y]=local(e),dx=x-h.x,dy=y-h.y
  if(h.pad){
  const r=pad.offsetWidth*.33,scale=max(r,hypot(dx,dy))
@@ -353,6 +368,7 @@ function up(e){
  if(inspect===field&&s.clasp===1&&h.from===0&&h.part===field.parts[1])chase('coil')
  if(s.throw===1&&inspect===drive)chase('rail')
  }
+ if(hands.size<2)pinch=null
  if(!hands.size)avoid=false
  save()
 }
@@ -360,7 +376,7 @@ for(const element of [canvas,pad]){
  element.onpointerdown=down;element.onpointermove=move
  element.onpointerup=element.onpointercancel=element.onlostpointercapture=up
 }
-onkeydown=e=>{keys[e.code]=true;if(e.code==='Escape'&&!paused&&!cut&&!s.run)back.click()}
+onkeydown=e=>{keys[e.code]=true;if(e.code==='Escape'&&!cut&&!s.run){if(paused&&!menu.hidden)$('resume').click();else if(!paused)back.click()}}
 onkeyup=e=>delete keys[e.code]
 onblur=()=>{clearHands();save()}
 onpagehide=()=>{clearHands();save()}
@@ -371,7 +387,10 @@ document.onvisibilitychange=()=>{
  }else if(soundCtx?.state==='suspended')soundCtx.resume().catch(()=>{})
 }
 onresize=resize
-addEventListener('wheel',e=>{if(window.ronLock?.on)return;if(inspect&&e.deltaY>24){if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}else focusStation(null)}},{passive:true})
+addEventListener('wheel',e=>{if(window.ronLock?.on)return
+ if(inspect&&window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)){
+  inspect.angle=clamp(inspect.angle*(e.deltaY>0?1.09:.92),24,66);view();return}
+ if(inspect&&e.deltaY>24){if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}else focusStation(null)}},{passive:true})
 function chase(kind){
  pulse(73,1.8,.184,1.95)
  if(kind==="rail")loads.rail.curve=route()
