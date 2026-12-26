@@ -2,7 +2,7 @@
 let opening=(!restored&&(host||location.hash==="#arrival"))?0:1
 const pad=$('shPad'),stick=pad.querySelector('b'),back=$('shExit'),arrow=$('shArrow'),menu=$('menu'),pages=$('shPages'),volume=$('shVolume')
 let cut=null,inspect=null,pinch=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false,frameEMA=.016,pixelScale=1
-let soundCtx,bus,air,muted=false
+let soundCtx,bus,air,airGain,muted=false
 const link=$('link'),say=$('spoken'),ask=$('ask'),form=$('passage')
 const dialogue=[
  "Oh, thank God. I thought I’d gone deaf. I can hear you, but half of me is still over there.",
@@ -78,12 +78,16 @@ function wake(){
  if(!window.AudioContext)return
  if(!soundCtx){
  const ctx=soundCtx=host?.audio||new AudioContext()
- bus=ctx.createGain();bus.connect(ctx.destination);level()
+ bus=ctx.createGain()
+ const limiter=ctx.createDynamicsCompressor()
+ limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=8
+ limiter.attack.value=.004;limiter.release.value=.18
+ bus.connect(limiter).connect(ctx.destination);level()
  const src=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),d=b.getChannelData(0)
  for(let i=0;i<d.length;i++)d[i]=Math.random()-.5
  src.buffer=b;src.loop=true;air=ctx.createBiquadFilter();air.type='lowpass';air.frequency.value=240
- const g=ctx.createGain();g.gain.value=.26
- src.connect(air).connect(g).connect(bus);src.start()
+ airGain=ctx.createGain();airGain.gain.value=.26
+ src.connect(air).connect(airGain).connect(bus);src.start()
  }
  if(soundCtx.state!=='running')soundCtx.resume().catch(()=>{})
 }
@@ -179,8 +183,9 @@ function view(){
 function focusStation(f){
  if(f!==terminal){silence();link.hidden=true;say.textContent=""}
  clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=false
- if(f&&f.baseCam){f.camera=f.baseCam;f.aim=f.baseAim;f.angle=f.baseAngle;f.baseCam=null}
- if(f&&!f.baseCam&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}else f.angle=f._angle}
+ if(f&&f.baseCam){f.camera=f.baseCam;f.aim=f.baseAim;f.baseCam=null}
+ if(f&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
+  else{f.camera=f._cam;f.aim=f._aim;f.angle=f._angle}}
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=(!!f||s.done)&&!(s.ch3&&s.z>40);view()
 }
@@ -191,25 +196,24 @@ function setPause(v){
  paused=v;clearHands();level()
  if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LEVEL ONE   /   LOCAL SAVE'}
 }
-back.onclick=()=>{if(inspect)focusStation(null);else{menu.hidden=false;setPause(true)}}
+back.onclick=()=>{wake();if(inspect)focusStation(null);else{menu.hidden=false;setPause(true)}}
 $('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent='RESTART LEVEL';wake()}
 $('reset').onclick=()=>{
  if($('reset').textContent!=='CONFIRM RESTART'){$('reset').textContent='CONFIRM RESTART';return}
  s=fresh();save();location.reload()
 }
 $('shBook').onclick=()=>{
- setPause(true);pages.hidden=false
+ wake();setPause(true);pages.hidden=false
  pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.ch3&&s.ch3.tide>=1?'<p>The harbour lamps answered in order, and the water landed where the light said it would.</p>':'')+(s.ch3&&s.ch3.cast>=1?'<p>Three rods, bent until they nearly broke. Nearly is the whole craft.</p>':'')+(s.ch3&&s.ch3.arch>=1?'<p>I watched the orb by not watching it. The archive only opens for that kind of attention.</p>':'')+(s.ch3&&s.ch3.gate?'<p>What rests in one era leans on the next. Nothing here is solved alone; the gauge only tells the truth about all of it at once.</p>':'')+(s.ch3&&s.ch3.weight>=1?'<p>Behind the arch, a counterweight waited for a mechanism to be understood first. Patience, latched at the centre of the swing.</p>':'')+(s.ch3&&s.ch3.done?'<p>The platform was there. The train was not. She was, for a moment, and then the veil took the moment back. Now is still ahead of me.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
-$('shGuide').onclick=()=>{if(inspect&&s.ch3&&s.z>40)focusStation(null);guide=clock+3.2}
+$('shGuide').onclick=()=>{wake();if(inspect&&s.ch3&&s.z>40)focusStation(null);guide=clock+3.2}
 function direction(){
  arrow.hidden=clock>=guide||!!inspect||paused||(s.done&&!(s.ch3&&s.z>40))
  if(arrow.hidden)return
  let pos
- if(s.ch3&&s.z>40){const c=s.ch3
-  pos=!c.gate?V(-3.3,1.2,47.4):c.tide<2?V(-11,1.6,56):c.cast<2?V(11,1.6,56):
-   c.arch<2?V(0,1.8,68.5):!c.done?V(0,1.8,74.5):V(0,2,74.5)}
+ if(s.ch3&&s.z>40){
+  pos=window.ch3GuideTarget?V(...window.ch3GuideTarget()):V(0,1.8,61)}
  else if(s.throw===1)pos=receiver.point(0,.7,0)
  else if(s.bearing>=1&&s.clasp>=1){
  pos=s.z>8.23||s.z>0&&s.x>-9?V(-10.25,1.45,8.54):s.x< -9&&s.z>-2.6?V(-10.62,5,-3.78):drive.point(0,0,0)
@@ -217,6 +221,11 @@ function direction(){
  const [a,b,z]=screenPoint(pos),x=z>1?(a<W/2?W:0):a,y=z>1?H*.53:b
  arrow.style.left=clamp(x,32,W-32)-17+'px';arrow.style.top=clamp(y-42,84,H-58)+'px'
  arrow.style.transform='rotate('+(x>W-32?-90:x<32?90:0)+'deg)'
+}
+function legalBody(x,z){
+ if(!(s.ch3&&s.z>40))return legal(x,z)
+ const r=.34
+ return legal(x,z)&&legal(x+r,z)&&legal(x-r,z)&&legal(x,z+r)&&legal(x,z-r)
 }
 function travel(dt){
  if(opening<1||cut||s.run>0&&!s.done||window.ronLock?.on)return
@@ -228,9 +237,9 @@ function travel(dt){
  const x=s.x,z=s.z,stepsN=Math.max(1,Math.ceil(hypot(dx,dz)/.05))
  for(let i=0;i<stepsN;i++){
   const sx=dx/stepsN,sz=dz/stepsN
-  if(legal(s.x+sx,s.z+sz)){s.x+=sx;s.z+=sz}
-  else if(legal(s.x+sx,s.z))s.x+=sx
-  else if(legal(s.x,s.z+sz))s.z+=sz
+  if(legalBody(s.x+sx,s.z+sz)){s.x+=sx;s.z+=sz}
+  else if(legalBody(s.x+sx,s.z))s.x+=sx
+  else if(legalBody(s.x,s.z+sz))s.z+=sz
   else break
  }
  const dist=hypot(s.x-x,s.z-z)
@@ -239,6 +248,25 @@ function travel(dt){
 }
 function anchor(c){return c.anchor?c.anchor():c.o.getWorldPosition(V())}
 function pick(x,y){
+ const ch3Pick=window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)
+ if(ch3Pick){
+  const cast=new T.Raycaster()
+  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
+  let best=Infinity,part
+  for(const c of inspect.parts){
+   if(!c.enabled()||!c.o)continue
+   const hit=cast.intersectObject(c.o,true).find(h=>h.object.visible)
+   if(hit&&hit.distance<best){part=c;best=hit.distance}
+  }
+  if(part)return part
+  best=Infinity
+  for(const c of inspect.parts){
+   if(!c.enabled())continue
+   const [a,b]=screenPoint(anchor(c)),r=hypot(x-a,y-b)
+   if(r<max(30,H*.105)&&r<best){part=c;best=r}
+  }
+  return part
+ }
  let best=Infinity,part
  for(const c of inspect.parts){
  if(!c.enabled())continue
@@ -277,7 +305,7 @@ function down(e){
  if(paused||cut||s.run>0&&!s.done||window.ronLock?.on)return
  wake()
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
- e.currentTarget.setPointerCapture(e.pointerId)
+ try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
  hands.set(e.pointerId,h)
  if(hands.size>1&&inspect&&window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)){
   const hs=[...hands.values()];pinch={d:hypot(hs[0].x-hs[1].x,hs[0].y-hs[1].y),a:inspect.angle};avoid=true;return}
@@ -376,7 +404,11 @@ for(const element of [canvas,pad]){
  element.onpointerdown=down;element.onpointermove=move
  element.onpointerup=element.onpointercancel=element.onlostpointercapture=up
 }
-onkeydown=e=>{keys[e.code]=true;if(e.code==='Escape'&&!cut&&!s.run){if(paused&&!menu.hidden)$('resume').click();else if(!paused)back.click()}}
+onkeydown=e=>{keys[e.code]=true;wake()
+ if(e.code==='Escape'&&!cut&&!s.run){
+  if(!pages.hidden)$('shClose').click() /* journal layer first */
+  else if(paused&&!menu.hidden)$('resume').click()
+  else if(!paused)back.click()}}
 onkeyup=e=>delete keys[e.code]
 onblur=()=>{clearHands();save()}
 onpagehide=()=>{clearHands();save()}
@@ -414,6 +446,11 @@ function frame(now){
  if(frameEMA>.024&&pixelScale>.72){pixelScale-=.08;renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  else if(frameEMA<.013&&pixelScale<1){pixelScale=min(1,pixelScale+.04);renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  if(Math.floor(clock*2)!==Math.floor((clock+dt)*2))renderer.shadowMap.needsUpdate=true
+ const overlay=!menu.hidden||!pages.hidden,filmingNow=opening<1||!!cut||s.run>0&&!s.done
+ for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filmingNow||overlay?'hidden':''
+ for(const id of ['ronTray','ch2Tray','ch3Tray','ronSky','ronWide']){
+  const el=$(id);if(el)el.style.visibility=filmingNow||overlay?'hidden':''}
+ if(overlay)pad.hidden=true
  if(!paused){
  if(cut){
  cut.t=clamp(cut.t+dt/5.8)
@@ -431,9 +468,9 @@ function frame(now){
  }
  const filming=opening<1||!!cut||s.run>0&&!s.done
  $('skip').hidden=!filming
- for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filming?'hidden':''
  pad.hidden=filming;travel(dt);view();simulate(dt);direction()
- if(air)air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
+ if(air){air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
+ if(airGain)airGain.gain.setTargetAtTime(s.z>40?.09:.26,soundCtx.currentTime,.4)}
  renderer.render(scene,cam)
  }
  requestAnimationFrame(frame)

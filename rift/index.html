@@ -5,14 +5,14 @@
 @font-face{font-family:space;src:url(../title/space-grotesk.woff2)}
 *{touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
 body{margin:0;background:#07090f;color:#eaf3ff;overflow:hidden;font:15px space,Arial}
-#edge{pointer-events:none;background:radial-gradient(ellipse,transparent 42%,#03061754 100%)}
+#edge{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,#03061754 100%)}
 aside{position:fixed;inset:0;background:#030710bc;backdrop-filter:blur(10px);display:grid;place-content:center;justify-items:center;gap:14px}
 h1{font:500 clamp(24px,6vw,56px) space;letter-spacing:.1em;margin:0}
 small{letter-spacing:.3em;color:#9ec5fb}
 input{accent-color:#72b2ff;vertical-align:middle}
 aside button{width:auto;border-radius:3px;padding:0 20px;font:14px space;letter-spacing:.09em}
 nav{display:flex;gap:12px}
-#shHall aside button{position:relative;top:0}#edge{position:absolute;inset:0}
+#shHall aside button{position:relative;top:0}
 </style><body class=shWalking><div id=shHall><style>
 #shHall{position:fixed;inset:0;z-index:9999;background:#030c13;overflow:hidden;color:#faedd5;user-select:none;touch-action:none;overscroll-behavior:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom))}
 #shHall *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -23,7 +23,7 @@ nav{display:flex;gap:12px}
 #shHall button:active{background:#814323}
 #shHall [hidden]{display:none!important}
 #shHall svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
-#shExit{left:var(--l)}#shBook{right:var(--r)}#shMute{right:calc(var(--r) + 56px)}#shGuide{right:calc(var(--r) + 112px)}
+#shExit{left:var(--l)}#shBook{right:var(--r)}#shMute{right:calc(var(--r) + 56px)}
 #shHall #shPad{position:absolute;bottom:var(--b);left:var(--l);width:clamp(96px,31vmin,154px);aspect-ratio:1;border:1px solid #a9dcdab3;border-radius:50%;box-shadow:inset 0 0 0 4px #06181d,inset 0 0 0 5px #406267,0 0 25px #040e1699;background:radial-gradient(#2a5056bf,#031219b5);color:#acf2e0}
 #shPad b{position:absolute;top:28%;left:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#617779,#11282d 67%);border:1px solid #b6eee2;box-shadow:0 2px 12px #0009;pointer-events:none}
 #shPad i{position:absolute;left:47%;width:6%;height:6%;top:12%;transform-origin:50% 633%;background:#daead9;clip-path:polygon(50% 0,100% 100%,0 100%)}
@@ -79,4 +79,4 @@ nav{display:flex;gap:12px}
 <small id=saveInfo></small></aside>
 </div></div>
 <script src="../three.min.js"></script>
-<script src="../fracture/world.js"></script><script src="plant.js?v=4"></script><script src="expansion.js?v=2"></script><script src="chapter2.js?v=1"></script><script src="chapter3.js?v=5"></script><script src="../fracture/arrival.js"></script><script src="walk.js?v=6"></script></html>
+<script src="../fracture/world.js"></script><script src="plant.js?v=4"></script><script src="expansion.js?v=2"></script><script src="chapter2.js?v=1"></script><script src="chapter3.js?v=6"></script><script src="../fracture/arrival.js"></script><script src="walk.js?v=7"></script></html>
