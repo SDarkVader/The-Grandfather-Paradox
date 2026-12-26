@@ -462,7 +462,7 @@ $('skipFilm').onclick=()=>{
  view(0)
  syncFilm()
 }
-function syncLens(){$('pad').hidden=false;$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded;const w=$('wide');if(w)w.hidden=!(inspection||Math.abs(zoom-1)>.005)}
+let lensEls=null,lensState='';function syncLens(){if(!lensEls)lensEls=[$('pad'),$('back'),$('wide')];const b=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded,w=!(inspection||Math.abs(zoom-1)>.005),k=b+'/'+w;if(k===lensState)return;lensState=k;lensEls[0].hidden=false;lensEls[1].hidden=b;if(lensEls[2])lensEls[2].hidden=w}
 function resetLook(){stopTransition();inspection=null;zoom=1;focusZoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
@@ -547,7 +547,7 @@ canvas.onpointerdown=e=>{
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
    canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
-   pinch=true;pinchDist=0;pinchZoom=zoom;clearTimeout(longTimer);peekName();floorTap=null
+   pinch=true;{const[a,b]=[...touches.values()];pinchDist=a&&b?a.distanceTo(b):0}pinchZoom=zoom;clearTimeout(longTimer);peekName();floorTap=null
    const interrupted=drag
    drag=null
    interrupted?.c?.end?.()
@@ -606,7 +606,7 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
- if(Math.hypot(dx,dy)>(d.touch&&(d.selection||d.c?.kind==="tap")?11:4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
+ if(Math.hypot(dx,dy)>(d.touch?11:4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
    if(!d.moved||inspection||S.boarded||d.onMachine)return
    yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
@@ -1002,7 +1002,7 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0,skipAdaptiveFrame=false
+let sampleTime=0,sampleN=0,slowFrames=0,lightMode=tabletSurface,fastWindows=0,skipAdaptiveFrame=false
 const forwardVec=new T.Vector3(),soundFrame={}
 function suspendAdaptation(){
  sampleTime=sampleN=fastWindows=0
@@ -1013,7 +1013,7 @@ function adapt(dt){
  // Discard the first resumed frame, but count slow active frames. Cap each
  // sample so one foreground stall cannot stand in for an entire window.
  if(skipAdaptiveFrame){skipAdaptiveFrame=false;return}
- sampleTime+=Math.min(dt,.6);sampleN++
+ sampleTime+=Math.min(dt,.6);sampleN++;slowFrames=(slowFrames<<1|(dt>.05?1:0))&4095;if(renderLevel>0&&[...Array(12)].filter((_,i)=>slowFrames>>i&1).length>=8){renderLevel--;slowFrames=0;renderer.setPixelRatio(renderScale());lightMode=tabletSurface||renderLevel<=1;sampleTime=0;sampleN=0;return}
  if(sampleTime<(tabletSurface?.95:1.6))return
  const average=sampleTime/sampleN,old=renderLevel
  // Keep headroom for fast touches. Raise detail only after several good windows.

@@ -20,4 +20,4 @@ const sfx=(name,i,v=1)=>WorksSound.play(name,i,v)
 function say(){}
 const rust=mat(0x944527),pale=mat(0xf6dfb0),ruby=mat(0xaa301a),mint=flat(0x90e6b3)
 function screw(p,x,y,z,r=.04){let g=group(p,x,y,z);cyl(g,brass,0,0,0,r,r*.46,'z');box(g,black,0,0,r*.24,r*1.39,r*.23,r*.04).rotation.z=2*rnd();return g}
-function nut(p,x,y,z,r,m=brass){let o=mesh(p,new T.CylinderGeometry(r,r,r*.84,6),m,x,y,z);o.rotation.x=pi/2;return o}
+const nutCache=new Map();function nut(p,x,y,z,r,m=brass){let g=nutCache.get(r);if(!g){g=new T.CylinderGeometry(r,r,r*.84,6);nutCache.set(r,g)}let o=mesh(p,g,m,x,y,z);o.rotation.x=pi/2;return o}

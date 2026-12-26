@@ -9,7 +9,7 @@
   const clay=mat(0x97533a), carbon=mat(0x334646), ruby=mat(0xcb4222), edge=mat(0xe0e6d2)
   const flux=flat(0xffed93), fireglass=flat(0xff9b19), quiet=mat(0x9a3821)
   const open=()=>S.dieRear>=lockAngle && S.dieFront<=-lockAngle
-  const sealed=()=>S.dieSlide<.012 && S.dieRear<.07 && S.dieFront>-.07
+  const sealed=()=>S.dieSlide<.012 && S.dieRear<.05 && S.dieFront>-.05
   const cool=()=>S.cured>=1
   const riding=()=>S.bronze>0 && !cool()
   let warnings=new Set(), bleed=0, splatter=0, pourNow=0, fade=0
@@ -111,8 +111,8 @@
         if(S.dieSlide>0&&S.dieSlide<.26)return resist('The moving shoe occupies the cam path.')
         S[id]=-side*cl(-side*v,0,stop)
       },
-      end:()=>{if(Math.abs(S[id])<.19)S[id]=0
-        if(Math.abs(S[id])>1.28)S[id]=-side*stop
+      end:()=>{if(Math.abs(S[id])<.09)S[id]=0
+        if(Math.abs(S[id])>1.36)S[id]=-side*stop
         sfx('latch',F,.55)}
     })
   }

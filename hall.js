@@ -22,7 +22,7 @@ function resize(){
  cam.updateProjectionMatrix()
  renderer.setPixelRatio(renderScale());renderer.setSize(innerWidth,innerHeight)
 }
-onresize=resize;resize()
+let resizeQueued=false;onresize=()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;resize()})};resize()
 function tex(draw,n=512){let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=denseDisplay&&!tabletSurface?8:4;return t}
 // Painted ribbed deck plates. Rivets follow the plate joints.
 function masonry(deck){
@@ -55,8 +55,8 @@ const ringCache=new Map();function ring(p,m,x,y,z,r,t,axis='z',len=tau){const se
 function rod(p,m,a,b,r){let v=V(...b).sub(V(...a)),q=V(...a).addScaledVector(v,.5),o=cyl(p,m,q.x,q.y,q.z,r,v.length());o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());return o}
 function line(p,m,a,r){for(let i=1;i<a.length;i++){rod(p,m,a[i-1],a[i],r);ball(p,m,...a[i],r*1.13)}}
 const soft=tex((c,n)=>{let g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'white');g.addColorStop(.24,'#ffffff80');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,n,n)},256)
-function glow(p,x,y,z,r,color=0xffb554){let o=add(p,new T.Sprite(new T.SpriteMaterial({map:soft,color,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false})),x,y,z);o.scale.setScalar(r)}
-function shadow(p,x,z,w,d,y=.012){let o=mesh(p,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:soft,transparent:true,color:0,opacity:.93,depthWrite:false}),x,y,z);o.rotation.x=-pi/2}
+const glowMats=new Map(),shadowGeo=new T.PlaneGeometry(1,1),shadowMat=new T.MeshBasicMaterial({map:soft,transparent:true,color:0,opacity:.93,depthWrite:false});function glow(p,x,y,z,r,color=0xffb554){let m=glowMats.get(color);if(!m){m=new T.SpriteMaterial({map:soft,color,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false});glowMats.set(color,m)}let o=add(p,new T.Sprite(m),x,y,z);o.scale.setScalar(r);o.raycast=()=>{}}
+function shadow(p,x,z,w,d,y=.012){let o=mesh(p,shadowGeo,shadowMat,x,y,z,w,d,1);o.rotation.x=-pi/2;o.raycast=()=>{}}
 function lamp(p,x,y,z){cyl(p,black,x,y+.31,z,.28,.1);cyl(p,lit,x,y,z,.14,.53);cyl(p,brass,x,y-.29,z,.18,.08);glow(p,x,y,z,2)}
 function plaque(p,str,x,y,z,w){let map=tex((c,n)=>{c.fillStyle='#0b2224';c.fillRect(0,0,n,n);c.strokeStyle=c.fillStyle='#f1f4dc';c.fillRect(6,86,8,340);c.textAlign='center';c.font='bold 59px sans-serif';c.scale(1,5);c.fillText(str,256,70,458)});mesh(p,new T.PlaneGeometry(w,w*.19),new T.MeshBasicMaterial({map}),x,y,z)}
 let hall=group(scene)

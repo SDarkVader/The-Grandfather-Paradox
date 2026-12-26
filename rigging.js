@@ -157,7 +157,7 @@
     plaque(lid,haul?'LIFT  /  I':'FALL  /  II',0,-.281,.025,.48)
     bindCase(lid,cover,lip,{name:'Inspection shutter',kind:'pull',axis:haul?[0,-1,0]:[0,0,-1],
       enabled:()=>S[key]===0,get:()=>S[cover],set:v=>{S[cover]=cl(v,0,.726)},
-      end:()=>{if(S[cover]>.59){S[cover]=.726;sfx('latch',3)}}})
+      end:()=>{if(S[cover]>.59){S[cover]=.726;sfx('latch',3)}else S[cover]=0}})
     function component(parent,finish){
       const g=group(parent)
       if(haul){
@@ -473,7 +473,7 @@
       enabled:()=>S.ringFit&&!S.coreFit,get:()=>S[key],
       hit:()=>[-1.44+s*(1.056-S[key]),1.14,3.298,.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
-      end:()=>{if(Math.abs(S[key]-target)<.048){S[key]=target;sfx('click',4)}}})
+      end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
   }
   let speed=0,runLength=0,inHand=false,clink=0
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
@@ -487,10 +487,10 @@
     set:v=>{S.rail=cl(v,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
-    if(Math.abs(Math.floor(next/tau)-Math.floor(S.spin/tau))&&error()>.05)sfx('grind',4)
+    if(Math.abs(Math.floor(next/tau)-Math.floor(S.spin/tau))&&error()>.035)sfx('grind',4)
     runLength+=diff
     S.spin=next
-    if(Math.abs(runLength)>=tau&&error()<.05&&!S.ringTrue){S.ringTrue=true;sfx('chime',4)}
+    if(Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue){S.ringTrue=true;sfx('chime',4)}
   }
   bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,3.188],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit,get:()=>S.spin,
