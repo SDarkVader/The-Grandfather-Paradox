@@ -96,7 +96,7 @@ function view(){
  taskLight.position.copy(inspect?inspect.point(-1.69,2.01,2.36):cam.position);cam.updateProjectionMatrix();cam.updateMatrixWorld();sky.position.copy(cam.position)
 }
 function focusStation(f){
- clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=!!f
+ clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=false
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=!!f||s.done;view()
 }
@@ -112,7 +112,7 @@ $('reset').onclick=()=>{
 }
 $('shBook').onclick=()=>{
  setPause(true);pages.hidden=false
- pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. We used to count the windows of the 03:17 from the house above the cut.</p>'+(s.done?'<p>I made it across. I still count the windows, even when there is no train.</p>':'')
+ pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. We used to watch the 03:17 pass above the cut, lit windows going by like a held breath.</p>'+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
 $('shGuide').onclick=()=>{guide=clock+3.2}
@@ -129,13 +129,19 @@ function direction(){
  arrow.style.transform='rotate('+(x>W-32?-90:x<32?90:0)+'deg)'
 }
 function travel(dt){
- if(opening<1||inspect||cut||s.run>0&&!s.done)return
+ if(opening<1||cut||s.run>0&&!s.done)return
  let a=Number(!!keys.KeyD)-Number(!!keys.KeyA),b=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  for(const h of hands.values())if(h.pad){a=h.a;b=h.b}
+ if(inspect&&hypot(a,b)>.28)focusStation(null)
+ if(inspect)return
  const speed=dt*3.26/max(1,hypot(a,b)),dx=speed*(a*cos(s.yaw)+b*sin(s.yaw)),dz=speed*(b*cos(s.yaw)-a*sin(s.yaw))
  const x=s.x,z=s.z
- if(legal(s.x+dx,s.z))s.x+=dx
- if(legal(s.x,s.z+dz))s.z+=dz
+ const stepsN=Math.max(1,Math.ceil(hypot(dx,dz)/.05))
+ for(let i=0;i<stepsN;i++){const sx=dx/stepsN,sz=dz/stepsN
+  if(legal(s.x+sx,s.z+sz)){s.x+=sx;s.z+=sz}
+  else if(legal(s.x+sx,s.z))s.x+=sx
+  else if(legal(s.x,s.z+sz))s.z+=sz
+  else break}
  const dist=hypot(s.x-x,s.z-z)
  steps+=dist;bob+=dist*4.7
  if(steps>1.52){steps=0;pulse(98+Math.random()*13,.136,.056);save()}
@@ -292,7 +298,7 @@ function frame(now){
  const filming=opening<1||!!cut||s.run>0&&!s.done
  $('skip').hidden=!filming
  for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filming?'hidden':''
- pad.hidden=filming||!!inspect;travel(dt);view();simulate(dt);direction()
+ pad.hidden=filming;travel(dt);view();simulate(dt);direction()
  if(air)air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
  renderer.render(scene,cam)
  }

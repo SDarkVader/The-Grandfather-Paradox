@@ -244,8 +244,9 @@ function sweep(p,m,x,y,z,r,d,start,len){
  for(let j of sides){
  pipe(dock,edge,[[k*.164,j*.184,-.382],[k*.141,j*.14,-.033],[-k*.139,j*.128,.102]],.046)
  }
- orb(dock,ion,0,0,-.127,.11,.083,.13)
+ orb(dock,carbon,0,0,-.127,.11,.083,.13)
  const c=control(f,rotor,[0,2.32,0],()=>s.flux[i],v=>s.flux[i]=v,()=>s.clasp<.2)
+ c.radius=.16
  c.path=v=>rail.localToWorld(V(1.56*cos(phi(v)),1.56*sin(phi(v)),.55))
  f.tick.push(()=>{shoe.rotation.z=phi(s.flux[i])})
  })

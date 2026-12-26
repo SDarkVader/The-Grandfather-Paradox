@@ -1,7 +1,7 @@
 'use strict'
 let opening=(!restored&&(host||location.hash==="#arrival"))?0:1
 const pad=$('shPad'),stick=pad.querySelector('b'),back=$('shExit'),arrow=$('shArrow'),menu=$('menu'),pages=$('shPages'),volume=$('shVolume')
-let cut=null,inspect=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false
+let cut=null,inspect=null,hands=new Map(),keys={},W,H,portrait,paused=false,guide=0,bob=0,steps=0,last=performance.now(),avoid=false,frameEMA=.016,pixelScale=1
 let soundCtx,bus,air,muted=false
 const link=$('link'),say=$('spoken'),ask=$('ask'),form=$('passage')
 const dialogue=[
@@ -42,6 +42,8 @@ function requestAnswer(){
  if(s.passed){say.textContent='Passage granted.';return}
  if(s.asked&&!s.done){say.textContent='…';return}
  if(s.answered){say.textContent='…';return}
+ if(s.ron.part>=1&&!s.done){say.textContent='The deck is quieter now. Whatever you settled, it is still settling.';return}
+ if(s.bearing>=1||s.clasp>=1){say.textContent='You are carrying pieces of it now. Carrying is not the same as placing.';return}
  speak(s.asked?2:0)
 }
 function askAgain(){requestAnswer()}
@@ -106,15 +108,17 @@ function clearHands(){
 function resize(){
  clearHands()
  portrait=innerWidth<innerHeight;W=max(innerWidth,innerHeight);H=min(innerWidth,innerHeight)
- renderer.setPixelRatio(min(devicePixelRatio,1.6,1430/W));renderer.setSize(W,H,false)
+ renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W));renderer.setSize(W,H,false)
  cam.aspect=W/H;view()
 }
 function ground(x,z){
- if(x< -9&&x>=-13&&z>=-2&&z<=8.75)return (8.75-z)*3.6/10.75
+ if(x< -9&&x>=-13&&z>=-2&&z<=8.75){const step=Math.max(0,Math.min(21,Math.floor((8.75-z)/.512)));return step*3.6/21}
  if(z<=-2&&x<=-4||z<0&&x>=-4)return 3.6
  return 0
 }
 function legal(x,z){
+ if(hypot(x,z-20.5)<4.75)return true
+ if(x>=-1.15&&x<=1.15&&z>=13.8&&z<=20.5)return true
  if(s.done)return x>15.6&&x<19&&z< -3&&z> -10
  if(x>=-12.68&&x<=3.41&&z>=3.63&&z<=14.49&&hypot(x+4.67,z-11.16)>1.94&&(x>=-9||z>=8.3))return true
  if(x>=-12.68&&x<=-9.11&&z>=-2.5&&z<8.7)return true
@@ -161,7 +165,8 @@ function view(){
 }
 function focusStation(f){
  if(f!==terminal){silence();link.hidden=true;say.textContent=""}
- clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=!!f
+ clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=false
+ if(f&&!f.baseCam&&f.camera){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=!!f||s.done;view()
 }
@@ -180,7 +185,7 @@ $('reset').onclick=()=>{
 }
 $('shBook').onclick=()=>{
  setPause(true);pages.hidden=false
- pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. We used to count the windows of the 03:17 from the house above the cut.</p>'+(s.done?'<p>I made it across. I still count the windows, even when there is no train.</p>':'')
+ pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
 $('shGuide').onclick=()=>{guide=clock+3.2}
@@ -197,13 +202,20 @@ function direction(){
  arrow.style.transform='rotate('+(x>W-32?-90:x<32?90:0)+'deg)'
 }
 function travel(dt){
- if(opening<1||inspect||cut||s.run>0&&!s.done)return
+ if(opening<1||cut||s.run>0&&!s.done||window.ronLock?.on)return
  let a=Number(!!keys.KeyD)-Number(!!keys.KeyA),b=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  for(const h of hands.values())if(h.pad){a=h.a;b=h.b}
+ if(inspect&&(hypot(a,b)>.28)){focusStation(null)}
+ if(inspect)return
  const speed=dt*3.26/max(1,hypot(a,b)),dx=speed*(a*cos(s.yaw)+b*sin(s.yaw)),dz=speed*(b*cos(s.yaw)-a*sin(s.yaw))
- const x=s.x,z=s.z
- if(legal(s.x+dx,s.z))s.x+=dx
- if(legal(s.x,s.z+dz))s.z+=dz
+ const x=s.x,z=s.z,stepsN=Math.max(1,Math.ceil(hypot(dx,dz)/.05))
+ for(let i=0;i<stepsN;i++){
+  const sx=dx/stepsN,sz=dz/stepsN
+  if(legal(s.x+sx,s.z+sz)){s.x+=sx;s.z+=sz}
+  else if(legal(s.x+sx,s.z))s.x+=sx
+  else if(legal(s.x,s.z+sz))s.z+=sz
+  else break
+ }
  const dist=hypot(s.x-x,s.z-z)
  steps+=dist;bob+=dist*4.7
  if(steps>1.52){steps=0;pulse(98+Math.random()*13,.136,.056);save()}
@@ -215,7 +227,15 @@ function pick(x,y){
  if(!c.enabled())continue
  const [a,b]=screenPoint(anchor(c))
  const r=hypot(x-a,y-b)
- if(r<max(25,H*(c.radius||.07))&&r<best){part=c;best=r}
+ if(r<max(34,H*(c.radius||.1))&&r<best){part=c;best=r}
+ }
+ if(part)return part
+ const cast=new T.Raycaster()
+ cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
+ for(const c of inspect.parts){
+  if(!c.enabled()||!c.o)continue
+  const hit=cast.intersectObject(c.o,true).find(h=>h.object.visible)
+  if(hit&&hit.distance<best){part=c;best=hit.distance}
  }
  return part
 }
@@ -224,20 +244,20 @@ function stroke(c){
  const [a,b]=screenPoint(pos.add(v));return [a-x,b-y]
 }
 function choose(x,y){
- if(s.done){requestAnswer();return}
+ if(s.done&&hypot(s.x,s.z-20.5)>7){requestAnswer();return}
  const cast=new T.Raycaster()
  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
  let best=6.8,sel
  for(const f of stations){
  if(f===receiver&&s.throw<1||f===drive&&s.throw===1||(f===drive||f===receiver||f===conduit)!==(ground(s.x,s.z)>3.5))continue
- const hit=cast.intersectObjects(f===cache?[f.p,pod]:f===drive||f===receiver?[f.p,car]:[f.p],true).find(h=>h.distance<best&&h.object.visible&&h.object.parent.visible)
+ const hit=cast.intersectObjects(f===cache?[f.p,pod]:f===drive||f===receiver?[f.p,car]:[f.p],true).find(h=>{if(!(h.distance<best&&h.object.visible&&h.object.parent.visible))return false;let o=h.object;while(o){if(o.userData.noChoose)return false;o=o.parent}return true})
  if(hit){best=hit.distance;sel=f}
  }
  if(sel===terminal)requestAnswer();else if(sel)focusStation(sel)
 }
 function down(e){
  if(opening<1){wake();return}
- if(paused||cut||s.run>0&&!s.done)return
+ if(paused||cut||s.run>0&&!s.done||window.ronLock?.on)return
  wake()
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
  e.currentTarget.setPointerCapture(e.pointerId)
@@ -250,6 +270,7 @@ function down(e){
  }else if(inspect&&!inspect.closed){
  h.part=pick(x,y)
  if(h.part){h.from=h.part.read();h.axis=stroke(h.part);pulse(308,.09,.031)}
+  else pulse(72,.18,.05)
  }
 }
 function move(e){
@@ -295,11 +316,21 @@ function move(e){
  }else if(!h.hit&&abs(next-n)>.03){pulse(92,.29,.09);h.hit=true}
  }
 }
+let lastTap={t:0,x:0,y:0}
 function up(e){
  const h=hands.get(e.pointerId);if(!h)return
  hands.delete(e.pointerId)
  if(h.pad)stick.style.transform=''
- if(!avoid&&!h.pad&&!h.drag&&!inspect&&e.type==='pointerup')choose(h.x,h.y)
+ if(!avoid&&!h.pad&&!h.drag&&e.type==='pointerup'&&!window.ronLock?.on){
+  const now=performance.now(),dbl=now-lastTap.t<380&&hypot(h.x-lastTap.x,h.y-lastTap.y)<56
+  lastTap={t:now,x:h.x,y:h.y}
+  if(dbl&&inspect){
+   const part=pick(h.x,h.y)
+   if(part&&part.view&&!inspect.baseCam){inspect.baseCam=inspect.camera;inspect.baseAim=inspect.aim;inspect.baseAngle=inspect.angle;inspect.camera=part.view.camera;inspect.aim=part.view.aim;inspect.angle=part.view.angle;view()}
+   else if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}
+   else focusStation(null)
+  }else if(!inspect)choose(h.x,h.y)
+ }
  if(h.part&&inspect){
  if(inspect===wreck&&s.bearing<1)s.bearing=0
  if(inspect===drive&&s.bearing<2&&s.bearing>1)s.bearing=1
@@ -330,6 +361,7 @@ document.onvisibilitychange=()=>{
  }else if(soundCtx?.state==='suspended')soundCtx.resume().catch(()=>{})
 }
 onresize=resize
+addEventListener('wheel',e=>{if(window.ronLock?.on)return;if(inspect&&e.deltaY>24){if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}else focusStation(null)}},{passive:true})
 function chase(kind){
  pulse(73,1.8,.184,1.95)
  if(kind==="rail")loads.rail.curve=route()
@@ -349,7 +381,10 @@ if(host){
 s.done&&terminal.p.position.set(19.54,5.2,-7);resize();focusStation(s.throw===1&&!s.done?receiver:null)
 function frame(now){
  const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.1);last=now
- if(Math.floor(clock*5)!==Math.floor((clock+dt)*5))renderer.shadowMap.needsUpdate=true
+ frameEMA=frameEMA*.92+elapsed*.08
+ if(frameEMA>.024&&pixelScale>.72){pixelScale-=.08;renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
+ else if(frameEMA<.013&&pixelScale<1){pixelScale=min(1,pixelScale+.04);renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
+ if(Math.floor(clock*2)!==Math.floor((clock+dt)*2))renderer.shadowMap.needsUpdate=true
  if(!paused){
  if(cut){
  cut.t=clamp(cut.t+dt/5.8)
@@ -368,7 +403,7 @@ function frame(now){
  const filming=opening<1||!!cut||s.run>0&&!s.done
  $('skip').hidden=!filming
  for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filming?'hidden':''
- pad.hidden=filming||!!inspect;travel(dt);view();simulate(dt);direction()
+ pad.hidden=filming;travel(dt);view();simulate(dt);direction()
  if(air)air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
  renderer.render(scene,cam)
  }

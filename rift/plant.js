@@ -1,11 +1,20 @@
 'use strict'
 const host=window.frameElement?.hasAttribute('srcdoc')?parent.foldHost:null
 const slot=host?.key||'meridian.rift.level1.fold'
-function fresh(){return {braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:-1.81,z:13.83,yaw:-.045,pitch:.09}}
+function fresh(){return {braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:-1.81,z:13.83,yaw:-.045,pitch:.09,seenTwist:false,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''}}}
 let s=fresh(),volatile=false,restored=false
 try{
  const raw=JSON.parse(localStorage.getItem(slot))
- if(raw&&Object.entries(s).every(([k,v])=>Array.isArray(v)?Array.isArray(raw[k])&&v.length===raw[k].length&&raw[k].every(n=>Number.isFinite(n)&&n===clamp(n)):typeof v==='boolean'?typeof raw[k]==='boolean':Number.isFinite(raw[k]))){s=raw;restored=true}
+ if(raw&&typeof raw==='object'){
+  const def=fresh()
+  for(const[k,v]of Object.entries(def)){
+   if(Array.isArray(v)){if(Array.isArray(raw[k])&&raw[k].length===v.length)s[k]=raw[k]}
+   else if(v&&typeof v==='object'){if(raw[k]&&typeof raw[k]==='object')s[k]={...v,...raw[k]}}
+   else if(typeof v==='boolean'){if(typeof raw[k]==='boolean')s[k]=raw[k]}
+   else if(Number.isFinite(raw[k]))s[k]=raw[k]
+  }
+  restored=true
+ }
 }catch{volatile=true}
 function save(){try{localStorage.setItem(slot,JSON.stringify(s))}catch{volatile=true}}
 const stations=[],updates=[],sides=[-1,1]
@@ -19,7 +28,8 @@ function control(f,o,move,read,write,enabled=()=>true){
  const c={o,move,read,write,enabled}
  f.parts.push(c);return c
 }
-const ring=(p,m,x,y,z,r,d)=>mesh(p,new T.TorusGeometry(r,d,10,64),m,x,y,z)
+const ringCache={}
+const ring=(p,m,x,y,z,r,d)=>{const id=r+','+d;if(!ringCache[id])ringCache[id]=new T.TorusGeometry(r,d,10,64);return mesh(p,ringCache[id],m,x,y,z)}
 function pipe(p,m,path,r=.05){
  return mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(path.map(a=>V(...a))),40,r,8),m)
 }
@@ -51,8 +61,9 @@ function seedBody(p,kind){
  }
  return g
 }
+const shardGeo=new T.OctahedronGeometry(1)
 function shard(p,m,x,y,z,w,h,d){
- const q=mesh(p,new T.OctahedronGeometry(1),m,x,y,z)
+ const q=mesh(p,shardGeo,m,x,y,z)
  q.scale.set(w,h,d);return q
 }
 function hand(f,o,enabled,gesture,radius=.085){
@@ -71,7 +82,7 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
  const free=()=>s.weave===0
  control(f,kernel,[0,-1.22,0],()=>s.bearing,v=>s.bearing=v,()=>free()&&s.clip===2&&s.bearing<1)
  const collar=split(p)
- control(f,collar,[2.43,0,0],()=>s.clip-1,v=>s.clip=1+v,()=>s.clip===1||s.clip>1&&s.clip<2)
+ control(f,collar,[2.43,0,0],()=>s.clip-1,v=>s.clip=1+v,()=>(s.clip===1||s.clip>1&&s.clip<2)&&s.ron.heldSel==='clip')
  f.tick.push(()=>{
   collar.visible=s.clip>=1&&s.bearing<1
   collar.position.set(-2.43*(2-s.clip),-.34,.66)
@@ -83,6 +94,8 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
   const w=group(p,x,y,0)
   mesh(w,new T.SphereGeometry(.39,32,24),rubber)
   const disk=group(w)
+  const seams=[]
+  for(let j=0;j<2;j++){const seam=mesh(w,new T.TorusGeometry(.395,.016,6,40),edge);seam.rotation.y=j*PI/2;seams.push(seam)}
   for(let j=0;j<9;j++){
    const r=ribbon(disk,j%3===0?ion:j%3===1?steel:carbon,t=>{
     const a=t*2.8,l=.37+.54*t*t
@@ -95,11 +108,11 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
    const a=j*PI*2/3
    const q=group(w);q.rotation.z=a
    const blade=ribbon(q,edge,t=>V(.5*cos(t*1.99),.5*sin(t*1.99),.46+.16*sin(PI*t)),.152,PI)
-   const scar=shard(q,amber,.28,.423,.632,.047,.135,.059)
-   scar.rotation.z=1
-   petals.push({q,blade,scar})
+   const scar=mesh(q,new T.SphereGeometry(.075,14,10),amber,.28,.423,.632)
+   const socket=mesh(q,new T.TorusGeometry(.105,.018,6,20),ghost,.28,.423,.60)
+   petals.push({q,blade,scar,socket})
   }
-  return {w,disk,petals}
+  return {w,disk,petals,seams}
  })
  // Nine leaves are carried by overlapping orbits. A turn sends one
  // leaf each way across the two seams and wraps the third underneath.
@@ -113,7 +126,7 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
  }
  // One missing surface is a drain once the recovered collar is installed.
  const currents=[]
- wells.forEach(({w,disk,petals},i)=>{
+ wells.forEach(({w,disk,petals,seams},i)=>{
   let recoil=0
   hand(f,w,()=>!free(),(h,x,y)=>{
    const [a,b]=screenPoint(w.getWorldPosition(V()))
@@ -126,7 +139,7 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
    h.angle=angle
    if(abs(h.arc||0)<PI*.89)return
    const dir=Math.sign(h.arc);h.arc=0
-   const old=s.weave
+   const old=s.weave;s.seenTwist=true
    twist(i,dir);recoil+=dir*2.1
    if(s.clip===2&&(s.weave&16)){s.weave&=~16;pulse(155,.44,.095,2.1)}
    else pulse(85,.28,.055,1.6)
@@ -141,9 +154,10 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
    recoil*=Math.exp(-8*dt)
    disk.rotation.z=clock*(free()?.16:.72)*(i===1?-1:1)+recoil
    disk.rotation.x=.36*sin(clock*.58+i)
-   petals.forEach(({q,scar,blade},j)=>{
+   seams.forEach((seam,j)=>{seam.rotation.z=disk.rotation.z;seam.rotation.x=disk.rotation.x})
+   petals.forEach(({q,scar,blade,socket},j)=>{
     const full=!!(s.weave&(1<<(3*i+j)))
-    scar.visible=full;blade.material.color.copy(full?steel.color:carbon.color)
+    scar.visible=full;socket.visible=!full;blade.material.color.copy(full?steel.color:carbon.color)
     q.rotation.z=j*2*PI/3+recoil
     q.position.z=.08*sin(clock*1.5+j)+.21*full
    })
@@ -159,7 +173,7 @@ const wreck=station(-4.48,1.62,1.72,6.1,3.42,.16)
  // Black vanes part as each captive surface escapes.
  for(let j=0;j<42;j++){
   const a=j*PI*2/42
-  const q=shard(p,j%4?carbon:armor,0,0,0,.195,.81,.29)
+  const q=shard(p,j%4?carbon:armor,0,0,0,.195,.81,.29);q.userData.keep=true
   q.rotation.z=a-PI/2+.39
   updates.push(dt=>{
    const r=1.23+.39*sin(a*3+1.5)+.11*cos(j*7)
@@ -198,8 +212,9 @@ const cache=station(-4.4,0,11,3.3,2.52,1.14)
 }
 // Each skin keeps its local polarity as the whole seed turns.
 const field=station(5.022,1.86,7.23,4.14,3.64,-PI/2)
+const orbGeo=new T.SphereGeometry(1,32,20)
 function orb(p,m,x,y,z,a,b,d){
- const o=mesh(p,new T.SphereGeometry(1,32,20),m,x,y,z)
+ const o=mesh(p,orbGeo,m,x,y,z)
  o.scale.set(a,b,d);return o
 }
 function sweep(p,m,x,y,z,r,d,start,len){
@@ -227,7 +242,7 @@ function sweep(p,m,x,y,z,r,d,start,len){
  }
  control(f,body,[-1.29,.31,0],()=>s.clasp,v=>s.clasp=v,()=>s.peel===3&&s.clasp<1)
  const fin=vane(p)
- control(f,fin,[-1.9,.18,0],()=>s.fin-1,v=>s.fin=1+v,()=>s.fin>=1&&s.fin<2)
+ control(f,fin,[-1.9,.18,0],()=>s.fin-1,v=>s.fin=1+v,()=>s.fin>=1&&s.fin<2&&s.ron.heldSel==='fin')
  function axis(n){return V(...[1,2,3].map(i=>abs(n)===i?Math.sign(n):0))}
  for(const [i,[front,up]] of keys.entries()){
   const skin=group(heart),r=1.38-i*.29
@@ -288,12 +303,15 @@ const drive=station(-4,3.6,-7,20,9)
 const receiver=station(-5.8,3.6,-7,6.76,4.76)
 const car=group(scene,-5.8,4.21,-7)
 const span=(i,l)=>V(-1.8+i*2.5,.61+1.53*sin(PI*i/8),l*2.51)
+let pathCacheKey=-1,pathCache=[0]
 const pathOf=()=>{
+ if(s.trace===pathCacheKey)return pathCache
  let n=s.trace,a=[0]
  while(n){a.push(a.at(-1)+(n%4)-2);n=Math.floor(n/4)}
- return a
+ pathCacheKey=s.trace;pathCache=a;return a
 }
 const waterline=()=>pathOf().length===5
+let routeCache=null,routeCacheKey=-1
 const route=()=>{
  const a=pathOf()
  return new T.CatmullRomCurve3([...a,...a.slice(0,-1).reverse().map(l=>-l)].map((l,i)=>span(i,l).add(drive.p.position)))
@@ -314,7 +332,7 @@ const route=()=>{
   })
  }
  const wire=braid(p);wire.scale.setScalar(2.32)
- control(f,wire,[2.24,0,0],()=>s.braid-1,v=>s.braid=1+v,()=>s.braid>=1&&s.braid<2)
+ control(f,wire,[2.24,0,0],()=>s.braid-1,v=>s.braid=1+v,()=>s.braid>=1&&s.braid<2&&s.ron.heldSel==='braid')
  f.tick.push(()=>{
   wire.visible=s.braid>=1&&!s.run;wire.position.set(-.44-2.24*(2-s.braid)+20*s.run,.64,0)
  })
@@ -325,11 +343,13 @@ const route=()=>{
   if(abs(l)>min(i,8-i,2)||i===4&&l!==0)continue
   const g=group(p);g.position.copy(span(i,l))
   const bad=blocked(i,l)
-  const seed=shard(g,bad?amber:cold,0,0,0,.185,.48,.185)
+  g.userData.noChoose=true
+  const seed=shard(g,(bad?amber:cold).clone(),0,0,0,.185,.48,.185)
+  seed.material.transparent=true
   const flakes=[]
   for(let j=0;j<9;j++){
    const a=j*PI*2/9
-   const q=shard(g,j%2?carbon:steel,.65*cos(a),0,.65*sin(a),.135,.64,.135)
+   const q=shard(g,j%2?carbon:steel,.65*cos(a),0,.65*sin(a),.135,.64,.135);q.userData.keep=true
    flakes.push(q)
   }
   banks.push({i,l,seed,flakes,bad})
@@ -362,7 +382,11 @@ const route=()=>{
  const matter=new T.InstancedMesh(new T.OctahedronGeometry(1),armor,8*54)
  matter.frustumCulled=false;p.add(matter)
  const q=new T.Object3D(),rise=Array(8).fill(0)
+ let driveTick=0
  updates.push(dt=>{
+  driveTick++
+  const nearDrive=cam.position.distanceToSquared(drive.p.position)<420||s.run>0
+  if(!nearDrive&&driveTick%6)return
   const a=pathOf(),n=a.length-1
   tip.visible=s.bearing===2&&s.throw<1;echo.visible=s.clasp===2&&s.throw<1
   tip.position.copy(span(n,a[n]));echo.position.copy(span(8-n,-a[n]))
@@ -374,6 +398,7 @@ const route=()=>{
    seed.parent.visible=present
    const live=i<=n?a[i]===l:i>=8-n&&a[8-i]===-l
    seed.visible=!live
+   seed.material.opacity=(s.bearing===2&&s.clasp===2&&s.braid===2)?.95:.38
    flakes.forEach((o,j)=>{
     o.rotation.z=cos(j*.698)*(bad?-.64:1.18)
     o.rotation.x=-sin(j*.698)*(bad?-.64:1.18)
@@ -418,7 +443,7 @@ const route=()=>{
  },.32)
  updates.push(dt=>{
   if(!s.run)car.position.copy(span(0,0)).add(drive.p.position)
-  else car.position.copy(route().getPointAt(s.run))
+  else{if(routeCacheKey!==s.trace){routeCacheKey=s.trace;routeCache=route()}car.position.copy(routeCache.getPointAt(s.run))}
   car.visible=s.throw===1&&cut?.kind!=='rail'
   car.rotation.x=spin+clock*(s.run?2.5:.25)
   petals.forEach((q,i)=>{
@@ -518,7 +543,7 @@ terminal.camera=[0,.03,3.97];terminal.aim=[0,.04,0];terminal.angle=51
 const filaments=[]
 for(let j=0;j<46;j++){
  const a=j*2.39996
- const q=shard(terminal.p,j%5?carbon:ion,0,0,0,.043,.36,.063)
+ const q=shard(terminal.p,j%5?carbon:ion,0,0,0,.043,.36,.063);q.userData.keep=true
  q.rotation.z=.18*sin(a*3)
  filaments.push(q)
 }
