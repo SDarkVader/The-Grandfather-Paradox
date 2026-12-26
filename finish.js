@@ -41,7 +41,7 @@
    if(!m?.isMeshPhongMaterial)return
    if(!m.transparent){
      o.receiveShadow=true
-     o.castShadow=o.parent.userData.architecture?m===hub.seam||o.userData.sunshade===true:o.parent!==hall&&o.parent!==scene&&Math.abs(o.getWorldPosition(V()).z)<10
+     const ws=o.getWorldScale(V());o.castShadow=(o.parent.userData.architecture?m===hub.seam||o.userData.sunshade===true:o.parent!==hall&&o.parent!==scene&&Math.abs(o.getWorldPosition(V()).z)<10)&&Math.max(Math.abs(ws.x),Math.abs(ws.y),Math.abs(ws.z))>.075
    }
    if(m.userData.coating!==undefined){
      m.envMap=cubeMap;m.reflectivity=m.userData.coating;m.combine=T.MixOperation
@@ -57,7 +57,7 @@
    m.envMap=cubeMap;m.reflectivity=rim?.205:.067;m.combine=T.MixOperation
  })
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
- sun.castShadow=true;renderer.shadowMap.autoUpdate=!tabletSurface;const shadowSize=tabletSurface?1024:denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
+ sun.castShadow=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;const shadowSize=tabletSurface?1024:denseDisplay?2048:1536;sun.shadow.mapSize.set(shadowSize,shadowSize)
  Object.assign(sun.shadow.camera,{left:-13,right:13,top:11,bottom:-12,near:.3,far:48})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00012

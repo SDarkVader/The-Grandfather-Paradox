@@ -51,7 +51,7 @@ const group=(p,...a)=>add(p,new T.Group,...a),cube=new T.BoxGeometry(),cylinder=
 function mesh(p,g,m,x,y,z,a=1,b=1,c=1){let o=add(p,new T.Mesh(g,m),x,y,z);o.scale.set(a,b,c);return o}
 const box=(p,m,x,y,z,a,b,c)=>mesh(p,cube,m,x,y,z,a,b,c),ball=(p,m,x,y,z,r)=>mesh(p,sphere,m,x,y,z,r,r,r)
 function cyl(p,m,x,y,z,r,h,axis='y'){let o=mesh(p,cylinder,m,x,y,z,r,h,r);if(axis=='z')o.rotation.x=pi/2;if(axis=='x')o.rotation.z=pi/2;return o}
-function ring(p,m,x,y,z,r,t,axis='z',len=tau){let o=mesh(p,new T.TorusGeometry(r,t,8,denseGeometry&&r>.17?112:64,len),m,x,y,z);if(axis=='y')o.rotation.x=pi/2;if(axis=='x')o.rotation.y=pi/2;return o}
+const ringCache=new Map();function ring(p,m,x,y,z,r,t,axis='z',len=tau){const seg=denseGeometry&&r>.17?112:64,key=r+'/'+t+'/'+seg+'/'+len;let g=ringCache.get(key);if(!g){g=new T.TorusGeometry(r,t,8,seg,len);ringCache.set(key,g)}let o=mesh(p,g,m,x,y,z);if(axis=='y')o.rotation.x=pi/2;if(axis=='x')o.rotation.y=pi/2;return o}
 function rod(p,m,a,b,r){let v=V(...b).sub(V(...a)),q=V(...a).addScaledVector(v,.5),o=cyl(p,m,q.x,q.y,q.z,r,v.length());o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());return o}
 function line(p,m,a,r){for(let i=1;i<a.length;i++){rod(p,m,a[i-1],a[i],r);ball(p,m,...a[i],r*1.13)}}
 const soft=tex((c,n)=>{let g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'white');g.addColorStop(.24,'#ffffff80');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,n,n)},256)
@@ -134,7 +134,7 @@ let dust=new T.BufferGeometry;dust.setAttribute('position',new T.Float32BufferAt
 function batch(root,deep=false){let groups=new Map(),arr=[];root.updateWorldMatrix(true,true);let inv=root.matrixWorld.clone().invert()
 function pick(o){if(o.isMesh&&!o.material.transparent&&o.geometry!==undefined&&!o.children.length&&[cube,cylinder,sphere].includes(o.geometry)){let k=o.geometry.uuid+o.material.uuid;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}}
 if(deep)root.traverse(o=>{if(o.parent!==shaft)pick(o)});else root.children.forEach(pick)
-for(let a of groups.values())if(a.length>3){let o=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);a.forEach((v,i)=>{o.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,v.matrixWorld));v.removeFromParent()});root.add(o)}}
+for(let a of groups.values())if(a.length>1){let o=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);a.forEach((v,i)=>{o.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,v.matrixWorld));v.removeFromParent()});root.add(o)}}
 batch(hall,true);for(let g of [mill,...valves,pulley,shaft])batch(g)
 // The reinforced floor persists under the later reconstruction.
 const lineShaftWorks=hall.children.filter(o=>o.material!==floor)
