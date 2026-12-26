@@ -21,9 +21,29 @@ const darkP=plain(0x232a36,.6,.45),paleP=plain(0x39434f,.55,.4),brassP=plain(0x8
  slateP=plain(0x2e3742,.35,.7),wetP=plain(0x1c2733,.5,.35)
 const tealG=glow(0x2fd8c8),amberG=glow(0xd98a3d),seaG=glow(0x3fae8a),dimG=glow(0x24333d)
 /* direct chapter entry: story prerequisites carried, position at gate */
-if(location.pathname.endsWith('chapter3.html')&&!s.ch3.entered){
+const direct3=location.pathname.endsWith('chapter3.html')
+if(direct3&&!s.ch3.entered){
  s.ch3.entered=1;s.ron.part=3;s.ch2.done=1;s.ch2.ash=2;s.ch2.sel='ash'
- s.x=0;s.z=45.5;s.yaw=PI;s.pitch=0;save()
+ s.x=0;s.z=42.2;s.yaw=PI;s.pitch=-.04;save()
+}
+/* unstick: anyone saved nose-against the closed gate is set back to
+   the readable spawn framing (terrace, gate and socket in view) */
+if(direct3&&!s.ch3.gate&&s.z>44.2&&Math.abs(s.x)<3){s.x=0;s.z=42.2;s.yaw=PI;s.pitch=-.04;save()}
+/* ---------- Chapter III intro: title, story beat, begin/skip ----------
+   Direct entry never dumps the player into the scene. */
+if(direct3&&!s.ch3.introSeen){
+ const intro=document.createElement('div');intro.id='ch3Intro'
+ intro.style.cssText='position:absolute;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(180deg,#030c13d9,#07141fd9 55%,#030c13e6);color:#faedd5'
+ intro.innerHTML='<small style="letter-spacing:.34em;color:#9ec5fb;font:12px space">2361&nbsp;&nbsp;/&nbsp;&nbsp;THE CAUSEWAY</small>'
+  +'<h1 style="font:500 clamp(26px,6vw,54px) space;letter-spacing:.12em;margin:0">THE GRANDFATHER PARADOX</h1>'
+  +'<div style="letter-spacing:.3em;color:#8ed0c2;font:13px space">CHAPTER THREE</div>'
+  +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried — across the causeway, where now can be seen and not touched.</p>'
+  +'<div style="display:flex;gap:12px"><button id="ch3Begin" style="position:static;min-height:48px;padding:0 26px;font:14px space;letter-spacing:.09em">BEGIN</button>'
+  +'<button id="ch3Skip" style="position:static;min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button></div>'
+ $('shView').appendChild(intro)
+ const doneIntro=()=>{s.ch3.introSeen=1;save();intro.remove();if(typeof wake==='function')wake()}
+ intro.querySelector('#ch3Begin').onclick=doneIntro
+ intro.querySelector('#ch3Skip').onclick=doneIntro
 }
 
 /* ---------- causeway: terrace south rail opens to a long wet deck ---------- */
@@ -49,7 +69,9 @@ for(const k of sides)for(const z of[56,66])for(let i=0;i<6;i++)
 for(let j=0;j<5;j++){
  const z=51+j*5.6
  for(const k of sides){panel(way,ironP,k*3.05,1.9,z,.34,3.8,.34,.1);box(way,j%2?tealG:amberG,k*3.05,3.55,z,.1,.34,.1)}
- const arch=mesh(way,new T.TorusGeometry(3.05,.11,8,36,PI),ironP,0,3.8,z);arch.castShadow=false
+ for(let q=0;q<7;q++){const ax=-2.7+q*.9,ay=3.8+Math.sin(q/6*PI)*.55
+  const seg=box(way,ironP,ax,ay,z,.95,.16,.2);seg.rotation.z=Math.cos(q/6*PI)*.42;seg.castShadow=false}
+ box(way,j%2?tealG:amberG,0,4.42,z,.5,.07,.07).castShadow=false
 }
 for(let j=0;j<22;j++){
  const px=((j*37)%41-20)/10,pz=48.5+((j*53)%260)/10
@@ -134,6 +156,13 @@ const tray3=document.createElement('div')
 tray3.id='ch3Tray'
 tray3.style.cssText='position:absolute;right:var(--r);bottom:calc(var(--b) + 108px);display:flex;gap:8px;z-index:5'
 $('shView').appendChild(tray3)
+/* UI layout fix: Wide beside (not over) the walk pad; Sky stacked above
+   the inventory trays on the right; nothing overlaps at phone sizes */
+{const st=document.createElement('style')
+ st.textContent='#ronWide{bottom:var(--b)!important;left:calc(var(--l) + clamp(96px,31vmin,154px) + 12px)!important}'
+  +'#ronSky{bottom:calc(var(--b) + 162px)!important;right:var(--r)!important}'
+  +'#ronTray{bottom:var(--b)!important}#ch2Tray{bottom:calc(var(--b) + 54px)!important}#ch3Tray{bottom:calc(var(--b) + 108px)!important}'
+ document.head.appendChild(st)}
 const names3={tide:'Tide tooth',cast:'Cast interlock',arch:'Archive spindle',carry:'Platform key',weight:'Counterweight'}
 let traySig3=''
 updates.push(()=>{
@@ -245,12 +274,26 @@ gateSt.camera=[0,2.3,7.4];gateSt.aim=[0,1.3,0];gateSt.angle=50
 let gateL,gateR
 {
  const p=gateSt.p
- for(const k of sides){panel(p,ironP,k*2.4,1.8,0,.5,3.6,.5,.12);box(p,amberG,k*2.4,3.3,.28,.12,.5,.06)}
- const top=mesh(p,new T.TorusGeometry(2.4,.15,8,30,PI),ironP,0,3.6,0)
- label(p,0,4.35,.1,3.2,.3,'CHAPTER THREE')
+ for(const k of sides){panel(p,ironP,k*2.4,1.8,0,.5,3.6,.5,.12);box(p,amberG,k*2.4,3.3,.28,.12,.5,.06)
+  for(let i=0;i<5;i++)box(p,steel,k*2.4,.45+i*.72,.28,.34,.09,.07) /* post ribs */
+  bar(p,steel,[k*2.4,3.45,-.1],[k*1.15,2.95,.05],.045)} /* diagonal braces */
+ for(let q=0;q<7;q++){const ax=-2.4+q*.8,ay=3.62+Math.sin(q/6*PI)*.42
+  const seg=box(p,ironP,ax,ay,0,.86,.18,.3);seg.rotation.z=Math.cos(q/6*PI)*.36} /* segmented lintel, no ring */
+ box(p,tealG,0,4.12,.16,.62,.07,.07)
+ label(p,0,4.5,.1,3.2,.3,'CHAPTER THREE')
+ /* floor tracks the leaves run in, conduit to the socket pedestal */
+ for(const k of sides){box(p,ironP,k*1.55,.03,.1,3.4,.06,.3);box(p,k<0?tealG:amberG,k*1.55,.07,.1,3.4,.03,.06)}
+ bar(p,copperP,[2.4,.5,.2],[3.3,.75,.25],.04);bar(p,copperP,[2.4,.32,.2],[3.3,.55,.25],.03)
  gateL=panel(p,slateP,-1.05,1.35,.1,2.05,2.7,.16,.08)
  gateR=panel(p,slateP,1.05,1.35,.1,2.05,2.7,.16,.08)
- for(const k of sides)for(let i=0;i<4;i++)box(k<0?gateL:gateR,k<0?tealG:amberG,k*.5,-.9+i*.6,.12,.5,.06,.05)
+ for(const k of sides){const leaf=k<0?gateL:gateR
+  /* framed, ribbed leaves: depth and articulation, not flat slabs */
+  box(leaf,ironP,-.95,0,.1,.14,2.7,.1);box(leaf,ironP,.95,0,.1,.14,2.7,.1)
+  box(leaf,ironP,0,1.28,.1,2.05,.14,.1);box(leaf,ironP,0,-1.28,.1,2.05,.14,.1)
+  for(let i=0;i<3;i++)box(leaf,darkP,0,-.72+i*.72,.11,1.8,.16,.07)
+  for(let i=0;i<4;i++)box(leaf,k<0?tealG:amberG,k*.5,-.9+i*.6,.16,.5,.06,.05)
+  for(let i=0;i<3;i++){const hinge=mesh(leaf,new T.CylinderGeometry(.07,.07,.34,10),brassP,k*1.02,-.85+i*.85,.05)}
+  box(leaf,steel,k*-.88,0,.16,.09,.9,.06) /* meeting stile handle rail */}
  const sock=group(p,3.3,1.1,.25)
  panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12)
  mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
@@ -280,6 +323,8 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  const p=coast.p
  panel(p,ironP,0,1.6,-.6,7.4,3.3,.5,.2)
  label(p,0,3.6,-.28,1.9,.3,'1916')
+ for(let i=0;i<7;i++)box(p,darkP,-3.3+i*1.1,1.6,-.32,.16,3.3,.1) /* back-wall ribs */
+ box(p,steel,0,3.18,-.3,7.4,.12,.12);box(p,steel,0,.08,-.3,7.4,.16,.14)
  /* node field: 5x3 landing nodes, heights from phase field */
  const nodes=[]
  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
@@ -382,6 +427,8 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  const p=bench.p
  panel(p,ironP,0,1.6,-.6,7.4,3.3,.5,.2)
  label(p,0,3.6,-.28,1.9,.3,'1947')
+ for(let i=0;i<7;i++)box(p,darkP,-3.3+i*1.1,1.6,-.32,.16,3.3,.1) /* back-wall ribs */
+ box(p,steel,0,3.18,-.3,7.4,.12,.12);box(p,steel,0,.08,-.3,7.4,.16,.14)
  box(p,slateP,0,.45,.5,7.0,.9,1.6) /* bench top */
  const rods=[]
  const rodKeys=['bendA','bendB','bendC']
@@ -483,6 +530,8 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
 {
  const p=archSt.p
  panel(p,darkP,0,1.95,-.7,9.2,4.0,.55,.24)
+ for(let i=0;i<9;i++)box(p,ironP,-4.4+i*1.1,1.95,-.4,.15,4.0,.1)
+ box(p,steel,0,3.85,-.38,9.2,.12,.12)
  label(p,0,4.3,-.38,1.9,.3,'2280')
  const sockets={}
  for(const[key,x]of[['tide',-3.8],['cast',3.8]]){
@@ -583,6 +632,8 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  panel(p,ironP,0,1.8,-.55,4.6,3.6,.45,.16)
  label(p,0,3.85,-.3,2.6,.28,'COUNTERWEIGHT')
  const door=panel(p,slateP,0,1.7,.32,3.4,3.2,.14,.08)
+ box(door,ironP,-1.62,0,.09,.14,3.2,.09);box(door,ironP,1.62,0,.09,.14,3.2,.09);box(door,ironP,0,1.52,.09,3.4,.14,.09);box(door,ironP,0,-1.52,.09,3.4,.14,.09)
+ for(let i=0;i<3;i++)box(door,darkP,0,-.8+i*.8,.1,3.0,.15,.06)
  for(let i=0;i<5;i++)box(door,i%2?tealG:amberG,-1.2+i*.6,0,.1,.34,.06,.05)
  const pivot=group(p,0,3.35,0)
  const arm=group(pivot,0,0,0)
