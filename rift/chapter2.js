@@ -38,7 +38,10 @@ function arch(x,z,angle,m,g){
  const top=mesh(a,new T.TorusGeometry(2.1,.14,8,28,PI),m,0,3.4,0)
  return a
 }
-arch(-6.5,34.5,PI/2,brassP,amberG);arch(6.5,34.5,-PI/2,copperP,amberG);arch(0,40.6,0,paleP,tealG)
+arch(0,40.6,0,paleP,tealG)
+/* era floor inlays guide west/east without blocking focus views */
+for(const k of sides)for(let i=0;i<6;i++)
+ box(terr,k<0?brassP:copperP,k*(3.4+i*1.15),.015,34.5,.72,.03,.16).castShadow=false
 
 /* ---------- shared puzzle machinery ---------- */
 const lock={station:null,t:-1}
