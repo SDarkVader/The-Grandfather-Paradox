@@ -10,7 +10,7 @@
 const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
  bendA:.25,bendB:.7,bendC:.4,stress:0,broke:0,rings:0,cast:0,
  rate:.3,obs:.65,track:0,arch:0,lockArch:0,lockAsh:0,chain:0,chainBreak:0,
- done:0,carry:0,sel:''}
+ done:0,carry:0,sel:'',weight:0,bal:.3,latch:0,lockWeight:0,shield:0}
 if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
 else s.ch3={...def3,...s.ch3}
 const C=()=>s.ch3
@@ -103,6 +103,13 @@ function coherenceOf(pairs,cross){
  let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
  return clamp(1-Math.sqrt(e+cross*cross)*2.1)
 }
+/* cross-era coupling: each era's resting state perturbs the next.
+   Targets move a little with the neighbouring era, so stations are
+   revisited and re-read, never solved in isolation. Bounded, so a
+   coherent state always exists. */
+const coastT=()=>({phase:.63,amp:.38+(C().obs-.4)*.18,clear:.57})
+const benchT=()=>({a:.58,b:.36+(C().phase-.63)*.16,c:.66})
+const archT=()=>({rate:.56+(C().bendB-.36)*.18,obs:.4})
 function releaseMachine(st,ready,onDone,doneAlready){
  const m={dwell:0,rel:doneAlready?1:0,t:doneAlready?-2:-1}
  updates.push(dt=>{
@@ -117,7 +124,7 @@ function releaseMachine(st,ready,onDone,doneAlready){
  return m
 }
 function earnHand(st,obj,stateKey,next,onTake){
- hand(st,obj,()=>C()[stateKey]===1,(h)=>{
+ return hand(st,obj,()=>C()[stateKey]===1,(h)=>{
   if(h.used)return;h.used=true
   C()[stateKey]=next;C().sel=stateKey;if(onTake)onTake()
   phys('clunk',.12);save()
@@ -127,10 +134,10 @@ const tray3=document.createElement('div')
 tray3.id='ch3Tray'
 tray3.style.cssText='position:absolute;right:var(--r);bottom:calc(var(--b) + 108px);display:flex;gap:8px;z-index:5'
 $('shView').appendChild(tray3)
-const names3={tide:'Tide tooth',cast:'Cast interlock',arch:'Archive spindle',carry:'Platform key'}
+const names3={tide:'Tide tooth',cast:'Cast interlock',arch:'Archive spindle',carry:'Platform key',weight:'Counterweight'}
 let traySig3=''
 updates.push(()=>{
- const held=['tide','cast','arch','carry'].filter(k=>C()[k]===2)
+ const held=['tide','cast','arch','carry','weight'].filter(k=>C()[k]===2)
  const sig=held.join()+':'+C().sel
  if(sig===traySig3)return;traySig3=sig;tray3.innerHTML=''
  for(const k of held){
@@ -248,13 +255,14 @@ let gateL,gateR
  panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12)
  mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
  box(sock,amberG,0,-.48,.04,.48,.06,.05)
- hand(gateSt,sock,()=>!C().gate,(h)=>{
+ const gateHand=hand(gateSt,sock,()=>!C().gate,(h)=>{
   if(h.used)return;h.used=true
   if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;s.ch2.sel='';phys('clunk',.13,[0,47.6])
    $('caption').textContent='2361　/　THE CAUSEWAY'}
   else phys('reject',.1,[0,47.6])
   save()
  },.18)
+ gateHand.view={camera:[3.4,1.7,3.4],aim:[3.3,1.1,0],angle:44}
  updates.push(()=>{
   if(C().gate&&(!C().gateT||C().gateT>clock))C().gateT=clock-2.1 /* reload: gate stays open */
   const open=C().gate?smooth(clamp((clock-C().gateT)/2)):0
@@ -300,7 +308,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
   panel(g,ironP,0,0,-.14,.72,.72,.26,.1)
   const bulb=mesh(g,new T.IcosahedronGeometry(.2,1),dimG,0,0,.12)
   lamps.push({g,bulb,i})
-  hand(coast,g,()=>C().tide===0&&C().sig<2,(h)=>{
+  const lh=hand(coast,g,()=>C().tide===0&&C().sig<2,(h)=>{
    if(h.used)return;h.used=true
    if(C().sig===0){C().sig=1;C().sigStep=0;showT=clock;phys('shutter',.1,[-11,56])}
    else if(showT>=0&&clock-showT<seq.length*.72+.6){phys('reject',.07)}
@@ -310,7 +318,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
     else{C().sigStep=0;showT=clock;phys('reject',.11)}
    }
    save()
-  },.16)
+  },.16);lh.view={camera:[0,2.7,3.8],aim:[0,2.35,0],angle:44}
  }
  /* harbour scale: masts, crane jib, rigging, mooring bollards */
  for(const mx of[-4.6,4.6]){
@@ -327,8 +335,8 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  for(let i=0;i<5;i++){const t=panel(tideObj,brassP,-.44+i*.22,0,0,.16,.6,.08,.04);t.rotation.z=(i-2)*.18}
  mesh(tideObj,new T.IcosahedronGeometry(.13,1),cold,0,.42,.06)
  const lidL=panel(p,ironP,-.62,3.15,.38,1.05,.85,.12,.08),lidR=panel(p,ironP,.62,3.15,.38,1.05,.85,.12,.08)
- const coh=()=>coherenceOf([[C().phase,.63],[C().amp,.38],[C().clear,.57]],
-  .5*(C().phase-.63)*(C().amp-.38))
+ const coh=()=>{const T3=coastT();return coherenceOf([[C().phase,T3.phase],[C().amp,T3.amp],[C().clear,T3.clear]],
+  .5*(C().phase-T3.phase)*(C().amp-T3.amp))}
  const m=releaseMachine(coast,()=>C().tide===0&&C().sig===2&&coh()>.93,()=>{C().tide=1},C().tide>=1)
  const cP=hand(coast,wheel,()=>C().tide===0,drag('phase',d=>{C().amp=clamp(C().amp-d*.34)}),.19)
  const cA=hand(coast,lever,()=>C().tide===0,drag('amp',d=>{C().clear=clamp(C().clear+d*.28)}),.19)
@@ -401,14 +409,14 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   const notch=box(ringM,amberG,0,.42,0,.12,.16,.1)
   const post=bar(g,ironP,[0,-.75,-.1],[0,-.3,-.1],.05)
   rings.push({g,ringM,i,locked:false})
-  hand(bench,g,()=>C().cast===0&&C().rings<3&&coh()>.9,(h)=>{
+  const rh=hand(bench,g,()=>C().cast===0&&C().rings<3&&coh()>.9,(h)=>{
    if(h.used)return;h.used=true
    const ang=((clock*(0.68+i*.29)+i*2.1)%(PI*2))
    const err=Math.min(ang,PI*2-ang)
    if(err<.3){C().rings++;rings[i].locked=true;phys('ring',.11,[11,56])}
    else{C().rings=0;rings.forEach(r=>r.locked=false);phys('reject',.11)}
    save()
-  },.17)
+  },.17);rh.view={camera:[0,1.7,3.8],aim:[0,1.15,0],angle:44}
  }
  /* workshop scale: shelving, hanging lamps, tool silhouettes, dust shaft */
  for(const sx of[-4.3,4.3]){
@@ -427,8 +435,8 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  mesh(castObj,new T.TorusGeometry(.4,.09,10,40),steel).rotation.y=PI/2
  mesh(castObj,new T.IcosahedronGeometry(.14,1),amber,0,0,.05)
  const lidL=panel(p,ironP,-.62,3.15,.38,1.05,.85,.12,.08),lidR=panel(p,ironP,.62,3.15,.38,1.05,.85,.12,.08)
- const coh=()=>coherenceOf([[C().bendA,.58],[C().bendB,.36],[C().bendC,.66]],
-  .55*(C().bendA-.58)*(C().bendC-.66))
+ const coh=()=>{const T3=benchT();return coherenceOf([[C().bendA,T3.a],[C().bendB,T3.b],[C().bendC,T3.c]],
+  .55*(C().bendA-T3.a)*(C().bendC-T3.c))}
  let breakT=-9
  const m=releaseMachine(bench,()=>C().cast===0&&coh()>.93&&C().rings>=3,()=>{C().cast=1},C().cast>=1)
  const stressCheck=d=>{
@@ -483,12 +491,12 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
   mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='tide'?brassP:bronze,0,.25,.12)
   box(g,key==='tide'?tealG:amberG,0,-.45,.05,.5,.06,.05)
   sockets[key]=g
-  hand(archSt,g,()=>C()[key]===2,(h)=>{
+  const sh=hand(archSt,g,()=>C()[key]===2,(h)=>{
    if(h.used)return;h.used=true
    if(C().sel===key){C()[key]=3;C().sel='';phys('clunk',.12,[0,68.5])}
    else phys('reject',.1,[0,47.6])
    save()
-  },.18)
+  },.18);sh.view={camera:[x*.8,1.6,3.6],aim:[x,1.0,0],angle:44}
  }
  /* sliding observation panels + tracked orb */
  const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.24,1),amber,0,2.5,.45)
@@ -498,7 +506,7 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
   const slab=panel(g,paleP,0,0,0,1.45,1.7,.14,.1)
   box(g,i===1?tealG:seaG,0,-.65,.1,.7,.06,.05)
   panels3.push({g,slab,i})
-  hand(archSt,g,()=>C().arch===0&&C().tide===3&&C().cast===3&&C().track<2,(h)=>{
+  const ph=hand(archSt,g,()=>C().arch===0&&C().tide===3&&C().cast===3&&C().track<2,(h)=>{
    if(h.used)return;h.used=true
    if(C().track===0){C().track=1;shuffling=clock;phys('shutter',.1,[-11,56])}
    else if(clock-shuffling<5.0){phys('reject',.07)}
@@ -507,7 +515,7 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
     else{C().track=1;shuffling=clock;phys('reject',.11)}
    }
    save()
-  },.17)
+  },.17);ph.view={camera:[0,2.9,4.0],aim:[0,2.5,0],angle:44}
  }
  const ratePad=panel(p,paleP,-1.7,.45,.55,1.7,.85,.2,.1);ratePad.rotation.x=-.5
  box(p,tealG,-1.7,.71,.68,1.25,.06,.05).rotation.x=-.5
@@ -526,8 +534,8 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
  mesh(archObj,new T.IcosahedronGeometry(.13,1),cold,0,.62,.05)
  const lidL=panel(p,darkP,-.62,3.7,.38,1.05,.95,.12,.08),lidR=panel(p,darkP,.62,3.7,.38,1.05,.95,.12,.08)
  const seated=()=>C().tide===3&&C().cast===3
- const coh=()=>coherenceOf([[C().rate,.56],[C().obs,.4]],
-  .55*(C().rate-.56)*(C().obs-.4))
+ const coh=()=>{const T3=archT();return coherenceOf([[C().rate,T3.rate],[C().obs,T3.obs]],
+  .55*(C().rate-T3.rate)*(C().obs-T3.obs))}
  const m=releaseMachine(archSt,()=>C().arch===0&&seated()&&C().track===2&&coh()>.93,()=>{C().arch=1},C().arch>=1)
  const cR=hand(archSt,ratePad,()=>C().arch===0,drag('rate',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
  const cO=hand(archSt,obsPad,()=>C().arch===0,drag('obs',d=>{C().rate=clamp(C().rate+d*.22)}),.19)
@@ -559,6 +567,64 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
   ratePad.position.y=.45-c.rate*.14;obsPad.position.y=.45-c.obs*.14
   lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
   archObj.visible=c.arch<2;archObj.rotation.y=m.rel*1.5
+ })
+}
+
+
+/* ================= hidden counterweight nook =================
+   Behind the causeway arch, sealed until an era mechanism has been
+   understood and released. A pendulum counterweight: set its mass
+   position, then latch it as the swing crosses centre. Earned, it
+   can be seated at the platform to hold the chain once. */
+const weightSt=station(3.6,0,61,5.5,4.6,-PI/2)
+weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
+{
+ const p=weightSt.p
+ panel(p,ironP,0,1.8,-.55,4.6,3.6,.45,.16)
+ label(p,0,3.85,-.3,2.6,.28,'COUNTERWEIGHT')
+ const door=panel(p,slateP,0,1.7,.32,3.4,3.2,.14,.08)
+ for(let i=0;i<5;i++)box(door,i%2?tealG:amberG,-1.2+i*.6,0,.1,.34,.06,.05)
+ const pivot=group(p,0,3.35,0)
+ const arm=group(pivot,0,0,0)
+ bar(arm,steel,[0,0,0],[0,-2.15,0],.045)
+ const bob=mesh(arm,new T.CylinderGeometry(.42,.42,.24,24),bronze,0,-2.15,0);bob.rotation.x=PI/2
+ mesh(arm,new T.IcosahedronGeometry(.13,1),amber,0,-1.2,.1)
+ for(const k of sides){panel(p,ironP,k*1.85,1.7,-.1,.34,3.4,.34,.1);box(p,k<0?tealG:amberG,k*1.85,3.2,.12,.09,.4,.06)}
+ bar(p,bronze,[-1.85,.32,.25],[1.85,.32,.25],.04)
+ const weightGauge=gaugeArc(p,0,.95,.42,amberG)
+ const weightObj=group(p,0,.62,.35)
+ mesh(weightObj,new T.CylinderGeometry(.3,.36,.42,18),bronze)
+ mesh(weightObj,new T.TorusGeometry(.17,.045,8,24),steel,0,.3,0)
+ const open3=()=>C().tide>=1||C().cast>=1
+ const balCoh=()=>clamp(1-abs(C().bal-.62)*3.2)
+ const m=releaseMachine(weightSt,()=>C().weight===0&&open3()&&C().latch>=3&&balCoh()>.9,()=>{C().weight=1},C().weight>=1)
+ const cB=hand(weightSt,bob,()=>C().weight===0&&open3(),drag('bal',d=>{if(abs(d)>.02)C().latch=max(0,C().latch-1)}),.19)
+ cB.view={camera:[0,2.0,4.2],aim:[0,1.6,0],angle:44}
+ const latchObj=group(p,1.35,.95,.35)
+ panel(latchObj,darkP,0,0,-.15,.7,.9,.3,.1)
+ mesh(latchObj,new T.TorusGeometry(.2,.05,8,24),brassP,0,.12,.08)
+ const cL=hand(weightSt,latchObj,()=>C().weight===0&&open3(),(h)=>{
+  if(h.used)return;h.used=true
+  const swing=sin(clock*1.9)
+  if(abs(swing)<.2&&balCoh()>.9){C().latch++;phys('detent',.13,[3.6,61]);if(C().latch>=3)phys('ring',.11,[3.6,61])}
+  else{C().latch=0;phys('reject',.11,[3.6,61])}
+  save()
+ },.17)
+ cL.view={camera:[1.8,1.5,3.6],aim:[1.35,.95,0],angle:44}
+ const eW=earnHand(weightSt,weightObj,'weight',2)
+ if(eW)eW.view={camera:[0,1.3,3.8],aim:[0,.62,0],angle:44}
+ let creakT=0
+ updates.push(dt=>{
+  const c=C(),open=open3()
+  door.position.x=open?2.9:0
+  door.visible=!open||m.rel<1
+  const ampSwing=.12+.5*abs(c.bal-.62)
+  arm.rotation.z=sin(clock*1.9)*ampSwing
+  bob.position.y=-1.55-c.bal*1.05
+  weightGauge(balCoh()*(c.latch/3*.5+.5))
+  if(open&&c.weight===0&&abs(sin(clock*1.9))<.06&&clock-creakT>3.3){creakT=clock;phys('creak',.045,[3.6,61])}
+  weightObj.visible=c.weight===1
+  weightObj.rotation.y=m.rel*1.8
  })
 }
 
@@ -628,13 +694,27 @@ let trainLights,figure,veilMat
   mesh(g,new T.TorusGeometry(.33,.07,8,28),d.mat,0,.3,.1)
   box(g,d.glowM,0,-.5,.04,.48,.06,.05)
   d.g=g
-  hand(platSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
+  const sh=hand(platSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
    if(h.used)return;h.used=true
    if(d.decoy){rejectT=clock;rejectX=d.x;phys('reject',.12,[0,74.5])}
    else if(d.test()){d.seat();phys('clunk',.13,[0,74.5])}
    else phys('reject',.09,[0,74.5])
    save()
+  },.18);sh.view={camera:[d.x*.75,1.8,3.8],aim:[d.x,1.25,0],angle:44}
+ }
+ /* counterweight socket above the chain: optional, earned in the nook */
+ {
+  const g=group(p,0,2.15,.15)
+  panel(g,darkP,0,0,-.2,.95,1.1,.36,.12)
+  mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.08,.1)
+  box(g,amberG,0,-.38,.04,.48,.06,.05)
+  const wh=hand(platSt,g,()=>!C().done&&!C().lockWeight,(h)=>{
+   if(h.used)return;h.used=true
+   if(C().sel==='weight'&&C().weight===2){C().weight=3;C().lockWeight=1;C().shield=1;C().sel='';phys('clunk',.14,[0,74.5])}
+   else phys('reject',.1,[0,74.5])
+   save()
   },.18)
+  wh.view={camera:[0,2.5,3.9],aim:[0,2.15,0],angle:44}
  }
  /* mechanical chain: three tension levers, order taught by eras.
     Wrong order breaks the chain; the episode retries. */
@@ -648,12 +728,13 @@ let trainLights,figure,veilMat
   mesh(arm,new T.IcosahedronGeometry(.15,1),[tealG,amberG,seaG][i],0,.92,0)
   const link=mesh(g,new T.TorusGeometry(.2,.05,8,24),bronze,0,-.62,.12)
   levers.push({g,arm,link,i})
-  hand(platSt,g,()=>!C().done&&C().lockArch&&C().lockAsh,(h)=>{
+  const lh=hand(platSt,g,()=>!C().done&&C().lockArch&&C().lockAsh,(h)=>{
    if(h.used)return;h.used=true
    if(i===chainOrder[C().chain]){C().chain++;phys('chain',.12,[0,74.5])}
+   else if(C().shield){C().shield=0;phys('chain',.14,[0,74.5]);$('caption').textContent='2361\u3000/\u3000THE COUNTERWEIGHT HELD'}
    else{C().chain=0;C().chainBreak++;chainBreakT=clock;phys('break',.16,[0,74.5])}
    save()
-  },.17)
+  },.17);lh.view={camera:[0,1.6,3.9],aim:[0,.95,0],angle:44}
  }
  bar(p,bronze,[-1.5,.33,.82],[0,.33,.82],.04);bar(p,bronze,[0,.33,.82],[1.5,.33,.82],.04)
  const carryObj=group(p,0,2.6,.3)
@@ -689,11 +770,11 @@ let trainLights,figure,veilMat
  })
 }
 /* perf: small decor never casts; panels/machinery keep their shadows */
-for(const st of[gateSt,coast,bench,archSt,platSt])st.p.traverse(o=>{
+for(const st of[gateSt,coast,bench,archSt,weightSt,platSt])st.p.traverse(o=>{
  if(o.isMesh&&o.geometry&&o.geometry.parameters&&
    Math.max(o.geometry.parameters.width||0,o.geometry.parameters.height||0,o.geometry.parameters.depth||0)<.45)
   o.castShadow=false})
 way.traverse(o=>{if(o.isMesh)o.castShadow=false})
 /* expose for end-to-end tests (state only, no solutions) */
-window.ch3Stations={gateSt,coast,bench,archSt,platSt}
+window.ch3Stations={gateSt,coast,bench,archSt,weightSt,platSt}
 }
