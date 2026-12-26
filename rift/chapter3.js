@@ -63,7 +63,9 @@ const darkP=plain(0x27313e,.6,.48),paleP=plain(0x77828e,.5,.42,texSmooth),brassP
 /* era walls: harbour teal-slate, workshop warm umber, archive pale */
 const harbourP=plain(0x3e5250,.45,.6),harbourDark=plain(0x2a3a3c,.55,.55),
  workshopP=plain(0x5c4a36,.5,.62,texBrush),workshopDark=plain(0x3d3125,.6,.58,texBrush),
- archiveP=plain(0x8b96a1,.45,.4,texSmooth),archiveDark=plain(0x47525e,.55,.45,texSmooth)
+ archiveP=plain(0x5f7182,.5,.38,texSmooth),archiveDark=plain(0x2c3947,.55,.45,texSmooth)
+const scarfRed=()=>plain(0x7a3530,.25,.75,texBrush)
+const rodLight=plain(0xd89a58,.85,.3,texBrush) /* rods read at station distance */
 const tealG=glow(0x2fd8c8),amberG=glow(0xd98a3d),seaG=glow(0x3fae8a),dimG=glow(0x24333d),dormantG=glow(0x39424a)
 /* direct chapter entry: story prerequisites carried, position at gate */
 const direct3=location.pathname.endsWith('chapter3.html')
@@ -118,6 +120,7 @@ function note3(txt,secs=7){const n=$('shNote');if(!n)return;n.textContent=txt;no
 updates.push(()=>{const n=$('shNote');if(n&&noteT&&clock>noteT){n.textContent='';noteT=0}})
 /* tagged static decor, merged at the end for draw calls */
 const S3=o=>{o.userData.st3=1;o.castShadow=false;return o}
+const S3all=o=>{o.traverse(x=>{if(x.isMesh)S3(x)});return o}
 
 /* ---------- causeway: terrace south rail opens to a long wet deck ---------- */
 const way=group(scene)
@@ -214,7 +217,7 @@ for(let j=0;j<5;j++){
 }
 for(let j=0;j<22;j++){
  const px=((j*37)%41-20)/10,pz=48.5+((j*53)%260)/10
- const pd=mesh(way,new T.CircleGeometry(.34+((j*29)%40)/90,20),wetP,px,.012,pz)
+ const pd=S3(mesh(way,new T.CircleGeometry(.34+((j*29)%40)/90,20),wetP,px,.012,pz))
  pd.rotation.x=-PI/2;pd.castShadow=false;pd.receiveShadow=true
 }
 { /* far platform silhouette: mass, not dressing near puzzles */
@@ -242,7 +245,7 @@ function weather(x,z,w,d,n,color,size,fall,drift,streak){
  obj.frustumCulled=false;scene.add(obj)
  let wAcc=0
  updates.push(dt=>{
-  if(Math.hypot(s.x-x,s.z-z)>34)return /* weather only where the player is */
+  const farW=Math.hypot(s.x-x,s.z-z)>34;obj.visible=!farW;if(farW)return /* weather only where the player is */
   wAcc+=dt;if(wAcc<.033)return;dt=wAcc;wAcc=0
   const a=g.attributes.position.array,stride=streak?6:3
   for(let i=0;i<n;i++){const o=i*stride
@@ -268,7 +271,7 @@ weather(0,72,16,10,320,0xc8c6c5,.07,.8,.3)       /* ash fall */
 for(const[x,y,z,c,i,d]of[
  [-11,3.4,59.5,0x9fd8c8,20,13],   /* 1916 harbour, sea-green practical */
  [11,4.0,59.5,0xffb066,22,13],    /* 1947 bench lamps, warm */
- [0,3.6,71.5,0xbfe8d8,18,13],     /* 2280 archive, pale */
+ [0,3.6,71.5,0x8fe8d0,15,13],     /* 2280 archive, sea-glass */
  [0,3.2,50.5,0xffc088,13,11],     /* gate */
  [0,3.4,77.5,0xffe0b8,16,13],     /* platform */
  [3.6,2.6,63.5,0xffb066,8,8],     /* counterweight nook */
@@ -364,12 +367,12 @@ function drag(key,couple,onMove,targetFn,timbre='tick'){
   if(couple&&abs(d)>.0001)couple(d)
   if(onMove)onMove(d)
   /* detent tick, pitch rising as this axis nears its reference */
+  if(clock-(h.saveT||0)>.45){h.saveT=clock;save()} /* throttled: drag state, not a journal */
   if(targetFn&&abs(d)>.004&&clock-(h.tickT||0)>.09){
    h.tickT=clock
    const near=clamp(1-abs(v-targetFn())*3.4)
    phys(timbre,.028,null,700+near*1500)
   }
-  save()
  }
 }
 function coherenceOf(pairs,cross){
@@ -412,12 +415,12 @@ function releaseMachine(st,ready,onDone,doneAlready,stPos){
 /* earned-part cradle: parts rest in something, never float */
 function cradle(p,x,y,z,mat=ironP){
  const g=group(p,x,y,z)
- bar(g,mat,[0,-.62,-.12],[0,-.18,-.12],.045)
+ S3(bar(g,mat,[0,-.62,-.12],[0,-.18,-.12],.045))
  for(const k of sides){
-  const arm=mesh(g,new T.TorusGeometry(.34,.04,8,20,PI*.85),mat,k*.1,-.05,0)
+  const arm=S3(mesh(g,new T.TorusGeometry(.34,.04,8,20,PI*.85),mat,k*.1,-.05,0))
   arm.rotation.z=k<0?PI*.95:PI*.2;arm.castShadow=false
  }
- mesh(g,new T.CylinderGeometry(.2,.26,.1,14),mat,0,-.66,-.12)
+ S3(mesh(g,new T.CylinderGeometry(.2,.26,.1,14),mat,0,-.66,-.12))
  return g
 }
 /* era beacon: coherence readable from down the causeway */
@@ -448,8 +451,11 @@ $('shView').appendChild(tray3)
 let wide3=false
 updates.push(()=>{
  const trays=[$('ronTray'),$('ch2Tray'),tray3].filter(t=>t&&t.style.display!=='none'&&t.children.length)
- trays.forEach((t,i)=>t.style.bottom='calc(var(--b) + '+(i*54)+'px)')
- const sky=$('ronSky');if(sky)sky.style.bottom='calc(var(--b) + '+(trays.length*54)+'px)'
+ /* stack by measured height: a wrapped inventory tray is two rows,
+    and Sky must clear the real stack, not a one-row assumption */
+ let stackY=0
+ trays.forEach(t=>{t.style.bottom='calc(var(--b) + '+stackY+'px)';stackY+=t.offsetHeight+8})
+ const sky=$('ronSky');if(sky)sky.style.bottom='calc(var(--b) + '+stackY+'px)'
  if(wide3&&typeof inspect!=='undefined'&&!inspect&&s.z>40){cam.fov*=1.16;cam.updateProjectionMatrix()}
 })
 {const wb=$('ronWide')
@@ -529,6 +535,7 @@ function phys(kind,amp=.1,at,freq=0){
  else if(kind==='fitNear'){burst(.12,380,'bandpass',3);body(92,.34,0,.9);burst(.2,900,'bandpass',6,.05,.5);burst(.06,2100,'bandpass',8,.16,.4)}
  else if(kind==='fitDead'){burst(.08,240,'lowpass',.8);body(64,.4,0,1);burst(.05,520,'bandpass',5,.04,.3)}
  else if(kind==='drip'){burst(.03,2600,'bandpass',10);body(880,.14,.01,.22)}
+ else if(kind==='paper'){burst(.16,3400,'highpass',.8);burst(.1,1900,'bandpass',2,.05,.5)}
  else if(kind==='hollow'){burst(.14,260,'bandpass',3);body(88,.3,0,.8);burst(.05,640,'bandpass',6,.02,.35)}
 }
 function ensureBeds(){
@@ -606,11 +613,11 @@ let gateL,gateR
   S3(bar(p,steel,[k*2.4,3.45,-.1],[k*1.15,2.95,.05],.045))} /* diagonal braces */
  for(let q=0;q<7;q++){const ax=-2.4+q*.8,ay=3.62+Math.sin(q/6*PI)*.42
   const seg=S3(box(p,ironP,ax,ay,0,.86,.18,.3));seg.rotation.z=Math.cos(q/6*PI)*.36} /* segmented lintel, no ring */
- box(p,tealG,0,4.12,.16,.62,.07,.07)
+ S3(box(p,tealG,0,4.12,.16,.62,.07,.07))
  label(p,0,4.5,.1,3.2,.3,'CHAPTER THREE')
  /* floor tracks the leaves run in, conduit to the socket pedestal */
- for(const k of sides){box(p,ironP,k*1.55,.03,.1,3.4,.06,.3);box(p,k<0?tealG:amberG,k*1.55,.07,.1,3.4,.03,.06)}
- bar(p,copperP,[2.4,.5,.2],[3.3,.75,.25],.04);bar(p,copperP,[2.4,.32,.2],[3.3,.55,.25],.03)
+ for(const k of sides){S3(box(p,ironP,k*1.55,.03,.1,3.4,.06,.3));S3(box(p,k<0?tealG:amberG,k*1.55,.07,.1,3.4,.03,.06))}
+ S3(bar(p,copperP,[2.4,.5,.2],[3.3,.75,.25],.04));S3(bar(p,copperP,[2.4,.32,.2],[3.3,.55,.25],.03))
  gateL=panel(p,slateP,-1.05,1.35,.1,2.05,2.7,.16,.08)
  gateR=panel(p,slateP,1.05,1.35,.1,2.05,2.7,.16,.08)
  for(const k of sides){const leaf=k<0?gateL:gateR
@@ -625,10 +632,10 @@ let gateL,gateR
  for(let i=0;i<4;i++){ /* worn guide strips on the terrace floor to the socket */
   S3(box(scene,i%2?tealG:amberG,-8.2+i*1.05,.02,45.5+i*.42,.62,.025,.1)).rotation.y=-.38}
  const sock=group(p,3.3,1.1,.25)
- panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12)
+ S3(panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12))
  const sockRing2=mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
  cradle(sock,0,.28,.1,brassP)
- box(sock,amberG,0,-.48,.04,.48,.06,.05)
+ S3(box(sock,amberG,0,-.48,.04,.48,.06,.05))
  let sockFlash=-9
  const gateHand=hand(gateSt,sock,()=>!C().gate,(h)=>{
   if(h.used)return;h.used=true
@@ -658,7 +665,7 @@ const coast=station(-11,0,56,8.5,5.2,PI/2)
 coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
 {
  const p=coast.p
- panel(p,harbourDark,0,1.6,-.6,7.4,3.3,.5,.2)
+ S3(panel(p,harbourDark,0,1.6,-.6,7.4,3.3,.5,.2))
  label(p,0,3.45,-.28,1.9,.3,'1916')
  /* harbour silhouette: lamp towers and a wave-crest arch, the same
     segmented arch the causeway wears, in brass */
@@ -721,8 +728,8 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  if(C().sig===1)showT=clock+1.2 /* reload mid-signal: it is shown again */
  for(let i=0;i<3;i++){
   const g=group(p,-1.1+i*1.1,2.35,.32)
-  panel(g,ironP,0,0,-.14,.72,.72,.26,.1)
-  mesh(g,new T.TorusGeometry(.27,.045,8,24),brassP,0,0,.1)
+  S3(panel(g,ironP,0,0,-.14,.72,.72,.26,.1))
+  S3(mesh(g,new T.TorusGeometry(.27,.045,8,24),brassP,0,0,.1))
   const bulb=mesh(g,new T.IcosahedronGeometry(.2,1),dimG,0,0,.12)
   lamps.push({g,bulb,i})
   const lh=hand(coast,g,()=>C().tide===0&&C().sig<2,(h)=>{
@@ -817,7 +824,7 @@ const bench=station(11,0,56,8.5,5.2,-PI/2)
 bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
 {
  const p=bench.p
- panel(p,workshopDark,0,1.6,-.6,7.4,3.3,.5,.2)
+ S3(panel(p,workshopDark,0,1.6,-.6,7.4,3.3,.5,.2))
  label(p,0,3.6,-.28,1.9,.3,'1947')
  /* workshop silhouette: sawtooth roof, chimney, girder truss —
     curves are the harbour's; the bench is angles */
@@ -835,7 +842,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   S3(bar(p,ironP,[k*3.9,.4,-.3],[k*2.9,2.2,-.3],.05));S3(bar(p,ironP,[k*3.9,2.2,-.3],[k*2.9,.4,-.3],.05))}
  for(let i=0;i<7;i++)S3(box(p,workshopDark,-3.3+i*1.1,1.6,-.32,.16,3.3,.1)) /* back-wall ribs */
  S3(box(p,steel,0,3.18,-.3,7.4,.12,.12));S3(box(p,steel,0,.08,-.3,7.4,.16,.14))
- box(p,workshopP,0,.45,.5,7.0,.9,1.6) /* bench top */
+ S3(box(p,workshopP,0,.45,.5,7.0,.9,1.6)) /* bench top */
  for(let i=0;i<4;i++){S3(panel(p,darkP,-2.6+i*1.73,.48,1.32,1.5,.62,.08,.06))
   S3(bar(p,brassP,[-2.85+i*1.73,.48,1.4],[-2.35+i*1.73,.48,1.4],.03))}
  S3(pipe(p,copperP,[[-2.2,1.15,.3],[-1.2,2.0,-.1],[-.3,2.75,.2]],.04))
@@ -850,22 +857,22 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   S3(panel(g,ironP,0,.25,-.3,1.5,.5,.4,.1)) /* vice */
   S3(bar(g,steel,[-.85,.25,-.3],[.85,.25,-.3],.045))
   S3(mesh(g,new T.IcosahedronGeometry(.09,1),brassP,-.92,.25,-.3));S3(mesh(g,new T.IcosahedronGeometry(.09,1),brassP,.92,.25,-.3))
-  mesh(g,new T.TorusGeometry(.17,.035,8,20),steel,0,.62,0).rotation.x=PI/2 /* rod guide ring */
+  S3(mesh(g,new T.TorusGeometry(.21,.045,8,20),steel,0,.62,0)).rotation.x=PI/2 /* rod guide ring */
   const rod=group(g,0,.55,0)
   for(let seg=0;seg<6;seg++){
-   const sgm=box(rod,seg%2?copperP:brassP,0,seg*.26,0,.17,.3,.17)
+   const sgm=box(rod,seg%2?rodLight:brassP,0,seg*.26,0,.26,.32,.26)
    sgm.position.x=sin(seg*.5)*.05
   }
-  const tip=mesh(rod,new T.IcosahedronGeometry(.18,1),i===1?amber:cold,0,1.72,0)
+  const tip=mesh(rod,new T.IcosahedronGeometry(.22,1),i===1?amber:cold,0,1.72,0)
   rods.push({g,rod,tip,i})
  }
  /* stress gauge */
  const gauge=group(p,0,2.9,.3)
- mesh(gauge,new T.TorusGeometry(.42,.06,8,36),brassP)
- mesh(gauge,new T.CircleGeometry(.4,28),boneP,0,0,-.02).castShadow=false
- panel(p,workshopDark,0,2.9,.12,1.15,1.15,.14,.1)
+ S3(mesh(gauge,new T.TorusGeometry(.42,.06,8,36),brassP))
+ S3(mesh(gauge,new T.CircleGeometry(.4,28),boneP,0,0,-.02)).castShadow=false
+ S3(panel(p,workshopDark,0,2.9,.12,1.15,1.15,.14,.1))
  const needle=bar(gauge,amberG,[0,0,.06],[0,.36,.06],.035)
- for(let i=0;i<9;i++){const a=-2.2+i*.55;box(gauge,i>6?amberG:edge,sin(a)*.36,cos(a)*.36,.04,.04,.1,.03).rotation.z=-a}
+ for(let i=0;i<9;i++){const a=-2.2+i*.55;S3(box(gauge,i>6?amberG:edge,sin(a)*.36,cos(a)*.36,.04,.04,.1,.03)).rotation.z=-a}
  /* cast rings mini-game: three rings drift, tap to lock aligned.
     Locking a ring sets that rod's reference by how cleanly it was
     caught. A miss knocks the ring's phase and it will not answer
@@ -876,9 +883,9 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   const g=group(p,-1.6+i*1.6,1.34,1.32)
   const ringM=mesh(g,new T.TorusGeometry(.38,.07,8,36),i%2?steel:bronze)
   const notch=box(ringM,amberG,0,.38,0,.12,.16,.1)
-  const post=bar(g,ironP,[0,-.56,-.1],[0,-.3,-.1],.05)
+  const post=S3(bar(g,ironP,[0,-.56,-.1],[0,-.3,-.1],.05))
   const marker=box(g,amberG,0,.56,-.02,.07,.16,.06);marker.castShadow=false /* fixed marker the notch must meet */
-  bar(g,steel,[0,.42,-.12],[0,.56,-.12],.03)
+  S3(bar(g,steel,[0,.42,-.12],[0,.56,-.12],.03))
   rings.push({g,ringM,marker,i,locked:false})
   const rh=hand(bench,g,()=>C().cast===0&&C().rings<3,(h)=>{
    if(h.used)return;h.used=true
@@ -976,7 +983,7 @@ const archSt=station(0,0,68.5,10,5.8,PI)
 archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
 {
  const p=archSt.p
- panel(p,archiveDark,0,1.95,-.7,9.2,4.0,.55,.24)
+ S3(panel(p,archiveDark,0,1.95,-.7,9.2,4.0,.55,.24))
  for(let i=0;i<9;i++)S3(box(p,archiveDark,-4.4+i*1.1,1.95,-.4,.15,4.0,.1))
  S3(box(p,steel,0,3.85,-.38,9.2,.12,.12))
  label(p,0,4.3,-.38,1.9,.3,'2280')
@@ -991,15 +998,15 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
  const sockets={},sockFlash={tide:-9,cast:-9}
  for(const[key,x]of[['tide',-3.8],['cast',3.8]]){
   const g=group(p,x,1.0,.2)
-  panel(g,archiveDark,0,0,-.18,1.05,1.5,.34,.12)
+  S3(panel(g,archiveDark,0,0,-.18,1.05,1.5,.34,.12))
   /* each socket wears the shape of what it holds: fan teeth for
      the harbour part, interlocked rings for the cast part */
   if(key==='tide'){
-   for(let i=0;i<5;i++){const t=panel(g,brassP,-.3+i*.15,.25,.1,.11,.52,.07,.03);t.rotation.z=(i-2)*.3}
-   mesh(g,new T.TorusGeometry(.36,.045,8,28,PI),brassP,0,.02,.1)
+   for(let i=0;i<5;i++){const t=S3(panel(g,brassP,-.3+i*.15,.25,.1,.11,.52,.07,.03));t.rotation.z=(i-2)*.3}
+   S3(mesh(g,new T.TorusGeometry(.36,.045,8,28,PI),brassP,0,.02,.1))
   }else{
-   mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.25,.12)
-   mesh(g,new T.TorusGeometry(.3,.06,8,28),steel,0,.25,.12).rotation.y=PI/2
+   S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.25,.12))
+   S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),steel,0,.25,.12)).rotation.y=PI/2
   }
   cradle(g,0,.25,.12,steel)
   const strip=box(g,key==='tide'?tealG:amberG,0,-.45,.05,.5,.06,.05);strip.castShadow=false
@@ -1133,8 +1140,8 @@ const weightSt=station(3.6,0,61,5.5,4.6,-PI/2)
 weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
 {
  const p=weightSt.p
- panel(p,ironP,0,1.8,-.55,4.6,3.6,.45,.16)
- const door=panel(p,ironP,0,1.7,.32,3.4,3.2,.14,.08)
+ S3(panel(p,ironP,0,1.8,-.55,4.6,3.6,.45,.16))
+ const door=panel(p,workshopDark,0,1.7,.32,3.4,3.2,.14,.08)
  box(door,ironP,-1.62,0,.09,.14,3.2,.09);box(door,ironP,1.62,0,.09,.14,3.2,.09);box(door,ironP,0,1.52,.09,3.4,.14,.09);box(door,ironP,0,-1.52,.09,3.4,.14,.09)
  for(let i=0;i<3;i++)box(door,darkP,0,-.8+i*.8,.1,3.0,.15,.06)
  /* no glow, no label: scratches where something heavy was dragged,
@@ -1146,8 +1153,9 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  bar(arm,steel,[0,0,0],[0,-2.15,0],.045)
  const bob=mesh(arm,new T.CylinderGeometry(.42,.42,.24,24),bronze,0,-2.15,0);bob.rotation.x=PI/2
  mesh(arm,new T.IcosahedronGeometry(.13,1),amber,0,-1.2,.1)
- for(const k of sides){panel(p,ironP,k*1.85,1.7,-.1,.34,3.4,.34,.1);box(p,k<0?tealG:amberG,k*1.85,3.2,.12,.09,.4,.06)}
- bar(p,bronze,[-1.85,.32,.25],[1.85,.32,.25],.04)
+ for(const k of sides){S3(panel(p,ironP,k*1.85,1.7,-.1,.34,3.4,.34,.1));S3(box(p,k<0?tealG:amberG,k*1.85,3.2,.12,.09,.4,.06))}
+ S3(bar(p,bronze,[-1.85,.32,.25],[1.85,.32,.25],.04))
+ const nookLight=box(p,amberG,0,3.32,.1,2.6,.06,.06);nookLight.castShadow=false;nookLight.visible=false
  const weightGauge=gaugeArc(p,0,.95,.42,amberG,'arc')
  const beadBal=axisBead(p,-1.35,.95,.5,amberG,true,'plumb')
  cradle(p,0,.62,.35,bronze)
@@ -1163,8 +1171,8 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
   if(balTravel>.09){balTravel=0;C().latch=max(0,C().latch-1)}},null,()=>.62),.19)
  cB.view={camera:[0,2.0,4.2],aim:[0,1.6,0],angle:44}
  const latchObj=group(p,1.35,.95,.35)
- panel(latchObj,darkP,0,0,-.15,.7,.9,.3,.1)
- mesh(latchObj,new T.TorusGeometry(.2,.05,8,24),brassP,0,.12,.08)
+ S3(panel(latchObj,darkP,0,0,-.15,.7,.9,.3,.1))
+ S3(mesh(latchObj,new T.TorusGeometry(.2,.05,8,24),brassP,0,.12,.08))
  const cL=hand(weightSt,latchObj,()=>C().weight===0&&open3(),(h)=>{
   if(h.used)return;h.used=true
   if(clock<latchCool){phys('hollow',.07,[3.6,61]);return}
@@ -1179,8 +1187,11 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  let creakT=0
  updates.push(dt=>{
   const c=C(),open=open3()
-  door.position.x=open?2.9:0
+  /* the door pockets sideways into the wall, never floats beside it */
+  const dx=open?2.45:0;door.position.x+=(dx-door.position.x)*min(1,dt*2.6)
+  door.position.z=.32-Math.abs(door.position.x)/2.45*.5
   door.visible=!open||m.rel<1
+  nookLight.visible=open&&c.weight<2
   arm.rotation.z=swingAngle()
   bob.position.y=-1.55-c.bal*1.05
   beadBal(c.bal,.62,open)
@@ -1204,7 +1215,7 @@ const spareSt=station(-3.6,0,61,5.5,4.6,PI/2)
 spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
 {
  const p=spareSt.p
- panel(p,harbourDark,0,1.8,-.55,4.6,3.6,.45,.16)
+ S3(panel(p,harbourDark,0,1.8,-.55,4.6,3.6,.45,.16))
  for(let i=0;i<5;i++)S3(box(p,harbourP,-1.8+i*.9,1.8,-.3,.14,3.6,.08))
  const door=panel(p,harbourP,0,1.7,.32,3.4,3.2,.14,.08)
  box(door,harbourDark,-1.62,0,.09,.14,3.2,.09);box(door,harbourDark,1.62,0,.09,.14,3.2,.09)
@@ -1214,7 +1225,8 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  for(let i=0;i<4;i++){const sc=box(door,steel,1.1-i*.7,-1.35,.1,.5,.025,.02);sc.rotation.z=-.1+i*.05;sc.castShadow=false}
  box(door,darkP,-.4,0,.1,.035,3.0,.03).castShadow=false /* the seam, off-centre */
  const stain=box(door,harbourDark,.9,.6,.1,.34,1.7,.02);stain.castShadow=false /* drip stain */
- for(const k of sides){panel(p,ironP,k*1.85,1.7,-.1,.34,3.4,.34,.1);box(p,k<0?amberG:tealG,k*1.85,3.2,.12,.09,.4,.06)}
+ for(const k of sides){S3(panel(p,ironP,k*1.85,1.7,-.1,.34,3.4,.34,.1));S3(box(p,k<0?amberG:tealG,k*1.85,3.2,.12,.09,.4,.06))}
+ const nicheLight=box(p,tealG,0,3.05,.05,2.4,.06,.06);nicheLight.castShadow=false;nicheLight.visible=false
  S3(pipe(p,copperP,[[1.85,.4,.2],[1.2,.15,.45],[.4,.3,.4]],.035))
  /* interior: shelf, cradle, the spare itself */
  S3(box(p,ironP,0,.28,-.05,3.2,.1,.9))
@@ -1222,7 +1234,7 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  S3(box(p,dormantG,0,.36,.42,3.0,.045,.045))
  for(const k of sides)S3(bar(p,ironP,[k*1.4,.28,-.3],[k*1.4,-.3,-.3],.04))
  cradle(p,0,1.05,.15,harbourDark)
- const spareObj=group(p,0,1.08,.15);spareObj.scale.setScalar(1.28)
+ const spareObj=group(p,0,1.08,.15);spareObj.scale.setScalar(1.45)
  mesh(spareObj,new T.TorusGeometry(.36,.07,6,6,PI*1.7),ironP).rotation.z=.4 /* cracked hex ring */
  mesh(spareObj,new T.TorusGeometry(.36,.07,6,6,PI*.42),ironP,.03,-.02,0).rotation.z=PI*1.62
  for(let i=0;i<5;i++){const t=panel(spareObj,i===3?copperP:brassP,-.3+i*.15,.34,0,.11,.5,.07,.03)
@@ -1244,8 +1256,10 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  let dripT=0
  updates.push(dt=>{
   const c=C()
-  door.position.x=c.niche?-2.9:0
+  const dx=c.niche?-2.45:0;door.position.x+=(dx-door.position.x)*min(1,dt*2.6)
+  door.position.z=.32-Math.abs(door.position.x)/2.45*.5
   door.visible=!c.niche||c.spare<2
+  nicheLight.visible=!!c.niche&&c.spare<2
   spareObj.visible=c.spare<2
   spareObj.rotation.y=sin(clock*.4)*.08
   if(c.niche&&c.spare===0&&clock-dripT>4.7&&Math.hypot(s.x+3.6,s.z-61)<12){dripT=clock;phys('drip',.05,[-3.6,61])}
@@ -1260,25 +1274,28 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
    section of platform — and the glimpse changes, unresolved. */
 const platSt=station(0,0,74.5,11,6.2,PI)
 platSt.camera=[0,2.9,4.7];platSt.aim=[0,1.7,0];platSt.angle=58
-let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figArmR,figScarf,benchCard
+let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figArmR,figScarf,benchCard,figLegL,figLegR,figHead,figScarfTail,figBag
 {
  const p=platSt.p
  /* platform glimpse behind veil */
- box(p,slateP,0,.3,-2.2,11,.6,3.4).castShadow=false
- for(let i=0;i<9;i++)box(p,i%2?amberG:dimG,-4.8+i*1.2,.62,-.62,.7,.05,.08)
+ S3(box(p,slateP,0,.3,-2.2,11,.6,3.4)).castShadow=false
+ for(let i=0;i<9;i++)S3(box(p,i%2?amberG:dimG,-4.8+i*1.2,.62,-.62,.7,.05,.08))
  const canopy=S3(panel(p,darkP,0,4.6,-2.4,11,.3,3.6,.12))
  for(let i=0;i<9;i++)S3(box(p,ironP,-4.8+i*1.2,4.42,-2.4,.14,.14,3.6))
  for(let i=0;i<5;i++)S3(box(p,i%2?amberG:tealG,-3.6+i*1.8,4.4,-.75,.5,.06,.06))
  for(const lx of[-4.6,4.6]){S3(bar(p,ironP,[lx,.6,-1.1],[lx,3.1,-1.1],.05))
   S3(mesh(p,new T.IcosahedronGeometry(.13,1),amber,lx,3.25,-1.1))}
- for(const k of[-4.6,-1.6,1.6,4.6])bar(p,ironP,[k,.6,-3.6],[k,4.5,-3.6],.07)
- const board=panel(p,ironP,0,3.7,-3.55,4.6,1.0,.16,.08)
+ for(const k of[-4.6,-1.6,1.6,4.6])S3(bar(p,ironP,[k,.6,-3.6],[k,4.5,-3.6],.07))
+ const board=S3(panel(p,ironP,0,3.7,-3.55,4.6,1.0,.16,.08))
  boardMesh=label(p,0,3.7,-3.42,4.2,.62,'03:17')
  const benchG=group(p,-2.8,1.0,-2.6)
  S3(box(benchG,brassP,0,.25,0,2.2,.12,.55));S3(box(benchG,brassP,0,.75,-.28,2.2,.5,.1))
- benchCard=group(benchG,.55,.34,.05) /* left behind, unresolved */
- const card=box(benchCard,boneP,0,0,0,.34,.015,.22);card.rotation.y=.4;card.castShadow=false
- box(benchCard,amberG,.02,.012,0,.2,.006,.03).castShadow=false
+ benchCard=group(benchG,.42,.5,-.12) /* left behind, unresolved */
+ benchCard.rotation.set(-.32,.35,0) /* propped against the bench back */
+ const card=box(benchCard,boneP,0,0,0,.58,.4,.02);card.castShadow=false
+ box(benchCard,scarfRed(),0,0,.014,.58,.035,.006).castShadow=false /* string, tied once */
+ box(benchCard,scarfRed(),0,0,.014,.035,.4,.006).castShadow=false
+ box(benchCard,amberG,.19,.12,.014,.11,.09,.006).castShadow=false /* stamp, unfranked */
  benchCard.visible=false
  for(const k of sides)S3(box(benchG,ironP,k*.95,-.1,0,.12,.6,.5))
  const clockG=group(p,3.4,3.4,-3.5)
@@ -1290,24 +1307,27 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  secondHand=group(clockG,0,0,.1);bar(secondHand,amberG,[0,-.12,0],[0,.44,0],.016)
  /* figure at platform edge, far and still — appears only after lock */
  figure=group(p,1.9,.6,-1.5)
- const fMat=plain(0x1a2230,.2,.82,texBrush),skinMat=plain(0x9a7c66,.1,.7,texSmooth),
-  hairMat=plain(0x2c2118,.15,.85,texBrush),scarfMat=plain(0x7a3530,.25,.75,texBrush)
+ const fMat=plain(0x2a3a52,.2,.82,texBrush),skinMat=plain(0x9a7c66,.1,.7,texSmooth),
+  hairMat=plain(0x2c2118,.15,.85,texBrush),scarfMat=plain(0x9a4038,.25,.75,texBrush)
  figMats=[fMat,skinMat,hairMat,scarfMat]
  for(const m of figMats){m.transparent=true;m.opacity=.16}
  mesh(figure,new T.CylinderGeometry(.16,.3,1.05,12),fMat,0,.78,0) /* coat, flared */
  mesh(figure,new T.CylinderGeometry(.15,.17,.42,12),fMat,0,1.42,0) /* shoulders */
- mesh(figure,new T.SphereGeometry(.145,16,12),skinMat,0,1.78,0)
- const hair=mesh(figure,new T.SphereGeometry(.155,16,12),hairMat,0,1.83,-.03);hair.scale.set(1,1.08,1)
- mesh(figure,new T.CylinderGeometry(.1,.14,.5,10),hairMat,0,1.5,-.13) /* hair down her back */
+ figHead=group(figure,0,1.62,0)
+ mesh(figHead,new T.SphereGeometry(.145,16,12),skinMat,0,.16,0)
+ const hair=mesh(figHead,new T.SphereGeometry(.155,16,12),hairMat,0,.21,-.03);hair.scale.set(1,1.08,1)
+ mesh(figHead,new T.CylinderGeometry(.1,.14,.5,10),hairMat,0,-.12,-.13) /* hair down her back */
  figScarf=mesh(figure,new T.TorusGeometry(.17,.055,8,20),scarfMat,0,1.6,0);figScarf.rotation.x=PI/2.3
- const scarfTail=box(figure,scarfMat,.14,1.32,.14,.11,.42,.04);scarfTail.rotation.z=.14
+ figScarfTail=box(figure,scarfMat,.14,1.32,.14,.11,.42,.04);figScarfTail.rotation.z=.14
  figArmL=group(figure,-.21,1.52,0);bar(figArmL,fMat,[0,0,0],[-.07,-.62,.05],.055)
  mesh(figArmL,new T.SphereGeometry(.06,10,8),skinMat,-.07,-.66,.05)
  figArmR=group(figure,.21,1.52,0);bar(figArmR,fMat,[0,0,0],[.09,-.58,.1],.055)
  mesh(figArmR,new T.SphereGeometry(.06,10,8),skinMat,.09,-.62,.1)
- for(const k of sides){bar(figure,fMat,[k*.09,.3,0],[k*.1,-.02,.02],.06)
-  box(figure,hairMat,k*.1,-.05,.07,.11,.07,.26)} /* legs and shoes */
- box(figure,scarfMat,.34,.92,.1,.3,.55,.17) /* bag at her side */
+ figLegL=group(figure,-.09,.34,0);figLegR=group(figure,.09,.34,0)
+ for(const[leg,k]of[[figLegL,-1],[figLegR,1]]){
+  bar(leg,fMat,[0,0,0],[k*.01,-.32,.02],.06)
+  box(leg,hairMat,k*.01,-.37,.07,.11,.07,.26)} /* legs and shoes, pivoted at the hip */
+ figBag=box(figure,scarfMat,.34,.92,.1,.3,.55,.17) /* bag at her side */
  bar(figure,hairMat,[.24,1.5,.05],[.34,1.2,.1],.03) /* bag strap */
  /* train lights in the cutting, approach on completion, never arrive */
  trainLights=group(p,-7.5,1.5,-4.6)
@@ -1348,12 +1368,12 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  let rejectT=-9,rejectX=0
  for(const d of sockDefs){
   const g=group(p,d.x,1.25,.15)
-  panel(g,d.decoy?ironP:darkP,0,0,-.2,.95,1.7,.36,.12)
+  S3(panel(g,d.decoy?ironP:darkP,0,0,-.2,.95,1.7,.36,.12))
   if(d.key==='lockArch'){ /* spindle silhouette */
-   bar(g,bronze,[0,-.05,.1],[0,.68,.1],.05)
-   for(let i=0;i<3;i++){const t=mesh(g,new T.TorusGeometry(.3-i*.06,.045,8,28),bronze,0,.08+i*.24,.1);t.rotation.x=PI/2}
+   S3(bar(g,bronze,[0,-.05,.1],[0,.68,.1],.05))
+   for(let i=0;i<3;i++){const t=S3(mesh(g,new T.TorusGeometry(.3-i*.06,.045,8,28),bronze,0,.08+i*.24,.1));t.rotation.x=PI/2}
   }else if(d.key==='lockAsh'){
-   mesh(g,new T.TorusGeometry(.33,.07,8,28),boneP,0,.3,.1);cradle(g,0,.3,.1,brassP)
+   S3(mesh(g,new T.TorusGeometry(.33,.07,8,28),boneP,0,.3,.1));cradle(g,0,.3,.1,brassP)
   }else{ /* decoy: cracked hex ring, dust in the cradle, no wear */
    const a1=mesh(g,new T.TorusGeometry(.33,.06,6,6,PI*1.25),ironP,0,.3,.1);a1.rotation.z=.5
    const a2=mesh(g,new T.TorusGeometry(.33,.06,6,6,PI*.55),ironP,.04,.26,.1);a2.rotation.z=PI*1.45
@@ -1379,10 +1399,10 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  /* counterweight socket above the chain: optional, earned in the nook */
  {
   const g=group(p,0,2.15,.15)
-  panel(g,darkP,0,0,-.2,.95,1.1,.36,.12)
-  mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.08,.1)
+  S3(panel(g,darkP,0,0,-.2,.95,1.1,.36,.12))
+  S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.08,.1))
   cradle(g,0,.08,.1,bronze)
-  box(g,amberG,0,-.38,.04,.48,.06,.05).castShadow=false
+  S3(box(g,amberG,0,-.38,.04,.48,.06,.05)).castShadow=false
   const wh=hand(platSt,g,()=>!C().done&&!C().lockWeight,(h)=>{
    if(h.used)return;h.used=true
    if(C().sel==='weight'&&C().weight===2){C().weight=3;C().lockWeight=1;C().shield=1;C().sel='';phys('clunk',.14,[0,74.5])}
@@ -1409,7 +1429,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  let chainBreakT=-9
  for(let i=0;i<3;i++){
   const g=group(p,-1.5+i*1.5,.95,.7)
-  panel(g,ironP,0,-.25,-.2,.8,.9,.34,.1)
+  S3(panel(g,ironP,0,-.25,-.2,.8,.9,.34,.1))
   const arm=group(g,0,.1,0)
   bar(arm,steel,[0,0,0],[0,.85,0],.055)
   const knob=group(arm,0,.95,0)
@@ -1434,7 +1454,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
    save()
   },.17);lh.view={camera:[0,1.6,3.9],aim:[0,.95,0],angle:44}
  }
- bar(p,bronze,[-1.5,.33,.82],[0,.33,.82],.04);bar(p,bronze,[0,.33,.82],[1.5,.33,.82],.04)
+ S3(bar(p,bronze,[-1.5,.33,.82],[0,.33,.82],.04));S3(bar(p,bronze,[0,.33,.82],[1.5,.33,.82],.04))
  S3(pipe(p,copperP,[[-2.9,1.25,.0],[-2.1,.7,.5],[-1.5,.4,.75]],.04))
  S3(pipe(p,copperP,[[2.9,1.25,.0],[2.1,.7,.5],[1.5,.4,.75]],.04))
  S3(pipe(p,brassP,[[0,2.15,.0],[0,1.5,.45],[0,.45,.75]],.04))
@@ -1454,6 +1474,11 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  earnHand(platSt,carryObj,'carry',2,()=>{
   $('caption').textContent='2361　/　PLATFORM KEY CARRIED'
  })
+ const cardHand=hand(platSt,benchCard,()=>!!C().done,(h)=>{
+  if(h.used)return;h.used=true
+  phys('paper',.07,[0,74.5])
+  note3('An envelope, tied with string, left where she sat. The veil will not let it be opened here.',9)
+ },.2);cardHand.view={camera:[-1.6,2.2,3.6],aim:[-2.4,1.5,-1.5],angle:46}
  updates.push(dt=>{
   const c=C()
   if(Math.hypot(s.x,s.z-74.5)>34&&inspect!==platSt)return
@@ -1482,14 +1507,22 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   figure.visible=true
   if(m.rel>.45){ /* she walks a little way, stops, turns, raises a hand */
    const walk=smooth(clamp((m.rel-.45)/.5))
-   figure.position.x=1.9-walk*2.6
+   figure.position.x=1.9-walk*3.4 /* ends clear of the spindle, by the bench */
    const stride=sin(clock*3.4)*(walk<1?.5:.06)
    const beat=smooth(clamp((m.rel-.86)/.1))*(1-smooth(clamp((m.rel-.985)/.015)))
    figure.rotation.y=beat*.55
+   figure.rotation.x=walk<1?.045:0 /* walking lean, settles when she stops */
    figArmL.rotation.x=stride;figArmR.rotation.x=-stride-beat*2.05
-   figure.position.y=.6+abs(sin(clock*3.4))*.03*(walk<1?1:.2)
+   figLegL.rotation.x=-stride*.85;figLegR.rotation.x=stride*.85
+   figHead.rotation.y=beat*.8+sin(clock*.7)*.05 /* she looks back before the hand */
+   figHead.rotation.z=beat*.12
+   figScarfTail.rotation.x=sin(clock*2.6)*.16*(walk<1?1:.4)
+   figBag.rotation.x=sin(clock*3.4)*.09*(walk<1?1:.25)
+   figure.position.y=.6+abs(sin(clock*3.4))*.035*(walk<1?1:.2)
   }else{
    figArmL.rotation.x=sin(clock*.6)*.05;figArmR.rotation.x=-sin(clock*.6)*.05
+   figLegL.rotation.x=figLegR.rotation.x=0;figHead.rotation.y=sin(clock*.4)*.08
+   figScarfTail.rotation.x=sin(clock*1.9)*.07
   }
   figScarf.rotation.z=sin(clock*1.8)*.06
   trainLights.visible=true
@@ -1540,6 +1573,33 @@ for(const st of[gateSt,coast,bench,archSt,weightSt,spareSt,platSt])st.p.traverse
  const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)
  if(r<.55)o.castShadow=false})
 way.traverse(o=>{if(o.isMesh)o.castShadow=false})
+/* far-detail LOD: at spawn the archive/platform detail was ~178 of
+   655 draw calls, occluded by the gate. Small meshes (<1.1m) hide
+   beyond 24m and restore exactly as logic left them; silhouettes,
+   merged decor and beacons never hide, so the first frame and the
+   causeway vista keep their shape. */
+{
+ const lodStations=[gateSt,coast,bench,archSt,weightSt,spareSt,platSt].map(st=>{
+  const smalls=[]
+  st.p.traverse(o=>{
+   if(!o.isMesh||!o.geometry)return
+   if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+   const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)
+   if(r<.55)smalls.push(o)})
+  return{st,x:st.p.position.x,z:st.p.position.z,smalls,far:null}})
+ let lodT=0
+ updates.push(dt=>{
+  lodT+=dt;if(lodT<.25)return;lodT=0
+  for(const L of lodStations){
+   const far=Math.hypot(s.x-L.x,s.z-L.z)>24&&(typeof inspect==='undefined'||inspect!==L.st)
+   if(far===L.far)continue;L.far=far
+   for(const o of L.smalls){
+    if(far){o.userData.lodWas=o.visible;o.visible=false}
+    else if(o.userData.lodWas!==undefined){o.visible=o.userData.lodWas;delete o.userData.lodWas}
+   }
+  }
+ })
+}
 /* guide: coarse work areas only, never the answer. If the chain is
    waiting on an era that has drifted out of tune, the eye says so. */
 window.ch3GuideTarget=()=>{
