@@ -1,0 +1,326 @@
+'use strict'
+/* Chapter II entirety (2026-12-26): sections forward/backwards through time
+   beyond the outpost gate. Darkness after the first attempt failed.
+   1935 paired shutters / 1893 fold-and-resonance / 2140 dilation /
+   paradox lock. Earned parts only; nothing lying around. No solutions
+   documented. Existing rift mechanisms untouched. */
+{
+const C=()=>s.ch2
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
+const plain=(c,m=.55,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r})
+const darkP=plain(0x232a36,.6,.45),paleP=plain(0x39434f,.55,.4),brassP=plain(0x8a5a2e,.8,.35),
+ copperP=plain(0x9a4a28,.85,.32),ironP=plain(0x2c2f36,.7,.5),boneP=plain(0xd8d2c4,.15,.6)
+const tealG=glow(0x2fd8c8),amberG=glow(0xd98a3d),seaG=glow(0x3fae8a)
+let seed2=4711
+const rnd2=()=>((seed2=Math.imul(seed2,1664525)+1013904223>>>0)/4294967296)
+
+/* ---------- expansive terrace south of the outpost gate ---------- */
+const terr=group(scene)
+for(let i=0;i<10;i++)for(let j=0;j<6;j++){
+ const seg=box(terr,(i+j)%3?darkP:paleP,-13.5+i*3,-.18,30.5+j*3,2.86,.36,2.86)
+ seg.castShadow=false
+}
+for(let i=0;i<7;i++){ /* walkway from gate, plain slabs with shadow gaps */
+ box(terr,i%2?darkP:paleP,0,-.15,25.6+i*.78,2.6,.3,.68).castShadow=false
+ box(terr,tealG,-1.24,.02,25.6+i*.78,.06,.05,.6);box(terr,amberG,1.24,.02,25.6+i*.78,.06,.05,.6)
+}
+for(const k of sides){ /* rails: posts + top bar, banister lights */
+ for(let i=0;i<11;i++){box(terr,carbon,k*14.8,.45,29.5+i*1.75,.09,.9,.09)
+  if(i%2===0)box(terr,i%4?tealG:amberG,k*14.8,.95,29.5+i*1.75,.13,.07,.13)}
+ bar(terr,steel,[k*14.8,.92,29.5],[k*14.8,.92,47],.035)
+}
+for(let i=0;i<17;i++){box(terr,carbon,-14.8+i*1.85,.45,47.2,.09,.9,.09)}
+bar(terr,steel,[-14.8,.92,47.2],[14.8,.92,47.2],.035)
+/* era threshold arches: past west/east, future south — subtle, structural */
+function arch(x,z,angle,m,g){
+ const a=group(terr,x,0,z);a.rotation.y=angle
+ for(const k of sides){panel(a,m,k*2.1,1.7,0,.42,3.4,.42,.1);box(a,g,k*2.1,3.1,.24,.1,.5,.06)}
+ const top=mesh(a,new T.TorusGeometry(2.1,.14,8,28,PI),m,0,3.4,0)
+ return a
+}
+arch(-6.5,34.5,PI/2,brassP,amberG);arch(6.5,34.5,-PI/2,copperP,amberG);arch(0,40.6,0,paleP,tealG)
+
+/* ---------- shared puzzle machinery ---------- */
+const lock={station:null,t:-1}
+function drag(key,couple){
+ return (h,x,y)=>{
+  const c=C();if(lock.station)return
+  if(h.base==null){h.base=c[key];h.sx=x;h.sy=y}
+  const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
+  const d=v-c[key];c[key]=v
+  if(couple&&abs(d)>.0001)couple(d)
+  save()
+ }
+}
+function coherenceOf(pairs,cross){
+ let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
+ return clamp(1-Math.sqrt(e+cross*cross)*2.1)
+}
+function releaseMachine(st,ready,onDone,doneAlready){
+ const m={dwell:0,rel:doneAlready?1:0,t:-1}
+ updates.push(dt=>{
+  if(m.rel>=1)return
+  if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6)
+   if(typeof inspect!=='undefined'&&inspect!==st)focusStation(st)
+   if(m.t>=6){m.rel=1;lock.station=null;onDone();save();pulse(262,.7,.09,1.5)}
+   return}
+  if(ready()){m.dwell+=dt;if(m.dwell>3.5){m.t=0;lock.station=st;pulse(164,1.4,.1,1.8)}}
+  else m.dwell=max(0,m.dwell-dt*1.5)
+ })
+ return m
+}
+function earnHand(st,obj,stateKey,next,onTake){
+ hand(st,obj,()=>C()[stateKey]===1,(h,x,y)=>{
+  if(h.used)return;h.used=true
+  C()[stateKey]=next;C().sel=stateKey;if(onTake)onTake()
+  pulse(220,.5,.08,1.6);save()
+ },.17)
+}
+/* chapter II inventory tray (above expansion tray, always visible) */
+const tray2=document.createElement('div')
+tray2.id='ch2Tray'
+tray2.style.cssText='position:absolute;right:var(--r);bottom:calc(var(--b) + 54px);display:flex;gap:8px;z-index:5'
+$('shView').appendChild(tray2)
+const names={vane:'Paired vane',tine:'Tuning tine',ring:'Dilation ring',ash:'Ash key'}
+let traySig2=''
+updates.push(()=>{
+ const held=['vane','tine','ring','ash'].filter(k=>C()[k]===2&&k!=='ash'||k==='ash'&&C().ash===2)
+ const sig=held.join()+':'+C().sel
+ if(sig===traySig2)return;traySig2=sig;tray2.innerHTML=''
+ for(const k of held){
+  const b=document.createElement('button')
+  b.textContent=names[k]
+  b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(C().sel===k?'border-color:#fff3db;color:#fff3db':'')
+  b.onclick=()=>{C().sel=C().sel===k?'':k;s.ron.heldSel='';traySig2='';save()}
+  tray2.appendChild(b)
+ }
+ tray2.style.display=held.length?'flex':'none'
+})
+
+/* ================= 1935 — paired shutters (EPR / Dirac) =================
+   Era worldview: aether gone, action at a distance argued in letters.
+   Turning one shutter perturbs its pair; order of operations matters. */
+const epr=station(-10,0,37,7.5,4.6,PI/2)
+epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
+{
+ const p=epr.p
+ panel(p,ironP,0,1.5,-.55,6.4,3.1,.5,.2)
+ label(p,0,3.35,-.25,1.7,.28,'1935')
+ const shutters=[],orbs=[]
+ for(const k of sides){
+  const g=group(p,k*1.9,0,0)
+  panel(g,brassP,0,1.15,-.2,2.2,2.3,.34,.12)
+  const disc=mesh(g,new T.CylinderGeometry(.78,.78,.14,28),steel,0,1.75,.12);disc.rotation.x=PI/2
+  for(let i=0;i<6;i++){const a=i/6*PI*2;box(disc,ironP,cos(a)*.52,sin(a)*.52,.09,.2,.2,.05)}
+  const orb=mesh(g,new T.IcosahedronGeometry(.21,1),k<0?cold:amber,0,.62,.25)
+  bar(g,brassP,[0,.62,.1],[0,1.7,.05],.05)
+  shutters.push(disc);orbs.push(orb)
+ }
+ const gateWheel=mesh(p,new T.TorusGeometry(.55,.07,8,32),brassP,0,.72,.3)
+ for(let i=0;i<4;i++){const a=i/4*PI*2;bar(gateWheel,brassP,[0,0,0],[cos(a)*.55,sin(a)*.55,0],.045)}
+ pipe(p,copperP,[[-1.9,.62,.2],[-.9,.3,.45],[0,.72,.35],[.9,.3,.45],[1.9,.62,.2]],.04)
+ const cradleE=group(p,0,2.85,.15)
+ const vaneObj=group(cradleE)
+ for(const k of sides){const b=panel(vaneObj,brassP,k*.22,0,0,.4,.72,.07,.05);b.rotation.z=-k*.5}
+ mesh(vaneObj,new T.IcosahedronGeometry(.13,1),cold,0,0,.08)
+ const lidL=panel(p,ironP,-.55,2.85,.3,.95,.8,.12,.08),lidR=panel(p,ironP,.55,2.85,.3,.95,.8,.12,.08)
+ const coh=()=>coherenceOf([[C().eprA,.68],[C().eprB,.34],[C().eprGate,.57]],
+  .5*(C().eprA-.68)*(C().eprB-.34))
+ const m=releaseMachine(epr,()=>C().vane===0&&coh()>.93,()=>{C().vane=1},C().vane>=1)
+ const cA=hand(epr,shutters[0],()=>C().vane===0,drag('eprA',d=>{C().eprB=clamp(C().eprB-d*.38)}),.2)
+ const cB=hand(epr,shutters[1],()=>C().vane===0,drag('eprB',d=>{C().eprGate=clamp(C().eprGate+d*.3)}),.2)
+ const cG=hand(epr,gateWheel,()=>C().vane===0,drag('eprGate',d=>{C().eprA=clamp(C().eprA-d*.16)}),.18)
+ cA.view={camera:[-2.6,2.2,3.4],aim:[-1.9,1.6,0],angle:44}
+ cB.view={camera:[2.6,2.2,3.4],aim:[1.9,1.6,0],angle:44}
+ earnHand(epr,vaneObj,'vane',2)
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  shutters[0].rotation.z=c.eprA*PI*2.4;shutters[1].rotation.z=-c.eprB*PI*2.4
+  gateWheel.rotation.z=c.eprGate*PI*3
+  orbs[0].position.y=.62+sin(clock*(1.5+k*2))*.05*(1-k+.2)
+  orbs[1].position.y=.62-sin(clock*(1.5+k*2))*.05*(1-k+.2)
+  lidL.position.x=-.55-m.rel*.8;lidR.position.x=.55+m.rel*.8
+  vaneObj.visible=c.vane<2;vaneObj.rotation.y=m.rel*1.4
+  cradleE.position.y=2.85+m.rel*.25
+ })
+}
+
+/* ================= 1893 — fold and resonance (Tesla / origami) =================
+   Era worldview: aether, wireless power, geometry as folded sheet.
+   Folding perturbs the resonant length; tuning perturbs the fold. */
+const tesla=station(10,0,37,7.5,4.8,-PI/2)
+tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
+{
+ const p=tesla.p
+ panel(p,ironP,0,1.5,-.55,6.4,3.2,.5,.2)
+ label(p,0,3.42,-.25,1.7,.28,'1893')
+ const folds=[]
+ for(let i=0;i<5;i++){
+  const g=group(p,-2.2+i*1.1,.55,.1)
+  const tri=mesh(g,new T.CylinderGeometry(.62,.62,1.9,3,1),i%2?copperP:brassP,0,.95,0)
+  tri.rotation.y=i*.4;folds.push(g)
+ }
+ const coil=group(p,2.35,0,.15)
+ for(let i=0;i<7;i++){
+  const t=mesh(coil,new T.TorusGeometry(.52-i*.028,.055,8,30),copperP,0,.45+i*.34,0)
+  t.rotation.x=PI/2
+ }
+ mesh(coil,new T.IcosahedronGeometry(.17,1),amber,0,3.05,0)
+ bar(coil,ironP,[0,0,0],[0,3,0],.06)
+ const tineObj=group(p,-2.35,3.0,.2)
+ bar(tineObj,steel,[0,-.4,0],[0,.45,0],.05)
+ for(const k of sides)bar(tineObj,steel,[k*.16,-.05,0],[k*.16,.5,0],.04)
+ mesh(tineObj,new T.IcosahedronGeometry(.11,1),cold,0,-.48,0)
+ const lidL=panel(p,ironP,-2.9,3.0,.32,.85,.95,.12,.08),lidR=panel(p,ironP,-1.8,3.0,.32,.85,.95,.12,.08)
+ const coh=()=>coherenceOf([[C().fold,.62],[C().res,.41]],
+  .65*(C().fold-.62)*(C().res-.41))
+ const m=releaseMachine(tesla,()=>C().tine===0&&coh()>.93,()=>{C().tine=1},C().tine>=1)
+ const cF=hand(tesla,folds[2],()=>C().tine===0,drag('fold',d=>{C().res=clamp(C().res+d*.42)}),.22)
+ const cR=hand(tesla,coil,()=>C().tine===0,drag('res',d=>{C().fold=clamp(C().fold-d*.18)}),.22)
+ cF.view={camera:[-1.4,2.1,3.6],aim:[-.4,1.3,0],angle:44}
+ cR.view={camera:[3.4,2.3,3.4],aim:[2.35,1.7,0],angle:44}
+ earnHand(tesla,tineObj,'tine',2)
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  folds.forEach((g,i)=>{g.rotation.y=(c.fold-.5)*(1.6+i*.35)+sin(clock*2+i)*(1-k)*.05
+   g.scale.y=.72+c.fold*.55})
+  coil.rotation.y=c.res*PI*4
+  coil.position.y=sin(clock*(2+k*5))*.03*k
+  lidL.position.x=-2.9-m.rel*.75;lidR.position.x=-1.8+m.rel*.75
+  tineObj.visible=c.tine<2;tineObj.rotation.y=m.rel*1.2
+ })
+}
+
+/* ================= 2140 — dilation chamber =================
+   Future: sliding panels, touch surfaces, no exposed gears.
+   Needs the paired vane and tuning tine seated first — parts from
+   the past, used in the future. Two clocks, one observation state. */
+const dil=station(0,0,44.5,9.5,5.6,PI)
+dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
+{
+ const p=dil.p
+ panel(p,darkP,0,1.9,-.7,8.6,3.9,.55,.24)
+ label(p,0,4.15,-.38,1.9,.3,'2140')
+ const clocks=[]
+ for(const k of sides){
+  const g=group(p,k*2.5,2.15,.1)
+  const rim=mesh(g,new T.TorusGeometry(1.05,.09,10,44),k<0?paleP:brassP)
+  const hand1=bar(g,white,[0,0,.08],[0,.85,.08],.045)
+  const hand2=bar(g,k<0?tealG:amberG,[0,0,.1],[.6,0,.1],.035)
+  for(let i=0;i<12;i++){const a=i/12*PI*2;box(g,edge,sin(a)*.92,cos(a)*.92,.05,.05,.12,.04)}
+  clocks.push({g,hand1,hand2,k})
+ }
+ /* observation box: state shown only when panel slides — cat logic */
+ const catBox=group(p,0,.85,.25)
+ panel(catBox,paleP,0,0,-.25,1.7,1.3,.4,.14)
+ const catLid=panel(catBox,darkP,0,0,.05,1.5,1.1,.1,.08)
+ const catOrb=mesh(catBox,new T.IcosahedronGeometry(.26,1),amber,0,0,.15)
+ const sockets={}
+ for(const [key,x] of [['vane',-3.6],['tine',3.6]]){
+  const g=group(p,x,.95,.2)
+  panel(g,darkP,0,0,-.18,1.05,1.5,.34,.12)
+  mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='vane'?brassP:steel,0,.25,.12)
+  box(g,key==='vane'?amberG:seaG,0,-.45,.05,.5,.06,.05)
+  sockets[key]=g
+  hand(dil,g,()=>C()[key]===2,(h)=>{
+   if(h.used)return;h.used=true
+   if(C().sel===key){C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
+   else pulse(82,.3,.07)
+   save()
+  },.18)
+ }
+ const ratePad=panel(p,paleP,-1.7,.42,.55,1.7,.85,.2,.1);ratePad.rotation.x=-.5
+ box(p,tealG,-1.7,.68,.68,1.25,.06,.05).rotation.x=-.5
+ const obsPad=panel(p,paleP,1.7,.42,.55,1.7,.85,.2,.1);obsPad.rotation.x=-.5
+ box(p,amberG,1.7,.68,.68,1.25,.06,.05).rotation.x=-.5
+ const ringObj=group(p,0,3.55,.2)
+ mesh(ringObj,new T.TorusGeometry(.42,.08,10,40),bronze)
+ mesh(ringObj,new T.IcosahedronGeometry(.16,1),cold,0,0,.06)
+ const lidL=panel(p,darkP,-.62,3.55,.38,1.05,.95,.12,.08),lidR=panel(p,darkP,.62,3.55,.38,1.05,.95,.12,.08)
+ const seated=()=>C().vane===3&&C().tine===3
+ const coh=()=>coherenceOf([[C().dil,.57],[C().obs,.38]],
+  .55*(C().dil-.57)*(C().obs-.38))
+ const m=releaseMachine(dil,()=>C().ring===0&&seated()&&coh()>.93,()=>{C().ring=1},C().ring>=1)
+ const cD=hand(dil,ratePad,()=>C().ring===0,drag('dil',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
+ const cO=hand(dil,obsPad,()=>C().ring===0,drag('obs',d=>{C().dil=clamp(C().dil+d*.22)}),.19)
+ cD.view={camera:[-2.8,1.8,3.6],aim:[-1.7,.8,0],angle:44}
+ cO.view={camera:[2.8,1.8,3.6],aim:[1.7,.8,0],angle:44}
+ earnHand(dil,ringObj,'ring',2)
+ let phase=0
+ updates.push(dt=>{
+  const c=C(),k=coh()
+  phase+=dt*(seated()?1:.25)
+  for(const cl of clocks){
+   const rate=cl.k<0?1:(0.35+c.dil*1.15)
+   cl.hand1.rotation.z=-phase*rate*.9
+   cl.hand2.rotation.z=-phase*rate*.14+c.obs*2
+  }
+  catLid.position.x=(c.obs-.5)*1.15
+  catOrb.visible=c.obs>.55||c.ring>=1
+  catOrb.scale.setScalar(.8+k*.45)
+  ratePad.position.y=.42-c.dil*.14;obsPad.position.y=.42-c.obs*.14
+  lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
+  ringObj.visible=c.ring<2;ringObj.rotation.y=m.rel*1.5
+ })
+}
+
+/* ================= paradox lock — centre terrace =================
+   Dilation ring + sealed component seated by choice; decoys reject.
+   Completion releases the ash key — carried into Chapter III. */
+const lockSt=station(0,0,33.5,8.5,5.2,PI)
+lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
+{
+ const p=lockSt.p
+ const bigRing=mesh(p,new T.TorusGeometry(1.85,.13,10,56),carbon,0,2.15,-.3)
+ const innerRing=mesh(p,new T.TorusGeometry(1.45,.07,8,48),bronze,0,2.15,-.2)
+ for(let i=0;i<16;i++){const a=i/16*PI*2
+  box(p,i%4?edge:amberG,sin(a)*1.85,2.15+cos(a)*1.85,-.16,.09,.22,.07).rotation.z=-a}
+ panel(p,darkP,0,.55,-.55,6.8,1.1,.5,.18)
+ label(p,0,4.35,-.3,3.4,.3,'THE LOOP HOLDS')
+ const ashObj=group(p,0,2.15,.15)
+ mesh(ashObj,new T.OctahedronGeometry(.3),boneP)
+ bar(ashObj,brassP,[0,-.55,0],[0,.3,0],.06)
+ for(const k of sides)bar(ashObj,brassP,[k*.18,-.62,0],[k*.18,-.35,0],.045)
+ const sockDefs=[
+  {key:'lockRing',x:-2.6,mat:bronze,glowM:tealG,test:()=>C().sel==='ring',seat:()=>{C().ring=3;C().lockRing=1;C().sel=''}},
+  {key:'lockPart',x:2.6,mat:steel,glowM:amberG,test:()=>s.ron.heldSel==='ronPart',seat:()=>{s.ron.part=3;s.ron.heldSel='';C().lockPart=1}},
+  {key:'decoyL',x:-4.1,mat:ironP,glowM:seaG,decoy:true},
+  {key:'decoyR',x:4.1,mat:ironP,glowM:seaG,decoy:true},
+ ]
+ let rejectT=-9,rejectX=0
+ for(const d of sockDefs){
+  const g=group(p,d.x,1.15,.1)
+  panel(g,darkP,0,0,-.2,.95,1.7,.36,.12)
+  mesh(g,new T.TorusGeometry(.33,.07,8,28),d.mat,0,.3,.1)
+  box(g,d.glowM,0,-.5,.04,.48,.06,.05)
+  d.g=g
+  hand(lockSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
+   if(h.used)return;h.used=true
+   if(d.decoy){rejectT=clock;rejectX=d.x;pulse(74,.34,.09)}
+   else if(d.test()){d.seat();pulse(196,.55,.09,1.6)}
+   else pulse(88,.28,.06)
+   save()
+  },.18)
+ }
+ const m=releaseMachine(lockSt,()=>!C().done&&C().lockRing&&C().lockPart,()=>{
+  C().done=1;C().ash=1
+  $('caption').textContent='2361　/　CHAPTER TWO COMPLETE'
+  $('saveInfo').textContent='THE LOOP HOLDS　/　CHAPTER THREE AWAITS'
+ },C().done>=1)
+ earnHand(lockSt,ashObj,'ash',2,()=>{
+  $('caption').textContent='2361　/　ASH KEY CARRIED'
+ })
+ updates.push(dt=>{
+  const c=C()
+  bigRing.rotation.z=(c.lockRing+c.lockPart)*.4+m.rel*PI*1.5
+  innerRing.rotation.z=-(c.lockRing+c.lockPart)*.55-m.rel*PI*2.2
+  ashObj.visible=c.ash===1
+  ashObj.rotation.y=m.rel*2.4
+  ashObj.position.y=2.15+m.rel*.3
+  const rej=clamp(1-(clock-rejectT)/.7)
+  for(const d of sockDefs)if(d.decoy)d.g.position.x=d.x+(d.x===rejectX?rej*.22*Math.sign(d.x):0)
+ })
+}
+/* expose for end-to-end tests (state only, no solutions) */
+window.ch2Stations={epr,tesla,dil,lockSt}
+}

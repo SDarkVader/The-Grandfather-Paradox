@@ -19,7 +19,7 @@ tray.style.cssText='position:absolute;right:var(--r);bottom:var(--b);display:fle
 $('shView').appendChild(tray)
 const wideBtn=document.createElement('button')
 wideBtn.id='ronWide';wideBtn.textContent='Wide'
-wideBtn.style.cssText='top:calc(var(--t) + 62px);left:var(--l);z-index:5'
+wideBtn.style.cssText='top:auto;bottom:calc(var(--b) + 62px);left:var(--l);z-index:5'
 $('shView').appendChild(wideBtn)
 wideBtn.onclick=()=>{if(ronLock.on)return;if(typeof inspect!=='undefined'&&inspect){if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}else focusStation(null)}}
 const skyBtn=document.createElement('button')
@@ -62,7 +62,7 @@ for(let i=0;i<28;i++){
  if(i%2===0)box(p,i%4?tealGlow:amberGlow,sin(a)*5.12,.62,cos(a)*5.12,.13,.07,.13)
 }
 const rail=mesh(p,new T.TorusGeometry(5.12,.035,6,64),edge,0,.62,0);rail.rotation.x=PI/2
-const glass=mesh(p,new T.CircleGeometry(2.55,40),glassMat,0,.02,.2);glass.rotation.x=-PI/2;glass.castShadow=false
+glassMat.depthWrite=false;const glass=mesh(p,new T.CircleGeometry(2.55,40),glassMat,0,.02,.2);glass.rotation.x=-PI/2;glass.castShadow=false;glass.renderOrder=3
 const glassRim=mesh(p,new T.TorusGeometry(2.55,.07,8,48),bronze,0,.03,.2);glassRim.rotation.x=PI/2
 for(let i=0;i<8;i++){const a=i/8*PI*2;bar(p,carbon,[sin(a)*2.5,-.05,.2+cos(a)*2.5],[sin(a)*4.7,-2.6,.2+cos(a)*4.7],.11)}
 /* walkway to existing floor (local +z is world north after PI rotation) */
@@ -84,7 +84,7 @@ const component=group(cradle,0,.22,0)
 mesh(component,new T.TorusGeometry(.3,.09,10,36),bronze)
 mesh(component,new T.IcosahedronGeometry(.17,1),cold)
 for(let i=0;i<3;i++){const a=i/3*PI*2;box(component,edge,cos(a)*.3,sin(a)*.3,0,.16,.07,.2).rotation.z=a}
-const flowGlow=box(p,tealGlow,0,-1.55,.2,3.4,.06,.5);flowGlow.material=tealGlow.clone();flowGlow.material.transparent=true;flowGlow.material.opacity=.5
+const flowGlow=mesh(p,new T.CircleGeometry(1.7,40),tealGlow.clone(),0,-1.55,.2);flowGlow.rotation.x=-PI/2;flowGlow.material.transparent=true;flowGlow.material.opacity=.5;flowGlow.material.depthWrite=false;flowGlow.renderOrder=2
 /* mechanism spine: sliding aperture panels, thermal vanes, brake surface */
 const spine=group(p,0,0,-2.35)
 panel(spine,darkPanel,0,1.15,-.35,5.6,2.5,.5,.22)
@@ -202,49 +202,8 @@ updates.push(dt=>{
  if(ronLock.on&&typeof inspect!=='undefined'&&inspect!==outpost)focusStation(outpost)
 })
 
-/* ---------- environment: volcano, lava, dark panel mountains, neon towers ---------- */
+/* rejected background dressing removed 2026-12-26: no slab towers/mountains/volcano near puzzle */
 const env=group(scene)
-const lavaMat=glow(0xff6a26);lavaMat.transparent=true;lavaMat.opacity=.92
-{
- const volc=group(env,-26,-4,58)
- const cone=mesh(volc,new T.CylinderGeometry(2.2,13,20,9,5),mat(0x1c1f26,.08,.95,rockmap),0,6,0)
- const pos=cone.geometry.attributes.position
- for(let i=0;i<pos.count;i++){const y=pos.getY(i);pos.setX(i,pos.getX(i)*(1+(rand()-.5)*.22));pos.setZ(i,pos.getZ(i)*(1+(rand()-.5)*.22));if(y>9)pos.setY(i,y+(rand()-.5)*1.6)}
- cone.geometry.computeVertexNormals()
- const lavaPts=[]
- for(let i=0;i<=14;i++){const t=i/14;lavaPts.push([sin(t*5.2)*2.4*(1-t*.4),15.6-t*17,3.2+t*7.5])}
- pipe(volc,lavaMat,lavaPts,.42)
- pipe(volc,lavaMat,lavaPts.map(a=>[a[0]+1.8,a[1]-.4,a[2]+.8]),.2)
- const embers=new T.BufferGeometry(),ep=new Float32Array(90*3)
- for(let i=0;i<90;i++){ep[i*3]=(rand()-.5)*3;ep[i*3+1]=rand()*7;ep[i*3+2]=(rand()-.5)*3}
- embers.setAttribute('position',new T.BufferAttribute(ep,3))
- const emberPts=new T.Points(embers,new T.PointsMaterial({size:.16,color:0xffa050,transparent:true,opacity:.85}))
- emberPts.position.set(0,16,0);volc.add(emberPts)
- updates.push(dt=>{emberPts.rotation.y+=dt*.12;emberPts.position.y=16+sin(clock*.7)*.5;lavaMat.opacity=.82+.14*sin(clock*1.7)})
-}
-const farLayer=group(scene),midLayer=group(scene)
-for(let i=0;i<16;i++){
- const a=-.9+i*.13,x=sin(a)*72,z=cos(a)*72+18,h=14+rand()*22
- const m=panel(farLayer,i%3?mat(0x11151d,.5,.6):mat(0x181e28,.5,.6),x,h*.32,z,7+rand()*6,h,5,.9);m.rotation.y=-a;m.rotation.z=(rand()-.5)*.14
- box(farLayer,i%4?ion:tealGlow,x,h*.42,z-2.6,.14,h*.5,.1).rotation.y=-a
-}
-const winGeo=new T.BoxGeometry(.32,.22,.05)
-const winMats=[glow(0x9fd8ff),glow(0xffc98a),glow(0x7fe8c8),glow(0xfff3db)]
-const winCounts=[0,0,0,0],winData=[[],[],[],[]]
-for(let i=0;i<11;i++){
- const a=-1.15+i*.23,x=sin(a)*46,z=cos(a)*46+14,h=9+rand()*15
- const t=panel(midLayer,i%2?mat(0x161c26,.55,.55):mat(0x10141c,.55,.55),x,h/2-3,z,3.6,h,3.2,.4);t.rotation.y=-a
- box(midLayer,i%3?tealGlow:amberGlow,x+1.7,h*.62,z-1.2,.09,h*.55,.09)
- for(let w=0;w<46;w++){
-  const k=Math.floor(rand()*4)
-  winData[k].push([x+(rand()-.5)*3,rand()*h-2.6,z-1.75-rand()*.4,-a])
- }
-}
-winData.forEach((list,k)=>{
- const inst=new T.InstancedMesh(winGeo,winMats[k],list.length),o=new T.Object3D()
- list.forEach((d,i)=>{o.position.set(d[0],d[1],d[2]);o.rotation.y=d[3];o.updateMatrix();inst.setMatrixAt(i,o.matrix)})
- inst.instanceMatrix.needsUpdate=true;midLayer.add(inst)
-})
 /* ---------- weather: Storm Calm rain, splashes, runoff, clouds, lightning ---------- */
 const DROPS=650,RAD=24,HH=26
 const rainPos=new Float32Array(DROPS*6),rainVel=new Float32Array(DROPS)
@@ -291,7 +250,6 @@ function applySky(){
  sun.intensity=baseSun*sunK
  if(scene.fog)scene.fog.density=baseFog*fogK
  sky.material.color.setScalar(skyK)
- winMats.forEach((m,i)=>m.color.setScalar(skyMode===0?.35:skyMode===1?.8:1.15))
 }
 skyBtn.onclick=()=>{skyMode=(skyMode+1)%3;applySky()}
 applySky()
@@ -315,8 +273,6 @@ updates.push(dt=>{
   sp.position.x=sp.userData.x0+cx*sp.userData.par
   sp.material.opacity=sp.userData.base*(.82+.18*sin(clock*.13+sp.userData.phase))
  }
- farLayer.position.x=cx*.03;farLayer.position.z=cz*.02
- midLayer.position.x=cx*.07;midLayer.position.z=cz*.045
  sky.rotation.y=PI/2+clock*.0016
  if(clock>nextBolt){
   boltT=clock;nextBolt=clock+8+rand()*11
@@ -410,7 +366,7 @@ updates.push(()=>{
   }
  }
  mergeStatic(world)
- mergeStatic(env);mergeStatic(farLayer);mergeStatic(midLayer)
+ mergeStatic(env)
  mergeStatic(p,o=>![apertureL,apertureR,brakePad,gateL,gateR].includes(o))
  /* station-local static merges: terminal ribbons, cache lid, niches */
  if(stations[7])mergeStatic(stations[7].p,o=>o.geometry.attributes.position.count>40)

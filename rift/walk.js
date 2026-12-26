@@ -117,6 +117,10 @@ function ground(x,z){
  return 0
 }
 function legal(x,z){
+ if(s.ron.part>=1&&x>=-1.3&&x<=1.3&&z>=20.5&&z<=30)return true
+ if(s.ron.part>=1&&x>=-15&&x<=15&&z>=29&&z<=47){
+  if(hypot(x+10,z-37)<2.6||hypot(x-10,z-37)<2.6||hypot(x,z-44.5)<3.2||hypot(x,z-33.5)<2.4)return false
+  return true}
  if(hypot(x,z-20.5)<4.75)return true
  if(x>=-1.15&&x<=1.15&&z>=13.8&&z<=20.5)return true
  if(s.done)return x>15.6&&x<19&&z< -3&&z> -10
@@ -185,7 +189,7 @@ $('reset').onclick=()=>{
 }
 $('shBook').onclick=()=>{
  setPause(true);pages.hidden=false
- pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
+ pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
 $('shGuide').onclick=()=>{guide=clock+3.2}
@@ -244,7 +248,7 @@ function stroke(c){
  const [a,b]=screenPoint(pos.add(v));return [a-x,b-y]
 }
 function choose(x,y){
- if(s.done&&hypot(s.x,s.z-20.5)>7){requestAnswer();return}
+ if(s.done){requestAnswer();return}
  const cast=new T.Raycaster()
  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
  let best=6.8,sel
