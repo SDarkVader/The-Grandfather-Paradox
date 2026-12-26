@@ -37,6 +37,7 @@ basalt.bumpMap=rockmap;basalt.bumpScale=.036
 deck.bumpMap=worn;deck.bumpScale=.008
 const glow=color=>new T.MeshBasicMaterial({color,toneMapped:false})
 const ion=glow(0x2275ff),cold=glow(0x89dfff),amber=glow(0xff893e),white=glow(0xfff3db),jade=glow(0x49efd7)
+const inlay=glow(0x1d4f9e)
 const ghost=new T.MeshBasicMaterial({color:0x377eff,transparent:true,opacity:.24,depthWrite:false,blending:T.AdditiveBlending})
 const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(.5,.5,1,16)
 function box(p,m,x,y,z,w,h,d){const o=mesh(p,cube,m,x,y,z);o.scale.set(w,h,d);return o}
@@ -97,12 +98,12 @@ for(let i=0;i<68;i++){
 }
 for(let i=0;i<25;i++)rock(-13+rnd()*8,-20,-15-rnd()*7,2+rnd()*4,24+rnd()*13,3)
 for(const x of [-9,16]){
- for(let j=0;j<32;j++)rock(x+rnd()*6-3,-25,rnd()*10-11,1.4+rnd()*2,25+rnd()*3,2)
+ for(let j=0;j<32;j++)rock(x+(x<0?-2.2:2.2)+rnd()*6-3,-25,rnd()*10-11,1.4+rnd()*2,25+rnd()*3,2)
  for(let i=0;i<5;i++){
  const g=group(world,x+(i-2)*2.1,0,-12)
  panel(g,carbon,0,2,0,2,13,1,.28)
  panel(g,armor,.08,6.3,.55,1.43,5,.21,.19)
- box(g,ion,-.71,4,.67,.045,7,.05)
+ box(g,inlay,-.71,4,.67,.11,7,.05)
  }
 }
 for(let i=0;i<14;i++){
@@ -170,7 +171,7 @@ for(let i=0;i<120;i++){
 const dust=new T.BufferGeometry(),dustPos=new Float32Array(1200*3)
 for(let i=0;i<dustPos.length;i++)dustPos[i]=rnd()*40-20
 dust.setAttribute('position',new T.BufferAttribute(dustPos,3))
-const ash=add(scene,new T.Points(dust,new T.PointsMaterial({size:.026,color:0xc8c6c5,transparent:true,opacity:.62})))
+const ash=add(scene,new T.Points(dust,new T.PointsMaterial({size:.026,color:0xc8c6c5,transparent:true,opacity:.34})))
 function fall(dt){
  for(let i=0;i<dustPos.length;i+=3){
  dustPos[i]+=dt*.54;dustPos[i+1]-=dt*(.29+.12*sin(i))
@@ -183,12 +184,12 @@ function fall(dt){
 function batch(parent){
  const map=new Map()
  for(const m of parent.children){
- if(!m.isMesh||m.material.transparent)continue
+ if(!m.isMesh||m.material.transparent||m.userData.keep)continue
  const id=m.geometry.uuid+m.material.uuid
  if(!map.has(id))map.set(id,[])
  map.get(id).push(m)
  }
- for(const ms of map.values())if(ms.length>3){
+ for(const ms of map.values())if(ms.length>2){
  const inst=new T.InstancedMesh(ms[0].geometry,ms[0].material,ms.length)
  inst.castShadow=inst.receiveShadow=ms[0].castShadow
  ms.forEach((o,i)=>{o.updateMatrix();inst.setMatrixAt(i,o.matrix);parent.remove(o)})

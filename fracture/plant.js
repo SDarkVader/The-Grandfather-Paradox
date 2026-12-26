@@ -1,11 +1,20 @@
 'use strict'
 const host=window.frameElement?.hasAttribute('srcdoc')?parent.foldHost:null
 const slot=host?.key||'meridian.fracture.level1.a'
-function fresh(){return {braid:0,fin:0,clip:0,cover:0,lift:[0,0],dogs:[0,0],bearing:0,flux:[.15,.8],clasp:0,rack:[.24,.42,.12],throw:0,phase:0,bolts:[0,0],run:0,done:false,x:-1.81,z:13.83,yaw:-.045,pitch:.09}}
+function fresh(){return {braid:0,fin:0,clip:0,cover:0,lift:[0,0],dogs:[0,0],bearing:0,flux:[.15,.8],clasp:0,rack:[.24,.42,.12],throw:0,phase:0,bolts:[0,0],run:0,done:false,x:-1.81,z:13.83,yaw:-.045,pitch:.09,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''}}}
 let s=fresh(),volatile=false,restored=false
 try{
  const raw=JSON.parse(localStorage.getItem(slot))
- if(raw&&Object.entries(s).every(([k,v])=>Array.isArray(v)?Array.isArray(raw[k])&&v.length===raw[k].length&&raw[k].every(n=>Number.isFinite(n)&&n===clamp(n)):typeof v==='boolean'?typeof raw[k]==='boolean':Number.isFinite(raw[k]))){s=raw;restored=true}
+ if(raw&&typeof raw==='object'){
+  const def=fresh()
+  for(const[k,v]of Object.entries(def)){
+   if(Array.isArray(v)){if(Array.isArray(raw[k])&&raw[k].length===v.length&&raw[k].every(n=>Number.isFinite(n)))s[k]=raw[k]}
+   else if(v&&typeof v==='object'){if(raw[k]&&typeof raw[k]==='object')s[k]={...v,...raw[k]}}
+   else if(typeof v==='boolean'){if(typeof raw[k]==='boolean')s[k]=raw[k]}
+   else if(Number.isFinite(raw[k]))s[k]=raw[k]
+  }
+  restored=true
+ }
 }catch{volatile=true}
 function save(){try{localStorage.setItem(slot,JSON.stringify(s))}catch{volatile=true}}
 const stations=[],updates=[],sides=[-1,1]
@@ -18,6 +27,11 @@ function station(x,y,z,w,h,angle=0){
 function control(f,o,move,read,write,enabled=()=>true){
  const c={o,move,read,write,enabled}
  f.parts.push(c);return c
+}
+function hand(f,o,enabled,gesture,radius=.085){
+ const c=control(f,o,[1,0,0],()=>0,()=>{},enabled)
+ c.gesture=gesture;c.radius=radius
+ return c
 }
 function socket(p,m,x,y,z){
  const t=group(p,x,y,z)
@@ -59,7 +73,8 @@ function iris(f){
  })
  }
 }
-const ring=(p,m,x,y,z,r,d)=>mesh(p,new T.TorusGeometry(r,d,10,64),m,x,y,z)
+const ringCache={}
+const ring=(p,m,x,y,z,r,d)=>{const id=r+','+d;if(!ringCache[id])ringCache[id]=new T.TorusGeometry(r,d,10,64);return mesh(p,ringCache[id],m,x,y,z)}
 function pipe(p,m,path,r=.05){
  return mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(path.map(a=>V(...a))),40,r,8),m)
 }
@@ -101,7 +116,7 @@ const wreck=station(-4.48,1.36,1.72,5.92,3.34,.16)
  const tab=part
  control(f,tab,[0,-.97,0],()=>s.bearing,v=>s.bearing=v,()=>s.clip===2&&s.dogs.every(n=>n>.94)&&s.bearing<1)
  const sleeve=split(p)
- control(f,sleeve,[1.58,.095,0],()=>s.clip-1,v=>s.clip=1+v,()=>s.clip>=1&&s.clip<2&&s.dogs.every(n=>n>.94))
+ control(f,sleeve,[1.58,.095,0],()=>s.clip-1,v=>s.clip=1+v,()=>s.clip>=1&&s.clip<2&&s.dogs.every(n=>n>.94)&&s.ron.heldSel==='clip')
  f.tick.push(()=>{
  sleeve.visible=s.clip>=1&&s.bearing<1
  sleeve.position.set(-1.58*(2-s.clip),.038+.095*(s.clip-1)-.97*s.bearing,.58+.44*s.bearing)
@@ -244,8 +259,9 @@ function sweep(p,m,x,y,z,r,d,start,len){
  for(let j of sides){
  pipe(dock,edge,[[k*.164,j*.184,-.382],[k*.141,j*.14,-.033],[-k*.139,j*.128,.102]],.046)
  }
- orb(dock,ion,0,0,-.127,.11,.083,.13)
+ orb(dock,carbon,0,0,-.127,.11,.083,.13)
  const c=control(f,rotor,[0,2.32,0],()=>s.flux[i],v=>s.flux[i]=v,()=>s.clasp<.2)
+ c.radius=.16
  c.path=v=>rail.localToWorld(V(1.56*cos(phi(v)),1.56*sin(phi(v)),.55))
  f.tick.push(()=>{shoe.rotation.z=phi(s.flux[i])})
  })
@@ -492,8 +508,8 @@ for(const [f,id,build] of [[niche,'fin',vane],[conduit,'braid',braid]]){
 {
  const blade=vane(field.p),wire=braid(drive.p)
  wire.scale.setScalar(2.4)
- control(field,blade,[-1.15,-.04,0],()=>s.fin-1,v=>s.fin=1+v,()=>s.fin>=1&&s.fin<2)
- control(drive,wire,[2.24,0,0],()=>s.braid-1,v=>s.braid=1+v,()=>s.braid>=1&&s.braid<2)
+ control(field,blade,[-1.15,-.04,0],()=>s.fin-1,v=>s.fin=1+v,()=>s.fin>=1&&s.fin<2&&s.ron.heldSel==='fin')
+ control(drive,wire,[2.24,0,0],()=>s.braid-1,v=>s.braid=1+v,()=>s.braid>=1&&s.braid<2&&s.ron.heldSel==='braid')
  field.tick.push(()=>{
  blade.visible=s.fin>=1
  blade.position.set(1.15*(2-s.fin),-.87,.25)
