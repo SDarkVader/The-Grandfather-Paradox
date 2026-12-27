@@ -12,7 +12,7 @@ import org.json.JSONObject;
 
 public class Game extends Activity {
     static final String HOME="https://appassets.androidplatform.net/";
-    static final String SITE="https://raw.githubusercontent.com/SDarkVader/The-Grandfather-Paradox/test/trilogy/";
+    static final String SITE="https://raw.githubusercontent.com/SDarkVader/The-Grandfather-Paradox/main/";
     WebView view;
     volatile boolean checking;
     long lastCheck;
@@ -21,7 +21,7 @@ public class Game extends Activity {
     public void onCreate(Bundle state){
         super.onCreate(state);
         // A prior Pages download must never mask the new APK's built-in game.
-        cached=new File(getFilesDir(),"trilogy-0110.html");
+        cached=new File(getFilesDir(),"main-0111.html");
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         getWindow().setFlags(1024,1024);
         immersive();

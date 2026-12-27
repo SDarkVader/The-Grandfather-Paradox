@@ -1,10 +1,10 @@
-# Meridian Works 0.11.0 · Android test build
+# Meridian Works 0.11.1 · Android test build
 
 Install Meridian.apk over the same signed Meridian application. Keep the old installation in place to retain its Android WebView storage. Browser and home-screen web saves use a separate origin. This test build keeps the existing profile and timeline IDs and creates a separate Fold/Causeway checkpoint per successful passage.
 
 The application runs the game locally in an accelerated Android WebView, with all story assets bundled. It requests fixed landscape, immersive fullscreen and a wake lock on the visible activity only. Android Back and Exit both ask for confirmation. Save & Title returns to the launcher. Chapter I's successful crossing offers Chapter II. Continue story resumes the later journey once it has started. The platform is the end of the current test build.
 
-The built-in updater reads game-update.json and index.html on the test/trilogy branch. It checks the SHA-256 digest and release ID before atomic replacement. This cache is separate from the older Pages cache. Only update these branch files together. Native shell changes require another signed APK with a higher versionCode. Keep signing material outside Git.
+The built-in updater reads game-update.json and index.html on the main branch. It checks the SHA-256 digest and release ID before atomic replacement. This cache is separate from the older Pages cache. Only update these branch files together. Native shell changes require another signed APK with a higher versionCode. Keep signing material outside Git.
 
 ## Verification from the repository root
 

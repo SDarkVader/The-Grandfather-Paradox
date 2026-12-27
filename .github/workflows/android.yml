@@ -1,0 +1,25 @@
+name: Android release verification
+on:
+  push:
+    branches: [main]
+    paths: ['Meridian.apk', 'android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signature and alignment
+        run: |
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose Meridian.apk
+          "$tools/zipalign" -c 4 Meridian.apk
+      - name: Rebuild and check bundled game and updater
+        run: |
+          python3 pack.py
+          git diff --exit-code --stat -- index.html sw.js game-update.json
+          python3 android/verify.py
