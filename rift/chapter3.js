@@ -80,26 +80,32 @@ if(direct3&&!s.ch3.entered){
 if(direct3&&!s.ch3.gate&&(hypot(s.x,s.z-44.5)<3.2||s.z>44.2&&Math.abs(s.x)<3)){spawn3();save()}
 /* ---------- Chapter III intro: title, story beat, begin/skip ----------
    Direct entry never dumps the player into the scene. */
-if(direct3&&!s.ch3.introSeen){
+updates.push(()=>{
+ if(!s.ch2.done||s.ch2.ash!==2||s.ch3.gate||s.ch3.introSeen||$('ch3Intro'))return
+ if(typeof focusStation==='function')focusStation(null)
+ showCauseway()
+})
+function showCauseway(){
  const intro=document.createElement('div');intro.id='ch3Intro'
  intro.style.cssText='position:absolute;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(180deg,#030c13,#07141f 55%,#030c13);color:#faedd5'
  intro.innerHTML='<small style="letter-spacing:.34em;color:#9ec5fb;font:12px space">2361&nbsp;&nbsp;/&nbsp;&nbsp;THE CAUSEWAY</small>'
   +'<h1 style="font:500 clamp(26px,6vw,54px) space;letter-spacing:.12em;margin:0">THE GRANDFATHER PARADOX</h1>'
   +'<div style="letter-spacing:.3em;color:#8ed0c2;font:13px space">CHAPTER THREE</div>'
-  +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried — across the causeway, where now can be seen and not touched.</p>'
+  +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">I changed the past. The 03:17 still crashed. Then, through the metal in my hand, I heard my daughter calling from the platform. She was asking where I’d gone.</p>'
   +'<small style="letter-spacing:.18em;color:#8ed0c2;font:11px space">WALK WITH THE PAD &nbsp;·&nbsp; TAP MACHINERY TO WORK IT &nbsp;·&nbsp; THE EYE FINDS WORK</small>'
   +'<div style="display:flex;gap:12px"><button id="ch3Begin" style="position:static;min-height:48px;padding:0 26px;font:14px space;letter-spacing:.09em">BEGIN</button>'
   +'<button id="ch3Skip" style="position:static;min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button></div>'
  $('shView').appendChild(intro)
  if(window.ronLock)window.ronLock.on=true /* world holds still behind the title */
  let glide=0
- const doneIntro=begin=>{s.ch3.introSeen=1;save();intro.remove()
+ const doneIntro=begin=>{removeEventListener('keydown',introKey,true)
+  s.ch3.introSeen=1;s.ch3.entered=1;intro.remove()
   if(window.ronLock)window.ronLock.on=false
   if(typeof focusStation==='function')focusStation(null) /* intro lock may have drawn focus elsewhere */
   if(typeof wake==='function')wake()
   if(begin){glide=1;s.x=-10.6;s.z=43.9;s.yaw=-2.2;s.pitch=.04}
   else spawn3()
-  note3('A gate across the causeway. A socket beside it, worn bright by use.')}
+  save();note3('Across the water I heard the station bell. Three minutes early, just as I remembered it.')}
  intro.querySelector('#ch3Begin').onclick=()=>doneIntro(true)
  intro.querySelector('#ch3Skip').onclick=()=>doneIntro(false)
  const introKey=e=>{if(e.code==='Escape'||e.code==='Enter'){removeEventListener('keydown',introKey,true);doneIntro(e.code==='Enter')}}
@@ -132,10 +138,15 @@ for(const k of sides)for(let j=0;j<9;j++){ /* side decks to era bays */
  S3(box(way,j%2?slateP:wetP,k*(3.4+j*1.35),-.18,56,1.28,.36,7.6))
  S3(box(way,j%2?wetP:slateP,k*(3.4+j*1.35),-.18,66,1.28,.36,7.6))
 }
-for(const k of sides){ /* rails along causeway, banister lights */
- for(let j=0;j<15;j++){S3(box(way,carbon,k*2.85,.45,48+j*1.9,.09,.9,.09))
-  if(j%2===0)S3(box(way,j%4?tealG:amberG,k*2.85,.95,48+j*1.9,.13,.07,.13))}
- S3(bar(way,steel,[k*2.85,.92,48],[k*2.85,.92,75],.035))
+for(const k of sides){
+ // Leave the cross decks and both service alcoves clear.
+ for(const [start,end] of [[48,52.25],[59.7,59.85],[62.4,63.5],[73,75]]){
+  for(const z of [start,end]){
+   S3(box(way,carbon,k*2.85,.45,z,.09,.9,.09))
+   S3(box(way,k<0?tealG:amberG,k*2.85,.95,z,.13,.07,.13))
+  }
+  S3(bar(way,steel,[k*2.85,.92,start],[k*2.85,.92,end],.035))
+ }
  S3(box(way,ironP,k*2.72,-.55,61,.22,.42,28)) /* edge beam under the deck lip */
 }
 /* piers: the causeway stands on something. Tapered legs, cross
@@ -159,11 +170,16 @@ for(const k of sides)S3(box(way,ironP,k*2.78,-.02,61,.14,.3,27)) /* kerbs */
 S3(box(way,wetP,0,.005,61,.5,.02,27)) /* centre drainage channel */
 for(let j=0;j<10;j++)S3(box(way,ironP,0,.02,49+j*2.7,.56,.025,.14)) /* drain grates */
 { /* archive apron: floor under the whole legal archive area */
- const ap=S3(box(way,slateP,0,-.18,68.6,12.4,.36,8.6));ap.receiveShadow=true
- for(const k of sides)S3(box(way,ironP,k*6.05,-1.5,68.6,.3,2.7,8.6)) /* apron skirt walls */
- S3(box(way,ironP,0,-1.5,64.45,12.4,2.7,.3))
+ const ap=S3(box(way,slateP,0,-.18,68.6,15,.36,8.6));ap.receiveShadow=true
+ for(const k of sides)S3(box(way,ironP,k*7.4,-1.5,68.6,.3,2.7,8.6)) /* apron skirt walls */
+ S3(box(way,ironP,0,-1.5,64.45,15,2.7,.3))
  for(const px of[-5,0,5])S3(mesh(way,new T.CylinderGeometry(.36,.58,6.8,6),ironP,px,-3.9,71.5))
  for(let i=0;i<7;i++)S3(box(way,i%2?tealG:seaG,-4.5+i*1.5,.015,64.6,1.1,.03,.09))
+ for(const k of sides){
+  S3(box(way,slateP,k*6.5,-.18,63.9,2,.36,.9))
+  S3(bar(way,steel,[k*7.4,.92,64.3],[k*7.4,.92,72.85],.04))
+  for(const z of [64.3,68.6,72.85])S3(box(way,ironP,k*7.4,.46,z,.12,.92,.12))
+ }
  /* counterweight spur: deck, edge and struts down into the dark */
  const sp=S3(box(way,wetP,3.15,-.18,61,1.7,.36,2.8));sp.receiveShadow=true
  S3(box(way,amberG,3.95,.02,61,.06,.05,2.6))
@@ -359,7 +375,7 @@ function axisBead(p,x,y,z,mat,vertical=true,kind='bead'){
  }
 }
 function drag(key,couple,onMove,targetFn,timbre='tick'){
- return (h,x,y)=>{
+ const adjust=(h,x,y)=>{
   const c=C()
   if(h.base==null){h.base=c[key];h.sx=x;h.sy=y}
   const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
@@ -374,6 +390,8 @@ function drag(key,couple,onMove,targetFn,timbre='tick'){
    phys(timbre,.028,null,700+near*1500)
   }
  }
+ adjust.continuous=true
+ return adjust
 }
 function coherenceOf(pairs,cross){
  let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
@@ -456,6 +474,12 @@ updates.push(()=>{
  let stackY=0
  trays.forEach(t=>{t.style.bottom='calc(var(--b) + '+stackY+'px)';stackY+=t.offsetHeight+8})
  const sky=$('ronSky');if(sky)sky.style.bottom='calc(var(--b) + '+stackY+'px)'
+ if(typeof inspect!=='undefined'&&inspect){
+  // Keep the bottom edge free across the centre of the mechanism.
+  tray3.style.maxWidth='min(22vw,180px)'
+  tray3.style.gap='3px'
+  if(sky)sky.style.visibility='hidden'
+ }else{tray3.style.maxWidth='min(56vw,540px)';tray3.style.gap='8px'}
  if(wide3&&typeof inspect!=='undefined'&&!inspect&&s.z>40){cam.fov*=1.16;cam.updateProjectionMatrix()}
 })
 {const wb=$('ronWide')
@@ -605,6 +629,7 @@ function gaugeArc(p,x,y,z,mat,kind='arc'){
 /* ================= gate at terrace rail — ash key seated by choice ================= */
 const gateSt=station(0,0,47.6,7,4.4,PI)
 gateSt.camera=[5.2,2.2,1.6];gateSt.aim=[1.8,1.25,0];gateSt.angle=54
+if(C().gate)C().gateT=-3
 let gateL,gateR
 {
  const p=gateSt.p
@@ -639,7 +664,7 @@ let gateL,gateR
  let sockFlash=-9
  const gateHand=hand(gateSt,sock,()=>!C().gate,(h)=>{
   if(h.used)return;h.used=true
-  if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;s.ch2.sel='';phys('clunk',.13,[0,47.6])
+  if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;C().gateT=clock;s.ch2.sel='';phys('clunk',.13,[0,47.6])
    $('caption').textContent='2361　/　THE CAUSEWAY'
    note3('The causeway. Three eras lean on each other along it, and the platform waits at the end.')}
   else if(s.ch2.sel||C().sel){phys('reject',.1,[0,47.6]);sockFlash=clock} /* wrong part: ring answers amber */
@@ -648,7 +673,7 @@ let gateL,gateR
  },.18)
  gateHand.view={camera:[5.8,1.9,2.8],aim:[3.3,1.1,0],angle:44}
  updates.push(()=>{
-  if(C().gate&&(!C().gateT||C().gateT>clock))C().gateT=clock-2.1 /* reload: gate stays open */
+  if(C().gate&&C().gateT==null)C().gateT=clock-2.1 /* reload: gate stays open */
   const open=C().gate?smooth(clamp((clock-C().gateT)/2)):0
   gateL.position.x=-1.05-open*1.9;gateR.position.x=1.05+open*1.9
   sockRing.visible=!C().gate
@@ -725,7 +750,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  let seq=[0,2,1,2,0,1,2,1],showT=-1
  const genSeq=tryN=>{let sd=31337+tryN*7919;const rr=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296)
   const out=[];for(let i=0;i<8;i++){let v=Math.floor(rr()*3);if(v===out[i-1])v=(v+1+Math.floor(rr()*2))%3;out.push(v)}return out}
- if(C().sig===1)showT=clock+1.2 /* reload mid-signal: it is shown again */
+ if(C().sig===1){C().sig=0;C().sigStep=0} /* restart on next touch, never play while away */
  for(let i=0;i<3;i++){
   const g=group(p,-1.1+i*1.1,2.35,.32)
   S3(panel(g,ironP,0,0,-.14,.72,.72,.26,.1))
@@ -877,6 +902,8 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
     Locking a ring sets that rod's reference by how cleanly it was
     caught. A miss knocks the ring's phase and it will not answer
     again for a breath — rhythm tapping cannot brute it. */
+ // Keep the individual catches across reloads, including non-sequential ones.
+ if(C().caught==null)C().caught=(1<<C().rings)-1
  const rings=[],ringPhase=[0,2.1,4.2],ringCool=[0,0,0]
  const ringAngle=i=>(clock*(0.68+i*.29)+ringPhase[i])%(PI*2)
  for(let i=0;i<3;i++){
@@ -886,15 +913,15 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   const post=S3(bar(g,ironP,[0,-.56,-.1],[0,-.3,-.1],.05))
   const marker=box(g,amberG,0,.56,-.02,.07,.16,.06);marker.castShadow=false /* fixed marker the notch must meet */
   S3(bar(g,steel,[0,.42,-.12],[0,.56,-.12],.03))
-  rings.push({g,ringM,marker,i,locked:false})
+  rings.push({g,ringM,marker,i,locked:!!(C().caught&(1<<i))})
   const rh=hand(bench,g,()=>C().cast===0&&C().rings<3,(h)=>{
    if(h.used)return;h.used=true
-   if(clock<ringCool[i]||rings[i].locked||C().rings>i){phys('hollow',.07,[11,56]);return}
+   if(clock<ringCool[i]||rings[i].locked){phys('hollow',.07,[11,56]);return}
    const ang=ringAngle(i),err=Math.min(ang,PI*2-ang)
-   if(err<.3){C().rings++;rings[i].locked=true
+   if(err<.3){C().caught|=1<<i;C().rings++;rings[i].locked=true
     C()['ringRef'+i]=(err-.15)*.4 /* clean catch, true reference */
     phys('ring',.11,[11,56])}
-   else{C().rings=0;rings.forEach(r=>r.locked=false)
+   else{C().caught=0;C().rings=0;rings.forEach(r=>r.locked=false)
     C().ringRef0=C().ringRef1=C().ringRef2=0
     ringPhase[i]+=2.4;ringCool[i]=clock+1.15;phys('reject',.11,[11,56])}
    save()
@@ -936,7 +963,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   const now=clock,dt=min(.25,max(0,now-stressT));stressT=now
   C().stress=clamp(C().stress+max(0,abs(d)-.55*dt)*1.9)
   if(C().stress>=1&&C().cast===0){ /* chain breaks: episode retry */
-   C().stress=0;C().broke++;C().bendA=.25;C().bendB=.7;C().bendC=.4;C().rings=0
+   C().stress=0;C().broke++;C().bendA=.25;C().bendB=.7;C().bendC=.4;C().caught=0;C().rings=0
    C().ringRef0=C().ringRef1=C().ringRef2=0
    rings.forEach(r=>r.locked=false);breakT=clock;phys('break',.16,[11,56]);save()
   }
@@ -952,7 +979,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   benchBeacon(k)
   if(Math.hypot(s.x-11,s.z-56)>30&&inspect!==bench)return
   const T3=benchT()
-  beadRods[0](c.bendA,T3.a,true,c.rings>0);beadRods[1](c.bendB,T3.b,true,c.rings>1);beadRods[2](c.bendC,T3.c,true,c.rings>2)
+  beadRods[0](c.bendA,T3.a,true,rings[0].locked);beadRods[1](c.bendB,T3.b,true,rings[1].locked);beadRods[2](c.bendC,T3.c,true,rings[2].locked)
   c.stress=clamp(c.stress-dt*.045)
   rods.forEach((r,i)=>{
    const v=c[rodKeys[i]]
@@ -962,7 +989,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
   })
   needle.rotation.z=-2.2+c.stress*4.4
   rings.forEach((r,i)=>{
-   if(r.locked||c.rings>i)r.ringM.rotation.z=0
+   if(r.locked)r.ringM.rotation.z=0
    else r.ringM.rotation.z=ringAngle(i) /* visual and judgement are one angle */
    r.marker.material=c.cast>=1||clock<ringCool[i]?dormantG:amberG
    r.g.position.y=1.34+sin(clock*2+i)*.02
@@ -980,7 +1007,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
    Parts from the past seat here. The tracking mini-game inside:
    an orb moves behind sliding panels; observe, then choose. */
 const archSt=station(0,0,68.5,10,5.8,PI)
-archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
+archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
 {
  const p=archSt.p
  S3(panel(p,archiveDark,0,1.95,-.7,9.2,4.0,.55,.24))
@@ -1033,7 +1060,8 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
   S3(box(p,ironP,bx-1.3,2.0,-.34,.09,3.4,.07));S3(box(p,ironP,bx+1.3,2.0,-.34,.09,3.4,.07))}
  /* sliding observation panels + tracked orb */
  const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.26,1),amber,0,2.5,.28)
- let trackPhase=0,trackTarget=1,shuffling=0
+ orb.name="observation sphere"
+ let trackPhase=0,trackTarget=C().track===2?1+Math.round(C().trackRef/.16):1,shuffling=0
  if(C().track===1)C().track=0 /* reload mid-shuffle: watch it again, no free guess */
  for(let i=0;i<3;i++){
   const g=group(p,-1.7+i*1.7,2.5,.55)
@@ -1109,10 +1137,13 @@ archSt.camera=[0,3,9.6];archSt.aim=[0,1.5,0];archSt.angle=54
    const stops=[1];for(let q=0;q<4;q++){let nx=Math.floor(rr3()*3);if(nx===stops[q])nx=(nx+1+Math.floor(rr3()*2))%3;stops.push(nx)}
    trackTarget=stops[stops.length-1]
    const seg=min(3,Math.floor(trackPhase*4)),fr=trackPhase*4-seg
-   orb.visible=trackPhase<.66 /* watch it move, then it hides: track, don't guess */
+   // The last transfer must be observable before the shutter conceals it.
+   orb.visible=true
+   orb.position.z=1.02-.82*smooth((trackPhase-.94)/.06)
    orb.position.x=-1.7+(stops[seg]+(stops[seg+1]-stops[seg])*smooth(fr))*1.7
   }else{
    orb.visible=c.track!==1||c.arch>=1
+   orb.position.z=c.track===2?1.4:.98
    orb.position.x=-1.7+(c.track===2?trackTarget:1)*1.7
   }
   orb.position.y=2.5+sin(clock*2.4)*.07
@@ -1273,7 +1304,7 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
    Wrong order breaks the chain; retry. Completion rebuilds a
    section of platform — and the glimpse changes, unresolved. */
 const platSt=station(0,0,74.5,11,6.2,PI)
-platSt.camera=[0,2.9,4.7];platSt.aim=[0,1.7,0];platSt.angle=58
+platSt.camera=[0,2.9,4.7];platSt.aim=[0,1.32,0];platSt.angle=68
 let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figArmR,figScarf,benchCard,figLegL,figLegR,figHead,figScarfTail,figBag
 {
  const p=platSt.p
@@ -1468,15 +1499,15 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  const m=releaseMachine(platSt,()=>!C().done&&C().lockArch&&C().lockAsh&&C().chain>=3,()=>{
   C().done=1;C().carry=1
   $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
-  $('saveInfo').textContent='NOW, GLIMPSED　/　CHAPTER FOUR AWAITS'
-  note3('Now, glimpsed and not touched. The shape holds. Chapter Four waits.',12)
+  $('saveInfo').textContent='03:17　/　THE PLATFORM'
+  note3('She turned when I called. For one second my daughter could hear me.',12)
  },C().done>=1,[0,74.5])
  earnHand(platSt,carryObj,'carry',2,()=>{
   $('caption').textContent='2361　/　PLATFORM KEY CARRIED'
  })
  const cardHand=hand(platSt,benchCard,()=>!!C().done,(h)=>{
   if(h.used)return;h.used=true
-  phys('paper',.07,[0,74.5])
+  C().envelope=1;save();phys('paper',.07,[0,74.5])
   note3('An envelope, tied with string, left where she sat. The veil will not let it be opened here.',9)
  },.2);cardHand.view={camera:[-1.6,2.2,3.6],aim:[-2.4,1.5,-1.5],angle:46}
  updates.push(dt=>{

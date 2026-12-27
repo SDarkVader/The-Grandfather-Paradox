@@ -124,20 +124,22 @@ function ground(x,z){
 }
 function legal(x,z){
  if(s.ch3&&s.ch3.gate){
-  if(hypot(x,z-68.5)<3.4||hypot(x+11,z-56)<2.7||hypot(x-11,z-56)<2.7||hypot(x-3.6,z-61)<.4||hypot(x+3.6,z-61)<.4)return false
+  if((abs(x)<5.65&&z>67.2&&z<70.35)||hypot(x+11,z-56)<2.7||hypot(x-11,z-56)<2.7||hypot(x-3.6,z-61)<.4||hypot(x+3.6,z-61)<.4)return false
   if(x>=2.6&&x<=3.25&&z>=59.7&&z<=62.3)return true
   if(x>=-3.25&&x<=-2.6&&z>=59.7&&z<=62.3)return true
-  if(x>=-2.6&&x<=2.6&&z>=46.5&&z<=73)return true
+  if((z>=48||clock-s.ch3.gateT>=2)&&abs(x)<(z<48?1.92:2.6)&&z>=46.5&&z<=73)return true
   if(z>=52.5&&z<=59.5&&x>=-14.5&&x<=14.5&&hypot(x+11,z-56)>2.7&&hypot(x-11,z-56)>2.7)return true
-  if(z>=63.5&&z<=72.5&&x>=-6&&x<=6&&hypot(x,z-68.5)>3.4)return true
+  if(z>=63.5&&z<=72.5&&abs(x)<=7.25)return true
  }
+ if(z>22.16&&z<23.48&&abs(x)<2.97&&!stations[8]?.clear)return false
+ if(z>=24.65&&z<25.4&&(s.ron.part<1||abs(x)>1.28))return false
  if(s.ron.part>=1&&x>=-1.3&&x<=1.3&&z>=20.5&&z<=30)return true
  if(s.ron.part>=1&&x>=-15&&x<=15&&z>=29&&z<=47){
-  if(hypot(x+10,z-37)<2.6||hypot(x-10,z-37)<2.6||hypot(x,z-44.5)<3.2||hypot(x,z-33.5)<2.4)return false
+  if(hypot(x+10,z-37)<2.6||hypot(x-10,z-37)<2.6||(abs(x)<4.3&&z>43.4&&z<45.5)||hypot(x,z-33.5)<2.4)return false
   return true}
  if(hypot(x,z-20.5)<4.75)return true
  if(x>=-1.15&&x<=1.15&&z>=13.8&&z<=20.5)return true
- if(s.done)return x>15.6&&x<19&&z< -3&&z> -10
+ if(s.done&&s.x>15)return x>15.6&&x<19&&z< -3&&z> -10
  if(x>=-12.68&&x<=3.41&&z>=3.63&&z<=14.49&&hypot(x+4.67,z-11.16)>1.94&&(x>=-9||z>=8.3))return true
  if(x>=-12.68&&x<=-9.11&&z>=-2.5&&z<8.7)return true
  if(x>=-13.3&&x<=-4.29&&z>=-10.35&&z<=-2.24&&(z>=-5.03||x< -9.87))return true
@@ -188,33 +190,59 @@ function focusStation(f){
  if(f&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
   else{f.camera=f._cam;f.aim=f._aim;f.angle=f._angle}}
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
- $('shGuide').hidden=(!!f||s.done)&&!(s.ch3&&s.z>40);view()
+ $('shGuide').hidden=(!!f||s.done&&s.x>15)&&!(s.ch3&&s.z>40);view()
 }
-$('cityGate').onclick=()=>{if(s.passed){save();location.assign('habitat.html')}}
+$('cityGate').onclick=()=>{if(s.passed){save();location.assign(connected?'habitat.html?story':'habitat.html')}}
+const toPost=document.createElement('button')
+toPost.textContent='RETURN TO OUTPOST'
+$('resume').before(toPost);toPost.hidden=true
+toPost.onclick=()=>{
+ if(!s.passed)return
+ Object.assign(s,{x:0,z:14,yaw:PI,pitch:0});save()
+ $('resume').click();focusStation(null)
+}
 function setPause(v){
+ toPost.hidden=!s.passed||s.x<=15
+ if(v){
+  menu.querySelector('h1').textContent=s.ch3.introSeen?'THE CAUSEWAY':s.z>=13.8?'THE FOLD':'THE FRACTURE'
+  $('caption').textContent=s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
+ }
  $('cityGate').hidden=!s.passed
 
  paused=v;clearHands();level()
- if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LEVEL ONE   /   LOCAL SAVE'}
+ if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LOCAL SAVE'}
 }
 back.onclick=()=>{wake();if(inspect)focusStation(null);else{menu.hidden=false;setPause(true)}}
-$('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent='RESTART LEVEL';wake()}
+$('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent='RESTART JOURNEY';wake()}
 $('reset').onclick=()=>{
  if($('reset').textContent!=='CONFIRM RESTART'){$('reset').textContent='CONFIRM RESTART';return}
  s=fresh();save();location.reload()
 }
 $('shBook').onclick=()=>{
  wake();setPause(true);pages.hidden=false
- pages.querySelector('div').innerHTML='<p>The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.</p><p>I know this valley. The 03:17 used to pass above the cut, lit windows going by like a held breath.</p>'+(s.seenTwist?'<p>The leaves move between the wells when I turn one. Nothing here stays where I put it.</p>':'')+(s.ron.part>=1?'<p>The deck below the glass settled, and something that was sealed is sealed no longer.</p>':'')+(s.ch2&&s.ch2.vane>=1?'<p>Two shutters, one gesture. What I turn here answers over there, whether I look or not.</p>':'')+(s.ch2&&s.ch2.tine>=1?'<p>The fold remembers every crease. Resonance is only order, repeated until it holds.</p>':'')+(s.ch2&&s.ch2.ring>=1?'<p>One clock ran slow beside the other and neither of them lied. Now is not a place. It is a rate.</p>':'')+(s.ch2&&s.ch2.done?'<p>The accident still happened. That is the darkness. But the loop holds a shape now, and shapes can be carried.</p>':'')+(s.ch3&&s.ch3.tide>=1?'<p>The harbour lamps answered in order, and the water landed where the light said it would.</p>':'')+(s.ch3&&s.ch3.cast>=1?'<p>Three rods, bent until they nearly broke. Nearly is the whole craft.</p>':'')+(s.ch3&&s.ch3.arch>=1?'<p>I watched the orb by not watching it. The archive only opens for that kind of attention.</p>':'')+(s.ch3&&s.ch3.gate?'<p>What rests in one era leans on the next. Nothing here is solved alone; the gauge only tells the truth about all of it at once.</p>':'')+(s.ch3&&s.ch3.weight>=1?'<p>Behind the arch, a counterweight waited for a mechanism to be understood first. Patience, latched at the centre of the swing.</p>':'')+(s.ch3&&(s.ch3.spare>=2||s.ch3.spare===3)?'<p>Behind the west arch, a locker nobody labelled. The spare inside nearly fits, and nearly is a kind of information.</p>':'')+(s.ch3&&s.ch3.spareFit?'<p>It shuddered in the harbour teeth and sat dead in the cast rings. A part can tell you where it does not belong.</p>':'')+(s.ch3&&s.ch3.done?'<p>She stopped, and turned, and raised a hand. Something pale was left on the bench. The veil took the moment back before I could read it.</p><p>The platform was there. The train was not. She was, for a moment, and then the veil took the moment back. Now is still ahead of me.</p>':'')+(s.done?'<p>I made it across. I still listen for the train, even when there is no train.</p>':'')
+ pages.querySelector('h2').textContent=s.ch3.introSeen?'The Causeway':'The Fold'
+ const entries=['The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.',
+  'I went back to stop the accident. The 03:17 still went off the line. My daughter was still on it.']
+ if(s.ch2.ring)entries.push('I used to set my watch by the train. Tonight I watched two clocks part company without either of them stopping.')
+ if(s.ch3.introSeen)entries.push('I heard her voice on the causeway. She sounded cross with me. I had forgotten what that sounded like.')
+ if(s.ch3.tide)entries.push('At low tide the station steps come out of the water. We used to sit on the bottom one and get our shoes wet.')
+ if(s.ch3.arch)entries.push('In the archive I caught my own reflection. I have grown older since the crash. She hasn’t.')
+ if(s.ch3.done)entries.push('She turned and raised her hand. The platform faded before I could reach her.')
+ if(s.ch3.envelope)entries.push('There was an envelope on the bench. She still ties the string twice.')
+ pages.querySelector('div').replaceChildren(...entries.map(text=>{const p=document.createElement('p');p.textContent=text;return p}))
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
 $('shGuide').onclick=()=>{wake();if(inspect&&s.ch3&&s.z>40)focusStation(null);guide=clock+3.2}
 function direction(){
- arrow.hidden=clock>=guide||!!inspect||paused||(s.done&&!(s.ch3&&s.z>40))
+ arrow.hidden=clock>=guide||!!inspect||paused||(s.done&&s.x>15)
  if(arrow.hidden)return
  let pos
- if(s.ch3&&s.z>40){
+ if(s.ch3?.introSeen){
   pos=window.ch3GuideTarget?V(...window.ch3GuideTarget()):V(0,1.8,61)}
+ else if(s.z>=13.8){
+  const c=s.ch2
+  pos=s.ron.part<2?V(0,1,22):s.z<29?V(0,1,30):c.vane<2&&(c.tine>=2||s.x<=0)?V(-10,1,37):c.tine<2?V(10,1,37):c.ring<2?V(0,1,44.5):V(0,1,33.5)
+ }
  else if(s.throw===1)pos=receiver.point(0,.7,0)
  else if(s.bearing>=1&&s.clasp>=1){
  pos=s.z>8.23||s.z>0&&s.x>-9?V(-10.25,1.45,8.54):s.x< -9&&s.z>-2.6?V(-10.62,5,-3.78):drive.point(0,0,0)
@@ -290,7 +318,7 @@ function stroke(c){
  const [a,b]=screenPoint(pos.add(v));return [a-x,b-y]
 }
 function choose(x,y){
- if(s.done){requestAnswer();return}
+ if(s.done&&s.x>15){requestAnswer();return}
  const cast=new T.Raycaster()
  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
  let best=6.8,sel
@@ -299,8 +327,15 @@ function choose(x,y){
  const hit=cast.intersectObjects(f===cache?[f.p,pod]:f===drive||f===receiver?[f.p,car]:[f.p],true).find(h=>{if(!(h.distance<best&&h.object.visible&&h.object.parent.visible))return false;let o=h.object;while(o){if(o.userData.noChoose)return false;o=o.parent}return true})
  if(hit){best=hit.distance;sel=f}
  }
+ // The centre of the open annulus is empty space.
+ if(!sel&&window.ch2Stations&&s.z>=29){
+  const f=window.ch2Stations.lockSt,centre=f.point(0,2.15,0)
+  if(cam.position.distanceTo(centre)<6.8&&cast.ray.distanceToPoint(centre)<1.55)sel=f
+ }
  if(sel===terminal)requestAnswer();else if(sel)focusStation(sel)
 }
+// A short press operates discrete actions. Calibration still requires travel.
+for(const f of stations)for(const c of f.parts)if(c.gesture&&f.camera)c.tapAction=!c.gesture.continuous
 function down(e){
  if(opening<1){wake();return}
  if(paused||cut||s.run>0&&!s.done||window.ronLock?.on)return
@@ -308,7 +343,7 @@ function down(e){
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
  try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
  hands.set(e.pointerId,h)
- if(hands.size>1&&inspect&&window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)){
+ if(hands.size>1&&inspect?.camera){
   const hs=[...hands.values()];pinch={d:hypot(hs[0].x-hs[1].x,hs[0].y-hs[1].y),a:inspect.angle};avoid=true;return}
  if(hands.size>1&&(inspect||![...hands.values()].some(h=>h.pad))){avoid=true;return}
  if(h.pad){
@@ -378,7 +413,10 @@ function up(e){
  if(!avoid&&!h.pad&&!h.drag&&e.type==='pointerup'&&!window.ronLock?.on){
   const now=performance.now(),dbl=now-lastTap.t<380&&hypot(h.x-lastTap.x,h.y-lastTap.y)<56
   lastTap={t:now,x:h.x,y:h.y}
-  if(dbl&&inspect){
+  if(h.part?.gesture&&h.part.tapAction){
+   h.part.gesture(h,h.x,h.y)
+   lastTap.t=0
+  }else if(dbl&&inspect){
    const part=pick(h.x,h.y)
    if(part&&part.view&&!inspect.baseCam){inspect.baseCam=inspect.camera;inspect.baseAim=inspect.aim;inspect.baseAngle=inspect.angle;inspect.camera=part.view.camera;inspect.aim=part.view.aim;inspect.angle=part.view.angle;view()}
    else if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}
@@ -421,7 +459,7 @@ document.onvisibilitychange=()=>{
 }
 onresize=resize
 addEventListener('wheel',e=>{if(window.ronLock?.on)return
- if(inspect&&window.ch3Stations&&Object.values(window.ch3Stations).includes(inspect)){
+ if(inspect?.camera){
   inspect.angle=clamp(inspect.angle*(e.deltaY>0?1.09:.92),24,66);view();return}
  if(inspect&&e.deltaY>24){if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}else focusStation(null)}},{passive:true})
 function chase(kind){
@@ -477,8 +515,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 frame(last)
-if(s.done&&!s.passed)requestAnswer()
-if(s.passed&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
+if(s.done&&s.x>15&&!s.passed)requestAnswer()
+if(s.passed&&s.x>15&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
 
 // Touch browsers can suppress the compatibility click after a captured drag.
 for(const button of document.querySelectorAll('button')){

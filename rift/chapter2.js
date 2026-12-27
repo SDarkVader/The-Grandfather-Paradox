@@ -29,8 +29,9 @@ for(const k of sides){ /* rails: posts + top bar, banister lights */
   if(i%2===0)box(terr,i%4?tealG:amberG,k*14.8,.95,29.5+i*1.75,.13,.07,.13)}
  bar(terr,steel,[k*14.8,.92,29.5],[k*14.8,.92,47],.035)
 }
-for(let i=0;i<17;i++){box(terr,carbon,-14.8+i*1.85,.45,47.2,.09,.9,.09)}
-bar(terr,steel,[-14.8,.92,47.2],[14.8,.92,47.2],.035)
+for(let i=0;i<17;i++){if(abs(i-8)<3)continue;box(terr,carbon,-14.8+i*1.85,.45,47.2,.09,.9,.09)}
+for(const k of sides)bar(terr,steel,[k*14.8,.92,47.2],[k*5.55,.92,47.2],.035)
+box(terr,darkP,0,-.18,47.25,5.6,.36,.65)
 /* era threshold arches: past west/east, future south — subtle, structural */
 function arch(x,z,angle,m,g){
  const a=group(terr,x,0,z);a.rotation.y=angle
@@ -38,15 +39,27 @@ function arch(x,z,angle,m,g){
  const top=mesh(a,new T.TorusGeometry(2.1,.14,8,28,PI),m,0,3.4,0)
  return a
 }
-arch(0,40.6,0,paleP,tealG)
+arch(0,40.6,0,paleP,tealG).scale.x=2.45
 /* era floor inlays guide west/east without blocking focus views */
 for(const k of sides)for(let i=0;i<6;i++)
  box(terr,k<0?brassP:copperP,k*(3.4+i*1.15),.015,34.5,.72,.03,.16).castShadow=false
 
 /* ---------- shared puzzle machinery ---------- */
+// A split witness on the workpiece measures local error. The two halves
+// line up at a null. Coupling moves the neighbours as well as the hand.
+function witness(p,x,y,z,read,colour,armed=()=>true){
+ const frame=group(p,x,y,z)
+ box(frame,ironP,0,0,0,.32,1.04,.07)
+ box(frame,boneP,-.074,0,.05,.13,.045,.04)
+ const tongue=box(frame,colour,.064,0,.055,.14,.06,.04)
+ updates.push(()=>{
+  tongue.visible=armed()
+  tongue.position.y=.46*Math.tanh(read()*6)
+ })
+}
 const lock={station:null,t:-1}
 function drag(key,couple){
- return (h,x,y)=>{
+ const adjust=(h,x,y)=>{
   const c=C();if(lock.station)return
   if(h.base==null){h.base=c[key];h.sx=x;h.sy=y}
   const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
@@ -54,6 +67,8 @@ function drag(key,couple){
   if(couple&&abs(d)>.0001)couple(d)
   save()
  }
+ adjust.continuous=true
+ return adjust
 }
 function coherenceOf(pairs,cross){
  let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
@@ -62,10 +77,10 @@ function coherenceOf(pairs,cross){
 function releaseMachine(st,ready,onDone,doneAlready){
  const m={dwell:0,rel:doneAlready?1:0,t:-1}
  updates.push(dt=>{
-  if(m.rel>=1)return
+  if(m.rel>=1&&m.t<0)return
   if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6)
-   if(typeof inspect!=='undefined'&&inspect!==st)focusStation(st)
-   if(m.t>=6){m.rel=1;lock.station=null;onDone();save();pulse(262,.7,.09,1.5)}
+
+   if(m.t>=6){m.rel=1;m.t=-1;lock.station=null;onDone();save();pulse(262,.7,.09,1.5)}
    return}
   if(ready()){m.dwell+=dt;if(m.dwell>3.5){m.t=0;lock.station=st;pulse(164,1.4,.1,1.8)}}
   else m.dwell=max(0,m.dwell-dt*1.5)
@@ -75,7 +90,7 @@ function releaseMachine(st,ready,onDone,doneAlready){
 function earnHand(st,obj,stateKey,next,onTake){
  hand(st,obj,()=>C()[stateKey]===1,(h,x,y)=>{
   if(h.used)return;h.used=true
-  C()[stateKey]=next;C().sel=stateKey;if(onTake)onTake()
+  C()[stateKey]=next;C().sel=stateKey;s.ron.heldSel='';if(onTake)onTake()
   pulse(220,.5,.08,1.6);save()
  },.17)
 }
@@ -94,7 +109,7 @@ updates.push(()=>{
   const b=document.createElement('button')
   b.textContent=names[k]
   b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(C().sel===k?'border-color:#fff3db;color:#fff3db':'')
-  b.onclick=()=>{C().sel=C().sel===k?'':k;s.ron.heldSel='';traySig2='';save()}
+  b.onclick=()=>{C().sel=C().sel===k?'':k;s.ron.heldSel='';s.ch3.sel='';traySig2='';save()}
   tray2.appendChild(b)
  }
  tray2.style.display=held.length?'flex':'none'
@@ -114,7 +129,7 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
   const g=group(p,k*1.9,0,0)
   panel(g,brassP,0,1.15,-.2,2.2,2.3,.34,.12)
   const disc=mesh(g,new T.CylinderGeometry(.78,.78,.14,28),steel,0,1.75,.12);disc.rotation.x=PI/2
-  for(let i=0;i<6;i++){const a=i/6*PI*2;box(disc,ironP,cos(a)*.52,sin(a)*.52,.09,.2,.2,.05)}
+  for(let i=0;i<6;i++){const a=i/6*PI*2;box(disc,ironP,cos(a)*.52,.09,sin(a)*.52,.2,.2,.05)}
   const orb=mesh(g,new T.IcosahedronGeometry(.21,1),k<0?cold:amber,0,.62,.25)
   bar(g,brassP,[0,.62,.1],[0,1.7,.05],.05)
   shutters.push(disc);orbs.push(orb)
@@ -130,6 +145,9 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
  const coh=()=>coherenceOf([[C().eprA,.68],[C().eprB,.34],[C().eprGate,.57]],
   .5*(C().eprA-.68)*(C().eprB-.34))
  const m=releaseMachine(epr,()=>C().vane===0&&coh()>.93,()=>{C().vane=1},C().vane>=1)
+ witness(p,-2.91,1.76,.21,()=>C().eprA-.68,tealG)
+ witness(p,2.91,1.76,.21,()=>C().eprB-.34,amberG)
+ witness(p,.72,.72,.32,()=>C().eprGate-.57,seaG)
  const cA=hand(epr,shutters[0],()=>C().vane===0,drag('eprA',d=>{C().eprB=clamp(C().eprB-d*.38)}),.2)
  const cB=hand(epr,shutters[1],()=>C().vane===0,drag('eprB',d=>{C().eprGate=clamp(C().eprGate+d*.3)}),.2)
  const cG=hand(epr,gateWheel,()=>C().vane===0,drag('eprGate',d=>{C().eprA=clamp(C().eprA-d*.16)}),.18)
@@ -138,7 +156,7 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
  earnHand(epr,vaneObj,'vane',2)
  updates.push(dt=>{
   const c=C(),k=coh()
-  shutters[0].rotation.z=c.eprA*PI*2.4;shutters[1].rotation.z=-c.eprB*PI*2.4
+  shutters[0].rotation.y=c.eprA*PI*2.4;shutters[1].rotation.y=-c.eprB*PI*2.4
   gateWheel.rotation.z=c.eprGate*PI*3
   orbs[0].position.y=.62+sin(clock*(1.5+k*2))*.05*(1-k+.2)
   orbs[1].position.y=.62-sin(clock*(1.5+k*2))*.05*(1-k+.2)
@@ -169,6 +187,7 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
   t.rotation.x=PI/2
  }
  mesh(coil,new T.IcosahedronGeometry(.17,1),amber,0,3.05,0)
+ bar(coil,copperP,[.53,.45,0],[.35,2.49,0],.048)
  bar(coil,ironP,[0,0,0],[0,3,0],.06)
  const tineObj=group(p,-2.35,3.0,.2)
  bar(tineObj,steel,[0,-.4,0],[0,.45,0],.05)
@@ -178,6 +197,8 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
  const coh=()=>coherenceOf([[C().fold,.62],[C().res,.41]],
   .65*(C().fold-.62)*(C().res-.41))
  const m=releaseMachine(tesla,()=>C().tine===0&&coh()>.93,()=>{C().tine=1},C().tine>=1)
+ witness(p,-3,.99,.37,()=>C().fold-.62,tealG)
+ witness(p,3,1.98,.58,()=>C().res-.41,amberG)
  const cF=hand(tesla,folds[2],()=>C().tine===0,drag('fold',d=>{C().res=clamp(C().res+d*.42)}),.22)
  const cR=hand(tesla,coil,()=>C().tine===0,drag('res',d=>{C().fold=clamp(C().fold-d*.18)}),.22)
  cF.view={camera:[-1.4,2.1,3.6],aim:[-.4,1.3,0],angle:44}
@@ -244,6 +265,8 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
  const coh=()=>coherenceOf([[C().dil,.57],[C().obs,.38]],
   .55*(C().dil-.57)*(C().obs-.38))
  const m=releaseMachine(dil,()=>C().ring===0&&seated()&&coh()>.93,()=>{C().ring=1},C().ring>=1)
+ witness(p,-1.16,2.11,.18,()=>C().dil-.57,tealG,seated)
+ witness(p,1.16,2.11,.18,()=>C().obs-.38,amberG,seated)
  const cD=hand(dil,ratePad,()=>C().ring===0,drag('dil',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
  const cO=hand(dil,obsPad,()=>C().ring===0,drag('obs',d=>{C().dil=clamp(C().dil+d*.22)}),.19)
  cD.view={camera:[-2.8,1.8,3.6],aim:[-1.7,.8,0],angle:44}
@@ -279,7 +302,7 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
  for(let i=0;i<16;i++){const a=i/16*PI*2
   box(p,i%4?edge:amberG,sin(a)*1.85,2.15+cos(a)*1.85,-.16,.09,.22,.07).rotation.z=-a}
  panel(p,darkP,0,.55,-.55,6.8,1.1,.5,.18)
- label(p,0,4.35,-.3,3.4,.3,'THE LOOP HOLDS')
+ label(p,0,4.35,-.3,3.4,.3,'2361   /   MERIDIAN')
  const ashObj=group(p,0,2.15,.15)
  mesh(ashObj,new T.OctahedronGeometry(.3),boneP)
  bar(ashObj,brassP,[0,-.55,0],[0,.3,0],.06)

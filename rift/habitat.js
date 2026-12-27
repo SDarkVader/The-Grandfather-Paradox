@@ -1,5 +1,5 @@
 'use strict'
-const parentSlot='meridian.rift.level1.fold',slot=parentSlot+'.habitat.1'
+const parentSlot=location.search==='?story'?'meridian.story.ii-iii':'meridian.rift.level1.fold',slot=parentSlot+'.habitat.1'
 let unlocked=false
 try{unlocked=JSON.parse(localStorage.getItem(parentSlot))?.passed===true}catch{}
 if(!unlocked){location.replace('./');throw Error('Return to the far bank')}

@@ -15,7 +15,7 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await p.screenshot({path:'/tmp/'+name+'.jpg',quality:93})
  }
  async function go(){
- await p.goto(process.argv[4]||'http://127.0.0.1:8111/rift/')
+ await p.goto(process.argv[4]||'http://127.0.0.1:8111/rift/#arrival')
  await E(()=>{window.draw=renderer.render.bind(renderer);renderer.render=()=>scene.updateMatrixWorld()})
  await E(()=>{window.events=[];for(let e of ["pointerdown","pointerup","click"])document.addEventListener(e,x=>events.push([x.target.id,x.type]),true)})
  await tick()

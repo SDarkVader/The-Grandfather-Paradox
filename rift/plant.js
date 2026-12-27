@@ -1,7 +1,8 @@
 'use strict'
 const host=window.frameElement?.hasAttribute('srcdoc')?parent.foldHost:null
-const slot=host?.key||'meridian.rift.level1.fold'
-function fresh(){return {braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:-1.81,z:13.83,yaw:-.045,pitch:.09,seenTwist:false,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''},ch2:{eprA:.22,eprB:.71,eprGate:.4,vane:0,fold:.15,res:.78,tine:0,dil:.3,obs:.62,ring:0,lockRing:0,lockPart:0,done:0,ash:0,sel:''},ch3:{}}}
+const connected=!host&&(location.search==='?story'||!location.hash.match(/^#(bank|arrival)$/))&&!location.pathname.endsWith('chapter3.html')
+const slot=host?.key||(connected?'meridian.story.ii-iii':location.pathname.endsWith('chapter3.html')?'meridian.sandbox.iii':'meridian.rift.level1.fold')
+function fresh(){return {braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:connected?0:-1.81,z:connected?14:13.83,yaw:connected?Math.PI:-.045,pitch:connected?0:.09,seenTwist:false,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''},ch2:{eprA:.22,eprB:.71,eprGate:.4,vane:0,fold:.15,res:.78,tine:0,dil:.3,obs:.62,ring:0,lockRing:0,lockPart:0,done:0,ash:0,sel:''},ch3:{}}}
 let s=fresh(),volatile=false,restored=false
 try{
  const raw=JSON.parse(localStorage.getItem(slot))

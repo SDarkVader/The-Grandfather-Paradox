@@ -38,7 +38,7 @@ function refreshTray(){
  for(const k of held){
   const b=document.createElement('button')
   b.textContent=itemNames[k];b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(R().heldSel===k?'border-color:#fff3db;color:#fff3db':'')
-  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;traySig='';refreshTray();save()}
+  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;s.ch2.sel='';traySig='';refreshTray();save()}
   tray.appendChild(b)
  }
  tray.style.display=held.length?'flex':'none'
@@ -58,10 +58,16 @@ const tealGlow=glow(0x2fd8c8),seaGlow=glow(0x3fae8a),amberGlow=glow(0xd98a3d)
 for(let i=0;i<28;i++){
  const a=i/28*PI*2,x=sin(a)*4.55,z=cos(a)*4.55
  const seg=box(p,i%3?darkPanel:palePanel,x,-.16,z,1.12,.32,1.25);seg.rotation.y=a
+ if(abs(x)<1.42)continue
  const lip=box(p,carbon,sin(a)*5.12,.28,cos(a)*5.12,.09,.62,.09)
  if(i%2===0)box(p,i%4?tealGlow:amberGlow,sin(a)*5.12,.62,cos(a)*5.12,.13,.07,.13)
 }
-const rail=mesh(p,new T.TorusGeometry(5.12,.035,6,64),edge,0,.62,0);rail.rotation.x=PI/2
+for(const side of sides){
+ const rail=mesh(p,new T.TorusGeometry(5.12,.035,6,32,2.48),edge,0,.62,0)
+ rail.rotation.x=PI/2;rail.rotation.z=side*PI/2-1.24+PI/2
+}
+const collar=mesh(p,new T.RingGeometry(2.59,4.12,56),darkPanel,0,-.005,0)
+collar.rotation.x=-PI/2;collar.receiveShadow=true
 glassMat.depthWrite=false;const glass=mesh(p,new T.CircleGeometry(2.55,40),glassMat,0,.02,.2);glass.rotation.x=-PI/2;glass.castShadow=false;glass.renderOrder=3
 const glassRim=mesh(p,new T.TorusGeometry(2.55,.07,8,48),bronze,0,.03,.2);glassRim.rotation.x=PI/2
 for(let i=0;i<8;i++){const a=i/8*PI*2;bar(p,carbon,[sin(a)*2.5,-.05,.2+cos(a)*2.5],[sin(a)*4.7,-2.6,.2+cos(a)*4.7],.11)}
@@ -134,15 +140,24 @@ function coherence(){
  const cross=.55*e1*e2-.4*e2*e3+.3*e1*e3
  return clamp(1-Math.sqrt(e1*e1+e2*e2+e3*e3+cross*cross)*1.9)
 }
-let settle={ap:R().ap,vn:R().vn,br:R().br},dwell=0,releaseT=-1,rejectT=-9,rejectSide=0,lastChange=0
+R().refractory=0 // clock is local to this visit
+// The spine lifts clear on its guides when the sub-deck part is taken.
+for(const k of sides){
+ box(p,carbon,k*2.86,2.48,-2.67,.19,4.96,.24)
+ box(p,edge,k*2.86,2.48,-2.52,.07,4.96,.08)
+}
+let lift=R().part>=2?1:0
+let settle={ap:R().ap,vn:R().vn,br:R().br},dwell=0,releaseT=-1,rejectT=-9,rejectSide=0,lastChange=-9
 function dragControl(key){
- return (h,x,y)=>{
+ const adjust=(h,x,y)=>{
   const r=R();if(ronLock.on||r.part>=1||clock<r.refractory)return
   if(h.base==null){h.base=r[key];h.sx=x;h.sy=y}
   const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
   if(abs(v-r[key])>.002){r.stress=clamp(r.stress+abs(v-r[key])*.55);lastChange=clock}
   r[key]=v;save()
  }
+ adjust.continuous=true
+ return adjust
 }
 const cAp=hand(outpost,apertureL,()=>R().part<1,dragControl('ap'),.17)
 const cVn=hand(outpost,vanes[2],()=>R().part<1,dragControl('vn'),.17)
@@ -164,8 +179,11 @@ decoys.forEach((g,i)=>{
 })
 updates.push(dt=>{
  const r=R(),coh=coherence()
+ if(r.part>=2)lift=min(1,lift+dt/1.7)
+ spine.position.y=2.58*smooth(lift)
+ outpost.clear=lift>=.95
  for(const k of['ap','vn','br'])settle[k]+=(r[k]-settle[k])*min(1,dt*(k==='vn'?1.6:2.6))
- const stressTarget=clamp((1-coh)*1.15+(clock-lastChange<1.2?.18:0))
+ const stressTarget=clock-lastChange<1.2?clamp((1-coh)*1.15+.18):0
  r.stress+=(stressTarget-r.stress)*min(1,dt*.8)
  if(r.part<1&&r.stress>.96&&clock>=r.refractory){r.refractory=clock+6;r.stress=.55;pulse(58,.8,.1,.6);save()}
  const refractory=clock<r.refractory
@@ -199,7 +217,7 @@ updates.push(dt=>{
  const rej=clamp(1-(clock-rejectT)/.7)
  decoys.forEach((g,i)=>{g.position.x=(i?3.9:-3.9)+(rejectSide===(i?1:-1)?rej*.22*(i?1:-1):0)})
  spill.intensity=5+coh*5;spill2.intensity=3+rel*6
- if(ronLock.on&&typeof inspect!=='undefined'&&inspect!==outpost)focusStation(outpost)
+ if(releaseT>=0&&ronLock.on&&typeof inspect!=='undefined'&&inspect!==outpost)focusStation(outpost)
 })
 
 /* rejected background dressing removed 2026-12-26: no slab towers/mountains/volcano near puzzle */
@@ -326,7 +344,7 @@ updates.push(()=>{
 {
  const keep=new Set()
  for(const f of stations)for(const c of f.parts)if(c.o)keep.add(c.o)
- for(const o of[apertureL,apertureR,brakePad,gateL,gateR,cradleLidL,cradleLidR,glass,flowGlow,phantom,component,carriage,cradle])keep.add(o)
+ for(const o of[spine,...arcs.map(e=>e.arc),apertureL,apertureR,brakePad,gateL,gateR,cradleLidL,cradleLidR,glass,flowGlow,phantom,component,carriage,cradle])keep.add(o)
  scene.traverse(o=>{if(keep.has(o))o.userData.keep=true})
  scene.updateMatrixWorld(true)
  function mergeStatic(root,predicate=()=>true){

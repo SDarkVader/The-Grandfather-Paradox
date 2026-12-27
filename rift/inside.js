@@ -115,7 +115,7 @@ function setPause(v){
  paused=v;clearHands();level()
  if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':s.complete?'STAGE TWO COMPLETE   /   POD RECOVERED':'STAGE TWO   /   LOCAL SAVE'}
 }
-$('titleBack').onclick=()=>{save();location.assign('./#bank')}
+$('titleBack').onclick=()=>{save();location.assign(location.search==='?story'?'./?story#bank':'./#bank')}
 back.onclick=()=>{if(inspect)focusStation(null);else{menu.hidden=false;setPause(true)}}
 $('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent='RESTART STAGE';wake()}
 $('reset').onclick=()=>{
