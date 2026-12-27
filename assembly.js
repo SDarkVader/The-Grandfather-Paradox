@@ -294,7 +294,7 @@
      v.set(-v.z,v.y,0)
      const y=cl((startY+v.y-2.022)/.311,-.901,.901)
      const requested=cl((.945-Math.asin(y))/1.933,0,1)
-     const lock=!balanced()?['rim',.22]:S.springSeat<0?['leaf',.52]:S.coolingPath<0?['flow',.762]:null
+     const lock=!balanced()?['rim',.52]:S.springSeat<0?['leaf',.52]:S.coolingPath<0?['flow',.52]:null
      let u=lock?Math.min(requested,lock[1]):requested
      if(lock&&u<requested)reject(lock[0])
      if(Math.floor(stroke*5)!==Math.floor(u*5))sfx('ratchet',4,.63)

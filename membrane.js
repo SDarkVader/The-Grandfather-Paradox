@@ -195,7 +195,7 @@
        const dx=cl(x+delta.x,-2.035,2.035)-x,dy=cl(y+delta.y,-1.115,1.115)-y
        if(i<=S.stitch&&Math.hypot(dx,dy)>.067){S.stitch=i-1;sfx('grind',2,.53)}
        for(let j=Math.max(i-1,1,S.stitch+1);j<=Math.min(i+1,5);j++){
-         const f=i===j?1:.12
+         const f=i===j?1:.28
          S.pleats[j]=[cl(initial[j][0]+dx*f,-2.035,2.035),cl(initial[j][1]+dy*f,-1.115,1.115)]
        }
        check()

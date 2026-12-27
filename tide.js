@@ -12,7 +12,7 @@
   const pane=new T.MeshPhongMaterial({color:0x7ad6ea,specular:0xffffff,transparent:true,opacity:.136,depthWrite:false})
   const tomorrow=()=>S.era==='future'&&inFlood(),yesterday=()=>S.era==='past'
   init({futureDry:false,pastFixed:false,pastWater:0,
-        ramLift:0,ramVel:0,spill:0,sluice:0,iceSplit:false,lampRaft:0,returnWater:0,basinLevel:0})
+        ramLift:0,ramVel:0,spill:0,sluice:0,iceSplit:false,iceCracks:0,lampRaft:0,returnWater:0,basinLevel:0})
   function part(o,era,options){
     bind(o,{station:id,axis:[0,0,1],kind:'turn',enabled:()=>era===future?tomorrow()&&!S.futureDry:yesterday()&&!S.pastFixed,...options})
   }
@@ -833,13 +833,13 @@
           if(S.ramLift<=0){
             const v=Math.sqrt(Math.max(0,S.ramVel*S.ramVel+16.8*S.ramLift))
             S.ramLift=0;S.ramVel=0;sfx('strike',0,cl(v/3,.26,1))
-            if(v>=3.38){S.iceSplit=true;sfx('crack',0,.95)}
+            if(v>=3.38){if(S.iceCracks++){S.iceSplit=true;sfx('crack',0,.95)}else sfx('crack',0,.7)}
           }
         }
         hammer.position.y=.71+S.ramLift-(S.iceSplit?.107:0)
         spillJet.visible=S.spill>0
 
-        crumble=S.iceSplit?Math.min(1,crumble+dt*1.18):0
+        crumble=S.iceSplit?Math.min(1,crumble+dt*1.18):S.iceCracks?Math.min(.45,crumble+dt*.8):0
         shards.forEach((o,i)=>{
           const t=crumble,a=tau*i/10
           o.visible=t<1

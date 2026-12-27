@@ -101,7 +101,7 @@ function pulse(hz,d=.16,amp=.05,end=.53){
  o.connect(g).connect(bus);o.start();o.stop(t+d+.02)
 }
 volume.oninput=()=>{wake();level();try{localStorage.setItem('meridian.II.volume.1',volume.value)}catch{}}
-$('shMute').onclick=()=>{muted=!muted;wake();level();try{localStorage.setItem(slot+'.mute',muted?'1':'0')}catch{}}
+$('shMute').onclick=()=>{muted=!muted;host?.setSound(!muted);wake();level();try{localStorage.setItem(slot+'.mute',muted?'1':'0')}catch{}}
 level()
 function screenPoint(a){
  const v=a.clone().project(cam)
@@ -207,22 +207,22 @@ function setPause(v){
   menu.querySelector('h1').textContent=s.ch3.introSeen?'THE CAUSEWAY':s.z>=13.8?'THE FOLD':'THE FRACTURE'
   $('caption').textContent=s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
  }
- $('cityGate').hidden=!s.passed
+ $('cityGate').hidden=!!host||!s.passed
 
  paused=v;clearHands();level()
  if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LOCAL SAVE'}
 }
 back.onclick=()=>{wake();if(inspect)focusStation(null);else{menu.hidden=false;setPause(true)}}
-$('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent='RESTART JOURNEY';wake()}
+$('resume').onclick=()=>{menu.hidden=true;setPause(false);$('reset').textContent=host?'RESTART FROM II':'RESTART JOURNEY';wake()}
 $('reset').onclick=()=>{
  if($('reset').textContent!=='CONFIRM RESTART'){$('reset').textContent='CONFIRM RESTART';return}
- s=fresh();save();location.reload()
+ s=fresh();save();if(host){host.close();return}location.reload()
 }
 $('shBook').onclick=()=>{
  wake();setPause(true);pages.hidden=false
  pages.querySelector('h2').textContent=s.ch3.introSeen?'The Causeway':'The Fold'
  const entries=['The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.',
-  'I went back to stop the accident. The 03:17 still went off the line. My daughter was still on it.']
+  'I saw the 03:17 clear the bridge. Here, the memorial still bears my daughter’s name.']
  if(s.ch2.ring)entries.push('I used to set my watch by the train. Tonight I watched two clocks part company without either of them stopping.')
  if(s.ch3.introSeen)entries.push('I heard her voice on the causeway. She sounded cross with me. I had forgotten what that sounded like.')
  if(s.ch3.tide)entries.push('At low tide the station steps come out of the water. We used to sit on the bottom one and get our shoes wet.')
@@ -474,7 +474,15 @@ $('skip').onclick=()=>{
  else if(s.run)s.run=1
 }
 if(host){
- $('titleBack').hidden=false
+ window.flushStory=()=>{save();return !volatile}
+ window.pauseStory=()=>{if(!paused&&!$('ch3Intro')){menu.hidden=false;setPause(true)}}
+ if(host.exit){
+  const quit=document.createElement('button')
+  quit.textContent='EXIT GAME';quit.onclick=host.exit
+  menu.querySelector('nav').append(quit)
+ }
+ $('reset').textContent='RESTART FROM II'
+ $('titleBack').hidden=false;$('titleBack').textContent='SAVE & TITLE'
  $('titleBack').onclick=()=>{save();if(soundCtx&&soundCtx!==host.audio)soundCtx.close().catch(()=>{});host.close()}
  if(host.audio){wake();if(opening<1){pulse(141,2.32,.124,1.96);pulse(218,1.78,.061,1.29)}}
 }

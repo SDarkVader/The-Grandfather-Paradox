@@ -1,3 +1,14 @@
+const isApk=location.hostname==='appassets.androidplatform.net'
+function exitApp(){if(isApk)location.href='/exit'}
+window.pauseForExit=()=>{
+ if(frame&&!paused)pauseGame()
+ window.foldHost?.pause()
+}
+window.saveForExit=()=>{
+ if(frame&&!paused)frame.contentWindow.onblur?.()
+ if(window.foldHost&&!window.foldHost.flush())return false
+ return persist()
+}
 const el=id=>document.getElementById(id)
 const paths={
  x:'M5 5l14 14M5 19 19 5',down:'M5 9l7 7 7-7',next:'M9 5l7 7-7 7',plus:'M12 4v16M4 12h16',
@@ -36,7 +47,7 @@ function render(){
  el('player').textContent=p.name
  el('play').lastElementChild.textContent=slot?'Continue story':'New game'
  el('resumeNote').hidden=el('new').hidden=!slot
- el('resumeNote').textContent=slot?'Passage '+((slot.state?.cycle||0)+1)+'  /  '+slot.name:''
+ el('resumeNote').textContent=chapterII.ready(slot)?chapterII.label(slot)+'  /  '+slot.name:slot?'Passage '+((slot.state?.cycle||0)+1)+'  /  '+slot.name:''
  el('upgrade').hidden=!waiting||!!frame
  showWarning()
 }
@@ -135,7 +146,8 @@ function saves(){
 function details(s){
  menuScreen(s.name,describe(s.state),'save')
  note(date(s.time)+(savedTrain(s.state)?' · Chapter cleared':''))
- button('Continue story',()=>start(s),'primary')
+ if(chapterII.ready(s))button(chapterII.label(s),()=>chapterII.cross(s),'primary')
+ button(chapterII.ready(s)?'Revisit Chapter I':'Continue story',()=>start(s),'primary')
  button('Story map',()=>storyMap(s))
  button('Branch from this save',()=>ask('New timeline','Name','Branch '+(current().slots.length+1),'Open branch',name=>{
   start({...copy(s),name,id:uid(),time:Date.now()})
@@ -148,6 +160,7 @@ function details(s){
   note('This will remove this timeline and its rewind points. Other saves will stay intact.')
   button('Cancel',()=>details(s),'primary')
   button('Delete this timeline',()=>{
+   if(chapterII.ready(s))try{localStorage.removeItem(chapterII.keyFor(s))}catch{}
    const p=current();p.slots=p.slots.filter(v=>v!==s)
    if(p.active===s.id)p.active=p.slots[0]?.id||null
    persist();render();saves()
@@ -182,7 +195,10 @@ function storyMap(slot){
  if(s.era==='future'&&s.evidence)step('Return field',true,route,true)
  step('Now  /  Meridian Viaduct',attempt?.witnessed||s.era==='home',route,s.era==='home'&&!s.witnessed)
  if(s.era==='past')step('1847  /  Foundation well',true,route,true)
- step('Bring her home',attempt?.witnessed&&attempt.outcome==='saved')
+ step('Meridian Viaduct clear',chapterII.ready(slot))
+ const later=chapterII.checkpoint(slot)
+ step('2361  /  The Fold',!!later?.ch3?.introSeen,route,chapterII.ready(slot)&&!later?.ch3?.introSeen)
+ step('The Causeway',later?.ch3?.carry===2,route,!!later?.ch3?.introSeen&&later.ch3.carry!==2)
  if(slot?.marks.length){
   label('Revisit a build')
   note('Return to the moment before the press closed. Each choice below opens a new timeline and keeps this one intact.')
@@ -192,7 +208,7 @@ function storyMap(slot){
    row('branch',title,desc,()=>start(makeSlot('Branch '+(current().slots.length+1),slot.mode,copy(point))))
   }
  }
- button(slot?'Continue story':'New game',()=>slot?start(slot):newGame,'primary')
+ button(slot?'Continue story':'New game',()=>chapterII.ready(slot)?chapterII.cross(slot):slot?start(slot):newGame(),'primary')
 }
 function directControls(){
  for(const [id,on,path,tip] of [
@@ -214,11 +230,12 @@ function pauseMenu(){
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')
- if(chapterII.ready(playing()))button('Continue to Chapter II',()=>{leave();chapterII.cross(playing())},'primary')
+ if(chapterII.ready(playing()))button(chapterII.label(playing()),()=>{leave();chapterII.cross(playing())},'primary')
  if(frame.contentWindow.canRefit?.())button('Reopen spring bed',()=>{
   frame.contentWindow.refit();panel.close()
  })
- displayOption()
+ if(isApk)button('Exit game',exitApp)
+ else displayOption()
  button('Save a copy',()=>ask('Save a copy','Save name','Checkpoint '+(current().slots.length+1),'Save game',name=>{
   const duplicate={...copy(playing()),id:uid(),name,time:Date.now()}
   current().slots.unshift(duplicate)
@@ -281,7 +298,7 @@ function launch(){
   pause:pauseGame,
   crossing(){
    if(session?.id!==id||!chapterII.ready(slot)||document.getElementById('nextChapter'))return
-   const next=node('button','primary','Chapter II  ›')
+   const next=node('button','primary',chapterII.label(slot)+'  ›')
    next.id='nextChapter'
    next.style.cssText='position:absolute;bottom:8%;right:6%;z-index:1000;padding:14px 26px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
    next.onclick=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}
@@ -338,7 +355,7 @@ function contactSound(chapter=false){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeContact()})
 el('play').onclick=()=>{
  contactSound()
- chapterII.ready(playing())?details(playing()):playing()?launch():newGame()
+ chapterII.ready(playing())?chapterII.cross(playing()):playing()?launch():newGame()
 }
 el('volume').onclick=()=>{
  library.sound=!library.sound;if(!library.sound)closeContact();persist();directControls();lights(true)
@@ -352,6 +369,12 @@ el('install').onclick=installPage
 el('updates').onclick=checkUpdate
 el('upgrade').onclick=updatePage
 openLibrary()
+if(isApk){
+ const quit=node('button','','Exit')
+ quit.onclick=exitApp
+ quit.setAttribute('aria-label','Exit game')
+ document.querySelector('header nav').append(quit)
+}
 const lights=illuminate()
 render()
 window.addEventListener('storage',e=>{

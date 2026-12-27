@@ -91,7 +91,7 @@ const http=require('node:http'),fs=require('node:fs'),assert=require('node:asser
   const low=await frame.evaluate('for(let i=0;i<56;i++)adapt(.09);[renderLevel,renderer.getPixelRatio(),renderer.shadowMap.autoUpdate]')
   assert.deepEqual(low,[0,1.2,false])
   const after=await frame.evaluate('for(let i=0;i<1800;i++)adapt(1/60);[renderer.getPixelRatio(),renderer.shadowMap.autoUpdate,project(grip(controls.find(c=>c.id==="slugL"))).toArray()]')
-  assert.deepEqual(after,[3,true,before])
+  assert.deepEqual(after,[3,false,before])
   await verifyAdaptive(frame,4,[4,4,2,2,2,0])
   await p.setViewportSize({width:1280,height:800})
   await p.reload()

@@ -121,7 +121,7 @@ assert(!test.fork.enabled())
 assert.deepEqual(test.events,[])
 test.state.cast=true;test.state.feed=false
 test.advance(76)
-test.place(5,0);test.place(2,1);test.place(3,2);test.place(4,1)
+test.place(5,0);test.place(3,2);test.place(2,1);test.place(4,1)
 test.fork.set(-1.32);test.fork.end()
 assert.deepEqual(test.events,[[0,'pressure']])
 test.advance(140)

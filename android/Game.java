@@ -12,7 +12,7 @@ import org.json.JSONObject;
 
 public class Game extends Activity {
     static final String HOME="https://appassets.androidplatform.net/";
-    static final String SITE="https://sdarkvader.github.io/The-Grandfather-Paradox/";
+    static final String SITE="https://raw.githubusercontent.com/SDarkVader/The-Grandfather-Paradox/test/trilogy/";
     WebView view;
     volatile boolean checking;
     long lastCheck;
@@ -20,11 +20,16 @@ public class Game extends Activity {
 
     public void onCreate(Bundle state){
         super.onCreate(state);
-        cached=new File(getFilesDir(),"game.html");
+        // A prior Pages download must never mask the new APK's built-in game.
+        cached=new File(getFilesDir(),"trilogy-0110.html");
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        getWindow().setFlags(1024,1024);
+        immersive();
         open();
     }
     void open(){
         view=new WebView(this);
+        view.setKeepScreenOn(true);
         setContentView(view);
         WebSettings settings=view.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -37,6 +42,7 @@ public class Game extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 String url=r.getUrl().toString();
                 if(url.equals(HOME+"check"))check(true);
+                if(url.equals(HOME+"exit")&&r.isForMainFrame())confirmExit();
                 return r.isForMainFrame()&&!url.equals(HOME);
             }
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
@@ -60,13 +66,39 @@ public class Game extends Activity {
         });
         view.loadUrl(HOME);
     }
+    void immersive(){
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            android.view.WindowInsetsController bars=getWindow().getInsetsController();
+            if(bars!=null){
+                bars.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                bars.hide(android.view.WindowInsets.Type.systemBars());
+            }
+        }else getWindow().getDecorView().setSystemUiVisibility(5894);
+    }
+    android.app.AlertDialog exit;
+    void confirmExit(){
+        if(view==null||isFinishing()||exit!=null&&exit.isShowing())return;
+        view.evaluateJavascript("window.pauseForExit?.()",null);
+        exit=new android.app.AlertDialog.Builder(this)
+            .setTitle("Leave Meridian Works?")
+            .setMessage("Save this journey on this device and close the game?")
+            .setNegativeButton("Stay",null)
+            .setPositiveButton("Save and exit",(dialog,which)->{
+                if(view!=null)view.evaluateJavascript("window.saveForExit?.()",ok->{
+                    if("true".equals(ok))finishAndRemoveTask();
+                    else message("Save failed. The game is still open.");
+                });
+            }).show();
+    }
+    public void onBackPressed(){confirmExit();}
     public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused)getWindow().getDecorView().setSystemUiVisibility(5894);
+        if(focused)immersive();
     }
-    protected void onPause(){if(view!=null)view.onPause();super.onPause();}
+    protected void onPause(){if(view!=null){view.evaluateJavascript("window.saveForExit?.()",null);view.onPause();}super.onPause();}
     protected void onResume(){
         super.onResume();
+        immersive();
         if(view!=null){
             view.onResume();
             if(lastCheck!=0)check(false);

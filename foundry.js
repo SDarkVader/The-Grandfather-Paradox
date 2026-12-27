@@ -4,12 +4,12 @@
   const F=2, X=.31, Z=1.93, Y=1.41, P=-1.37, H=2.48, gap=.59, stop=1.48
   forge.position.y=-.563
   const world=(x,y,z)=>[forge.position.x+x,y+forge.position.y,forge.position.z+z]
-  const lockAngle=1.05, cap=1.44
+  const lockAngle=1.18, cap=1.44
   init({dieRear:0,dieFront:0,dieSlide:gap,pitcher:0,bronze:0,cured:0,extract:0})
   const clay=mat(0x97533a), carbon=mat(0x334646), ruby=mat(0xcb4222), edge=mat(0xe0e6d2)
   const flux=flat(0xffed93), fireglass=flat(0xff9b19), quiet=mat(0x9a3821)
   const open=()=>S.dieRear>=lockAngle && S.dieFront<=-lockAngle
-  const sealed=()=>S.dieSlide<.012 && S.dieRear<.11 && S.dieFront>-.11
+  const sealed=()=>S.dieSlide<.012 && S.dieRear<.05 && S.dieFront>-.05
   const cool=()=>S.cured>=1
   const riding=()=>S.bronze>0 && !cool()
   let warnings=new Set(), bleed=0, splatter=0, pourNow=0, fade=0
@@ -111,8 +111,8 @@
         if(S.dieSlide>0&&S.dieSlide<.26)return resist('The moving shoe occupies the cam path.')
         S[id]=-side*cl(-side*v,0,stop)
       },
-      end:()=>{if(Math.abs(S[id])<.19)S[id]=0
-        if(Math.abs(S[id])>1.28)S[id]=-side*stop
+      end:()=>{if(Math.abs(S[id])<.09)S[id]=0
+        if(Math.abs(S[id])>1.36)S[id]=-side*stop
         sfx('latch',F,.55)}
     })
   }
@@ -492,8 +492,8 @@
     const fall=Math.sqrt(2*Math.max(.02,startY-(Y+.14))/9.81)
     const dx=(.148+.548*rate+1.08*Math.max(0,tilt-.93))*fall
     const endX=startX+dx
-    const caught=Math.abs(endX-inletX)<.146
-    const overflowing=rate>1.44
+    const caught=Math.abs(endX-inletX)<.13
+    const overflowing=rate>1.22
     waning=tilt>.33&&S.bronze>0&&S.bronze<1&&(rate<.32||!caught)
     const receiving=rate>0&&caught&&!overflowing&&bleed<=0
     if(rate>0&&pourNow<=0)sfx('pour',F,.72)
@@ -515,11 +515,11 @@
         S.bronze=Math.min(.48,S.bronze+dt*.42*rate)
         if(S.bronze>.45)spoil(S.dieSlide>.012?'Bronze escapes through the open seam.':'The pressure lifts an unsecured jaw.')
       }else if(!success()){
-        S.bronze=Math.min(1,S.bronze+dt*rate*.25)
+        S.bronze=Math.min(1,S.bronze+dt*rate*.19)
         if(success()){sfx('strike',F,.55);say('The riser is full. The stream is keeping the bronze hot.')}
       }
     }else if(success()&&tilt<.17&&!cool()){
-      S.cured=Math.min(1,S.cured+dt*.32)
+      S.cured=Math.min(1,S.cured+dt*.26)
       if(cool())sfx('latch',F,.86)
     }else if(!success()&&S.bronze>0&&tilt<.19){
       S.bronze=Math.max(0,S.bronze-.055*dt)

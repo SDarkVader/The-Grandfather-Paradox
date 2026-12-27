@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-release="source">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08131e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meridian">
+<meta name="description" content="Build a time machine in 1890, trace its consequences in 2140, and return to the last three seconds before the crossing.">
+<title>The Grandfather Paradox · Meridian Works</title>
+<link rel="icon" href="title/touch.png">
+<link rel="apple-touch-icon" href="./title/touch.png">
+<style>
+@font-face{font-family:'Space Grotesk';src:url(title/space-grotesk.woff2) format('woff2');font-display:swap;font-weight:300 700}
+@font-face{font-family:'DM Sans';src:url(title/dm-sans.woff2) format('woff2');font-display:swap;font-weight:100 900}
+</style><link rel="stylesheet" href="title/menu.css"><style>@media(orientation:portrait){html{overflow:hidden;background:#040d12}body{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);width:100dvh;height:100dvw;overflow:hidden}dialog{rotate:90deg;inset:-100vmax;max-width:96dvh;max-height:94dvw}}
+</style>
+</head>
+<body>
+<main id="landing">
+ <div id="sky" aria-hidden="true"><img id="scene" alt=""><canvas id="clock"></canvas></div>
+ <header>
+  <button id="profile" aria-label="Profiles"><i data-icon="user"></i><span id="player"></span><i data-icon="down"></i></button>
+  <nav><button id="volume" aria-label="Game sound"></button><button id="motion" aria-label="Title motion"></button></nav>
+ </header>
+ <h1 aria-label="The Grandfather Paradox"><svg class="cut" aria-hidden="true" viewBox="0 0 790 314" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="alloy" x2=".11" y2="1">
+       <stop stop-color="#d7e4e7"/><stop offset=".28" stop-color="#fffef2"/><stop offset=".52" stop-color="#cad7db"/><stop offset=".77" stop-color="#fbf7e9"/><stop offset="1" stop-color="#b4c0c1"/>
+      </linearGradient>
+      <linearGradient id="copper" x2=".06" y2="1">
+       <stop stop-color="#ffce84"/><stop offset=".42" stop-color="#ff982f"/><stop offset=".8" stop-color="#f27419"/><stop offset="1" stop-color="#ffae56"/>
+      </linearGradient>
+      <linearGradient id="scaffold" x2="0" y2="1">
+       <stop stop-color="#fbdfae"/><stop offset="1" stop-color="#eca454" stop-opacity="0"/>
+      </linearGradient>
+      <g id="words" fill-rule="evenodd">
+       <g transform="translate(48,3)"><path transform="translate(0 0)" d="M12 0H46L58 12V32H41V17H17V75H41V59H30V43H58V80L46 92H12L0 80V12Z"/><path transform="translate(68 0)" d="M0 0H46L58 12V46L46 58L59 92H40L28 59H17V92H0ZM17 17V42H41V17Z"/><path transform="translate(136 0)" d="M15 0H43L59 92H41L38 73H20L17 92H-1ZM28 17L22 57H36L30 17Z"/><path transform="translate(204 0)" d="M0 0H18L42 54L40 0H58V92H40L16 38L18 92H0Z"/><path transform="translate(272 0)" d="M0 0H43L58 15V77L43 92H0ZM17 17V75H37L41 71V21L37 17Z"/><path transform="translate(340 0)" d="M0 0H56V17H17V40H49V57H17V92H0Z"/><path transform="translate(408 0)" d="M15 0H43L59 92H41L38 73H20L17 92H-1ZM28 17L22 57H36L30 17Z"/><path transform="translate(476 0)" d="M0 0H58V17H38V92H20V17H0Z"/><path transform="translate(544 0)" d="M0 0H17V38H41V0H58V92H41V55H17V92H0Z"/><path transform="translate(612 0)" d="M0 0H56V17H17V38H50V54H17V75H56V92H0Z"/><path transform="translate(680 0)" d="M0 0H46L58 12V46L46 58L59 92H40L28 59H17V92H0ZM17 17V42H41V17Z"/></g>
+       <g transform="translate(3,109) scale(1.58,1.42)"><path transform="translate(0 0)" d="M0 0H46L58 12V51L46 63H17V92H0ZM17 17V46H41V17Z"/><path transform="translate(68 0)" d="M15 0H43L59 92H41L38 73H20L17 92H-1ZM28 17L22 57H36L30 17Z"/><path transform="translate(136 0)" d="M0 0H46L58 12V46L46 58L59 92H40L28 59H17V92H0ZM17 17V42H41V17Z"/><path transform="translate(204 0)" d="M15 0H43L59 92H41L38 73H20L17 92H-1ZM28 17L22 57H36L30 17Z"/><path transform="translate(272 0)" d="M0 0H43L58 15V77L43 92H0ZM17 17V75H37L41 71V21L37 17Z"/></g>
+       <g transform="translate(685,109) scale(1.68,1.42)"><path transform="translate(0 0)" d="M-1 0H18L59 92H40ZM40 0H59L37 43L28 24ZM21 49L30 68L18 92H-1Z"/></g>
+      </g>
+      <clipPath id="split"><path d="M0 0H790V95H0Z"/></clipPath>
+      <g id="express">
+       <path d="M0 249h119l16 14v4H0Z" fill="currentColor"/>
+       <g fill="#14272b"><path d="M10 251h7v6h-7z"/><path d="M21 251h7v6h-7z"/><path d="M32 251h7v6h-7z"/><path d="M43 251h7v6h-7z"/><path d="M54 251h7v6h-7z"/><path d="M65 251h7v6h-7z"/><path d="M76 251h7v6h-7z"/><path d="M87 251h7v6h-7z"/><path d="M98 251h7v6h-7z"/><path d="M109 251h7v6h-7z"/><path d="M118 251h2l9 8h-11Z"/></g>
+       <path d="M5 262h107" stroke="#18212b" stroke-width="2"/>
+       <circle cx="133" cy="263" r="3.5" fill="#fff"/>
+      </g>
+      <clipPath id="span"><path d="M10 245h770v23H10Z"/></clipPath>
+    </defs>
+    <text x="-97" y="32" transform="rotate(-90)" textLength="94" lengthAdjust="spacingAndGlyphs" fill="#ffa249" font-weight="700" font-size="40" letter-spacing="4">THE</text>
+    <use href="#words" fill="#582e15" transform="translate(0 3)"/>
+    <use href="#words" fill="url(#copper)"/>
+    <use href="#words" fill="url(#alloy)" clip-path="url(#split)"/>
+    <g transform="translate(605 174)">
+     <circle r="67" fill="url(#copper)"/><circle r="55" fill="#06191e"/>
+     <circle r="52" fill="none" stroke="#778d8b" stroke-width="2"/>
+     <g stroke="#e6f8ef"><path transform="rotate(0)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(6)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(12)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(18)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(24)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(30)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(36)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(42)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(48)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(54)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(60)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(66)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(72)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(78)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(84)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(90)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(96)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(102)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(108)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(114)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(120)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(126)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(132)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(138)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(144)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(150)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(156)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(162)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(168)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(174)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(180)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(186)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(192)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(198)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(204)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(210)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(216)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(222)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(228)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(234)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(240)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(246)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(252)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(258)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(264)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(270)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(276)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(282)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(288)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(294)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(300)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(306)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(312)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(318)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(324)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(330)" d="M0 -49v8" stroke-width="3"/><path transform="rotate(336)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(342)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(348)" d="M0 -49v3" stroke-width="1.35"/><path transform="rotate(354)" d="M0 -49v3" stroke-width="1.35"/></g>
+     <path d="M31 4L0 0L41 9" fill="none" stroke="#f8edda" stroke-width="6"/>
+     <g class="second"><path d="M0 12V-47" stroke="#fe8525" stroke-width="3"/>
+     <path d="M-4 -40L0 -50L4 -40Z" fill="#ffd397"/></g>
+     <circle r="5" fill="#fa9332" stroke="#fff7d7" stroke-width="2"/>
+    </g>
+    <g fill="url(#scaffold)"><path transform="translate(10,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(80,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(150,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(220,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(290,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(360,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(430,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(500,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(570,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(640,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/><path transform="translate(710,0)" d="M0 310V270h70v40h-5v-5a30 30 0 0 0-60 0v5Z"/></g>
+    <path d="M11 270H779" stroke="#ffd291" stroke-width="3"/>
+    <g clip-path="url(#span)">
+     <g class="approach" color="#a9e6e4"><use href="#express"/></g>
+     <g transform="translate(790 0) scale(-1 1)" color="#ff9438"><g class="approach oncoming"><use href="#express"/></g></g>
+    </g>
+   </svg></h1>
+ <div id="bay"><b id="year">1890</b><span id="place">Meridian Works</span></div>
+ <section class="hero">
+  <svg id="binnacle" viewBox="0 0 1600 290" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+    <linearGradient id="titanium" x1="0" x2="0" y1="0" y2="1">
+    <stop stop-color="#7facae"/><stop offset=".08" stop-color="#37545b"/><stop offset=".28" stop-color="#0f252e"/>
+    <stop offset=".62" stop-color="#293e47"/><stop offset="1" stop-color="#07161b"/></linearGradient>
+    <linearGradient id="chrome" x2=".84" y2=".54"><stop stop-color="#111e26"/><stop offset=".15" stop-color="#bdd7d9"/><stop offset=".21" stop-color="#6b9199"/><stop offset=".46" stop-color="#182e36"/><stop offset=".61" stop-color="#425760"/><stop offset=".8" stop-color="#98a6a2"/><stop offset=".88" stop-color="#ead4b2"/><stop offset="1" stop-color="#202d34"/></linearGradient>
+    <linearGradient id="sideglint"><stop stop-color="#ea7214" stop-opacity=".38"/><stop offset=".18" stop-color="#142129" stop-opacity=".09"/><stop offset=".36" stop-color="#46ddf7" stop-opacity=".19"/><stop offset=".48" stop-color="#02181a" stop-opacity=".4"/><stop offset=".54" stop-color="#02181a" stop-opacity=".4"/><stop offset=".65" stop-color="#46ddf7" stop-opacity=".19"/><stop offset=".9" stop-color="#142129" stop-opacity=".09"/><stop offset="1" stop-color="#ea7214" stop-opacity=".35"/></linearGradient>
+    <radialGradient id="well"><stop stop-color="#284048"/><stop offset=".7" stop-color="#112730"/><stop offset="1" stop-color="#021118"/></radialGradient>
+    <radialGradient id="glassFace" cx=".48" cy=".32" r=".69">
+     <stop stop-color="#f78a26"/><stop offset=".42" stop-color="#b84409"/><stop offset=".83" stop-color="#501900"/><stop offset=".95" stop-color="#b5490f"/><stop offset="1" stop-color="#ffcc64"/>
+    </radialGradient>
+    <linearGradient id="reflect" x2="0" y2="1"><stop stop-color="white" stop-opacity=".4"/><stop offset="1" stop-color="#bbb" stop-opacity="0"/></linearGradient>
+    <path id="shell" d="M-16 32L264 63Q404 80 509 70L669 57Q800 42 931 57L1091 70Q1196 80 1336 63L1616 32V332H-16Z"/>
+    <g id="wing">
+     <path d="M-4 64L298 97Q375 106 475 99L552 91" stroke="#060e13" stroke-width="24"/>
+     <path d="M-4 63L298 96Q375 105 475 98L552 90" stroke="url(#chrome)" stroke-width="13"/>
+     <path d="M-4 63L298 96Q375 105 475 98L552 90" stroke="#8ce6ec" stroke-width="4"/>
+     <path d="M-16 100L270 130Q325 137 317 164L282 292H-16" fill="#09141a" stroke="#485a5b" stroke-width="3"/>
+     <path d="M95 63L122 64L156 83L126 100L95 95Z" fill="url(#chrome)" stroke="#050d10" stroke-width="5"/>
+     <path d="M1 185H300M1 191H300M1 197H300M1 203H300M1 209H300" stroke="#17272d" stroke-width="3"/>
+    </g>
+    </defs>
+    <use href="#shell" fill="#08141b" stroke="#061015" stroke-width="19"/>
+    <use href="#shell" fill="url(#titanium)" stroke="url(#chrome)" stroke-width="9"/>
+    <use href="#shell" fill="url(#sideglint)"/>
+    <use href="#wing"/><use href="#wing" transform="translate(1600) scale(-1 1)"/>
+    <path d="M496 295L410 98Q409 71 450 66L653 52Q681 48 714 26Q800 -8 886 26Q919 48 947 52L1150 66Q1191 71 1190 98L1104 295" fill="#0c1b21" stroke="#061015" stroke-width="9"/>
+    <path d="M496 295L410 98Q409 71 450 66L653 52Q681 48 714 26Q800 -8 886 26Q919 48 947 52L1150 66Q1191 71 1190 98L1104 295" stroke="url(#chrome)" stroke-width="5" fill="url(#well)"/>
+    <path d="M480 83L652 71M948 71L1120 83" stroke="#618a93" stroke-width="3"/>
+    </svg>
+  <div class="actions">
+   <button id="saves"><svg class="drum" viewBox="-104 -104 208 208" aria-hidden="true">
+     <circle r="101" fill="#030c10" stroke="#779296" stroke-width="1"/>
+     <circle r="97" fill="url(#chrome)"/><circle r="89" stroke="#293d47" stroke-width="2" fill="url(#well)"/>
+     <g transform="rotate(0) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(45) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(90) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(135) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(180) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(225) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(270) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(315) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g>
+     <g class="escapement" stroke="currentColor" stroke-width="1.65"><path d="M79.0 0.0L86.0 0.0"/><path d="M81.6 8.6L85.5 9.0"/><path d="M80.2 17.0L84.1 17.9"/><path d="M78.0 25.3L81.8 26.6"/><path d="M74.9 33.4L78.6 35.0"/><path d="M68.4 39.5L74.5 43.0"/><path d="M66.3 48.2L69.6 50.5"/><path d="M60.9 54.9L63.9 57.5"/><path d="M54.9 60.9L57.5 63.9"/><path d="M48.2 66.3L50.5 69.6"/><path d="M39.5 68.4L43.0 74.5"/><path d="M33.4 74.9L35.0 78.6"/><path d="M25.3 78.0L26.6 81.8"/><path d="M17.0 80.2L17.9 84.1"/><path d="M8.6 81.6L9.0 85.5"/><path d="M0.0 79.0L0.0 86.0"/><path d="M-8.6 81.6L-9.0 85.5"/><path d="M-17.0 80.2L-17.9 84.1"/><path d="M-25.3 78.0L-26.6 81.8"/><path d="M-33.4 74.9L-35.0 78.6"/><path d="M-39.5 68.4L-43.0 74.5"/><path d="M-48.2 66.3L-50.5 69.6"/><path d="M-54.9 60.9L-57.5 63.9"/><path d="M-60.9 54.9L-63.9 57.5"/><path d="M-66.3 48.2L-69.6 50.5"/><path d="M-68.4 39.5L-74.5 43.0"/><path d="M-74.9 33.4L-78.6 35.0"/><path d="M-78.0 25.3L-81.8 26.6"/><path d="M-80.2 17.0L-84.1 17.9"/><path d="M-81.6 8.6L-85.5 9.0"/><path d="M-79.0 0.0L-86.0 0.0"/><path d="M-81.6 -8.6L-85.5 -9.0"/><path d="M-80.2 -17.0L-84.1 -17.9"/><path d="M-78.0 -25.3L-81.8 -26.6"/><path d="M-74.9 -33.4L-78.6 -35.0"/><path d="M-68.4 -39.5L-74.5 -43.0"/><path d="M-66.3 -48.2L-69.6 -50.5"/><path d="M-60.9 -54.9L-63.9 -57.5"/><path d="M-54.9 -60.9L-57.5 -63.9"/><path d="M-48.2 -66.3L-50.5 -69.6"/><path d="M-39.5 -68.4L-43.0 -74.5"/><path d="M-33.4 -74.9L-35.0 -78.6"/><path d="M-25.3 -78.0L-26.6 -81.8"/><path d="M-17.0 -80.2L-17.9 -84.1"/><path d="M-8.6 -81.6L-9.0 -85.5"/><path d="M-0.0 -79.0L-0.0 -86.0"/><path d="M8.6 -81.6L9.0 -85.5"/><path d="M17.0 -80.2L17.9 -84.1"/><path d="M25.3 -78.0L26.6 -81.8"/><path d="M33.4 -74.9L35.0 -78.6"/><path d="M39.5 -68.4L43.0 -74.5"/><path d="M48.2 -66.3L50.5 -69.6"/><path d="M54.9 -60.9L57.5 -63.9"/><path d="M60.9 -54.9L63.9 -57.5"/><path d="M66.3 -48.2L69.6 -50.5"/><path d="M68.4 -39.5L74.5 -43.0"/><path d="M74.9 -33.4L78.6 -35.0"/><path d="M78.0 -25.3L81.8 -26.6"/><path d="M80.2 -17.0L84.1 -17.9"/><path d="M81.6 -8.6L85.5 -9.0"/></g>
+     <circle r="71" fill="none" stroke="currentColor" opacity=".45" stroke-width="8"/>
+     <circle r="71" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="134 15"/>
+     <circle r="62" fill="url(#chrome)" stroke="#03121b" stroke-width="5"/>
+     <circle r="56" fill="url(#well)" stroke="#1b272a" stroke-width="4"/>
+     <path d="M-51 0 A51 51 0 0 1 51 0 Q3 -28 -51 0" fill="url(#reflect)"/>
+    </svg><i data-icon="archive"></i><span>Save games</span></button>
+   <button id="play"><svg class="drum" viewBox="-104 -104 208 208" aria-hidden="true">
+     <circle r="101" fill="#030c10" stroke="#779296" stroke-width="1"/>
+     <circle r="97" fill="url(#chrome)"/><circle r="89" stroke="#293d47" stroke-width="2" fill="url(#well)"/>
+     <g transform="rotate(0) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(45) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(90) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(135) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(180) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(225) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(270) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(315) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g>
+     <g class="escapement" stroke="currentColor" stroke-width="1.65"><path d="M79.0 0.0L86.0 0.0"/><path d="M81.6 8.6L85.5 9.0"/><path d="M80.2 17.0L84.1 17.9"/><path d="M78.0 25.3L81.8 26.6"/><path d="M74.9 33.4L78.6 35.0"/><path d="M68.4 39.5L74.5 43.0"/><path d="M66.3 48.2L69.6 50.5"/><path d="M60.9 54.9L63.9 57.5"/><path d="M54.9 60.9L57.5 63.9"/><path d="M48.2 66.3L50.5 69.6"/><path d="M39.5 68.4L43.0 74.5"/><path d="M33.4 74.9L35.0 78.6"/><path d="M25.3 78.0L26.6 81.8"/><path d="M17.0 80.2L17.9 84.1"/><path d="M8.6 81.6L9.0 85.5"/><path d="M0.0 79.0L0.0 86.0"/><path d="M-8.6 81.6L-9.0 85.5"/><path d="M-17.0 80.2L-17.9 84.1"/><path d="M-25.3 78.0L-26.6 81.8"/><path d="M-33.4 74.9L-35.0 78.6"/><path d="M-39.5 68.4L-43.0 74.5"/><path d="M-48.2 66.3L-50.5 69.6"/><path d="M-54.9 60.9L-57.5 63.9"/><path d="M-60.9 54.9L-63.9 57.5"/><path d="M-66.3 48.2L-69.6 50.5"/><path d="M-68.4 39.5L-74.5 43.0"/><path d="M-74.9 33.4L-78.6 35.0"/><path d="M-78.0 25.3L-81.8 26.6"/><path d="M-80.2 17.0L-84.1 17.9"/><path d="M-81.6 8.6L-85.5 9.0"/><path d="M-79.0 0.0L-86.0 0.0"/><path d="M-81.6 -8.6L-85.5 -9.0"/><path d="M-80.2 -17.0L-84.1 -17.9"/><path d="M-78.0 -25.3L-81.8 -26.6"/><path d="M-74.9 -33.4L-78.6 -35.0"/><path d="M-68.4 -39.5L-74.5 -43.0"/><path d="M-66.3 -48.2L-69.6 -50.5"/><path d="M-60.9 -54.9L-63.9 -57.5"/><path d="M-54.9 -60.9L-57.5 -63.9"/><path d="M-48.2 -66.3L-50.5 -69.6"/><path d="M-39.5 -68.4L-43.0 -74.5"/><path d="M-33.4 -74.9L-35.0 -78.6"/><path d="M-25.3 -78.0L-26.6 -81.8"/><path d="M-17.0 -80.2L-17.9 -84.1"/><path d="M-8.6 -81.6L-9.0 -85.5"/><path d="M-0.0 -79.0L-0.0 -86.0"/><path d="M8.6 -81.6L9.0 -85.5"/><path d="M17.0 -80.2L17.9 -84.1"/><path d="M25.3 -78.0L26.6 -81.8"/><path d="M33.4 -74.9L35.0 -78.6"/><path d="M39.5 -68.4L43.0 -74.5"/><path d="M48.2 -66.3L50.5 -69.6"/><path d="M54.9 -60.9L57.5 -63.9"/><path d="M60.9 -54.9L63.9 -57.5"/><path d="M66.3 -48.2L69.6 -50.5"/><path d="M68.4 -39.5L74.5 -43.0"/><path d="M74.9 -33.4L78.6 -35.0"/><path d="M78.0 -25.3L81.8 -26.6"/><path d="M80.2 -17.0L84.1 -17.9"/><path d="M81.6 -8.6L85.5 -9.0"/></g>
+     <circle r="71" fill="none" stroke="currentColor" opacity=".45" stroke-width="8"/>
+     <circle r="71" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="134 15"/>
+     <circle r="62" fill="url(#chrome)" stroke="#03121b" stroke-width="5"/>
+     <circle r="56" fill="url(#glassFace)" stroke="#1b272a" stroke-width="4"/>
+     <path d="M-51 0 A51 51 0 0 1 51 0 Q3 -28 -51 0" fill="url(#reflect)"/>
+    </svg><i data-icon="play"></i><span>New game</span></button>
+   <button id="story"><svg class="drum" viewBox="-104 -104 208 208" aria-hidden="true">
+     <circle r="101" fill="#030c10" stroke="#779296" stroke-width="1"/>
+     <circle r="97" fill="url(#chrome)"/><circle r="89" stroke="#293d47" stroke-width="2" fill="url(#well)"/>
+     <g transform="rotate(0) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(45) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(90) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(135) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(180) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(225) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(270) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g><g transform="rotate(315) translate(0,-93)"><circle r="3.6" fill="#14252b"/><path d="M-2 -1L2 1" stroke="#81969c" stroke-width="1.2"/></g>
+     <g class="escapement" stroke="currentColor" stroke-width="1.65"><path d="M79.0 0.0L86.0 0.0"/><path d="M81.6 8.6L85.5 9.0"/><path d="M80.2 17.0L84.1 17.9"/><path d="M78.0 25.3L81.8 26.6"/><path d="M74.9 33.4L78.6 35.0"/><path d="M68.4 39.5L74.5 43.0"/><path d="M66.3 48.2L69.6 50.5"/><path d="M60.9 54.9L63.9 57.5"/><path d="M54.9 60.9L57.5 63.9"/><path d="M48.2 66.3L50.5 69.6"/><path d="M39.5 68.4L43.0 74.5"/><path d="M33.4 74.9L35.0 78.6"/><path d="M25.3 78.0L26.6 81.8"/><path d="M17.0 80.2L17.9 84.1"/><path d="M8.6 81.6L9.0 85.5"/><path d="M0.0 79.0L0.0 86.0"/><path d="M-8.6 81.6L-9.0 85.5"/><path d="M-17.0 80.2L-17.9 84.1"/><path d="M-25.3 78.0L-26.6 81.8"/><path d="M-33.4 74.9L-35.0 78.6"/><path d="M-39.5 68.4L-43.0 74.5"/><path d="M-48.2 66.3L-50.5 69.6"/><path d="M-54.9 60.9L-57.5 63.9"/><path d="M-60.9 54.9L-63.9 57.5"/><path d="M-66.3 48.2L-69.6 50.5"/><path d="M-68.4 39.5L-74.5 43.0"/><path d="M-74.9 33.4L-78.6 35.0"/><path d="M-78.0 25.3L-81.8 26.6"/><path d="M-80.2 17.0L-84.1 17.9"/><path d="M-81.6 8.6L-85.5 9.0"/><path d="M-79.0 0.0L-86.0 0.0"/><path d="M-81.6 -8.6L-85.5 -9.0"/><path d="M-80.2 -17.0L-84.1 -17.9"/><path d="M-78.0 -25.3L-81.8 -26.6"/><path d="M-74.9 -33.4L-78.6 -35.0"/><path d="M-68.4 -39.5L-74.5 -43.0"/><path d="M-66.3 -48.2L-69.6 -50.5"/><path d="M-60.9 -54.9L-63.9 -57.5"/><path d="M-54.9 -60.9L-57.5 -63.9"/><path d="M-48.2 -66.3L-50.5 -69.6"/><path d="M-39.5 -68.4L-43.0 -74.5"/><path d="M-33.4 -74.9L-35.0 -78.6"/><path d="M-25.3 -78.0L-26.6 -81.8"/><path d="M-17.0 -80.2L-17.9 -84.1"/><path d="M-8.6 -81.6L-9.0 -85.5"/><path d="M-0.0 -79.0L-0.0 -86.0"/><path d="M8.6 -81.6L9.0 -85.5"/><path d="M17.0 -80.2L17.9 -84.1"/><path d="M25.3 -78.0L26.6 -81.8"/><path d="M33.4 -74.9L35.0 -78.6"/><path d="M39.5 -68.4L43.0 -74.5"/><path d="M48.2 -66.3L50.5 -69.6"/><path d="M54.9 -60.9L57.5 -63.9"/><path d="M60.9 -54.9L63.9 -57.5"/><path d="M66.3 -48.2L69.6 -50.5"/><path d="M68.4 -39.5L74.5 -43.0"/><path d="M74.9 -33.4L78.6 -35.0"/><path d="M78.0 -25.3L81.8 -26.6"/><path d="M80.2 -17.0L84.1 -17.9"/><path d="M81.6 -8.6L85.5 -9.0"/></g>
+     <circle r="71" fill="none" stroke="currentColor" opacity=".45" stroke-width="8"/>
+     <circle r="71" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="134 15"/>
+     <circle r="62" fill="url(#chrome)" stroke="#03121b" stroke-width="5"/>
+     <circle r="56" fill="url(#well)" stroke="#1b272a" stroke-width="4"/>
+     <path d="M-51 0 A51 51 0 0 1 51 0 Q3 -28 -51 0" fill="url(#reflect)"/>
+    </svg><i data-icon="branch"></i><span>Story map</span></button>
+  </div>
+  <div id="resumeNote" hidden></div>
+  <button id="new" hidden><i data-icon="plus"></i>New game</button>
+ </section>
+ <footer><button id="updates"><span class="led"></span><span id="version">v0.10.6</span><span id="offline"></span></button><button id="install"><i data-icon="download"></i>Install &amp; download</button></footer>
+</main>
+<div id="loading" hidden><div class="spinner"></div><p>Entering Meridian Works…</p><button id="abort">Return to title</button></div>
+<dialog id="panel" aria-labelledby="heading">
+ <div class="cap"><div><small id="kicker"></small><h2 id="heading"></h2></div><button id="dismiss" class="round" aria-label="Close"><i data-icon="x"></i></button></div>
+ <div id="contents"></div>
+</dialog>
+<div id="warning" role="alert" hidden></div>
+<div id="notice" role="status" hidden></div>
+<button id="upgrade" hidden>Update ready <i data-icon="refresh"></i></button>
+
+<script>
+'use strict'
+// Source entry: the packed index.html bundle is stale on this branch, so this
+// page runs the real title launcher from source and loads the current
+// game.html (new Chapter I) into its frame. The installable bundle still
+// needs regeneration via the Actions workflow; see the branch notes.
+const VERSION='0.10.6', BUILD='source'
+const BAYS={pod:'title/pod.webp',glass:'title/glass.webp',well:'title/well.webp',works:'title/works.webp',crossing:'title/crossing.webp'}
+const BENCH={"cast":true,"run":false,"travel":0,"era":"now","trace":[],"coreFit":false,"scout":false,"used":{"rail0":true,"rail1":true,"catch":true,"weight3":true,"weight5":true,"weight2":true,"feed":true,"fork":true,"bob":true,"ladle":true,"dieRear":true,"dieFront":true,"dieSlide":true,"casting":true,"weight4":true,"counter":true,"traverse":true,"hoistLine":true,"brakeLine":true,"clevis":true,"fin3":true,"fin1":true,"fin2":true,"fin4":true,"canopy":true,"hatch":true,"couch":true,"seatback":true,"keel":true,"ringRail":true,"spin":true,"padL":true,"padR":true},"cycle":0,"records":[],"incident":null,"outcome":null,"fabricated":false,"calibrated":{},"evidence":false,"witnessed":false,"pastWater":0,"returnWater":0,"futureDry":false,"primed":false,"receiver":0,"throat":0,"fieldL":1.14,"fieldR":1.14,"beamPower":false,"mirrorSeat":[0,4,5],"mirrorTilt":[-0.5235987755982988,1.5707963267948966,-0.7853981633974483],"shadeFit":false,"cellFit":false,"stitch":0,"cellSpills":0,"pleats":[[-2.34,0],[-0.89,-0.63],[-1.48,0.47],[0.28,-0.75],[1.58,-0.21],[0.83,0.62],[2.34,0]],"inlet":6,"returning":3,"pans":[0,1,2,1,0],"trip":false,"reset":0,"feed":true,"locked":true,"keelEarned":true,"stroke":1,"panSlot":[0,1,0,0,1],"sun":0.4178108610258996,"luna":0.5465762733446747,"fork":0.372,"seatEarned":true,"dieRear":1.48,"dieFront":-1.48,"dieSlide":0,"pitcher":0,"bronze":1,"cured":1,"extract":0.6,"keelFit":true,"ks":3.35,"seatFit":true,"chair":1.06,"cs":1.25,"weightHung":true,"mass":1.6,"ringFit":true,"rail":1.87,"spin":15.518044009186918,"padL":0.22,"padR":0.31,"ringTrue":true,"cable":0,"clevis":0.7399999999999999,"dock":true,"height":[1.8960000000000001,1.344,0.792,0.24],"stuck":[true,true,true,true],"shellFit":true,"canopyFit":true,"visor":0,"roofDrop":1.08,"leverA":0.2,"leverB":0.2,"stage":6,"bx":1.774,"bv":0,"brake":0,"weight":true,"delivery":1,"raiser":0,"by":0,"pastFixed":false,"ramLift":0,"ramVel":0,"spill":0,"sluice":0,"iceSplit":false,"lampRaft":0,"basinLevel":0,"spindle":0.75,"cheekL":0,"cheekR":0,"sealA":0,"sealB":0,"collar":-1.2,"coreSpin":0,"coreStroke":0,"hubTravel":0,"boarded":false,"beltL":0,"beltR":0,"glassDraw":0,"trim":-1,"rpm":0,"throttle":0,"dwell":0,"scoutLift":0,"burst":false,"clipY":0,"overruns":0,"massRadius":-1,"springSeat":-1,"coolingPath":-1,"slugL":-1,"slugR":-1,"negative":null,"seen":[5,0,1,2,4,3]}
+let GAME=''
+const chapterII={ready:()=>false,offer:()=>{},cross:()=>{}}
+const fromDisk=false
+const installedView=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+async function expandGame(){
+ const root=document.documentElement,enter=root.requestFullscreen||root.webkitRequestFullscreen
+ if(!enter||document.fullscreenElement||document.webkitFullscreenElement)return
+ try{await enter.call(root,{navigationUI:'hide'})}catch{}
+}
+function displayOption(){
+ if(document.fullscreenElement)button('Exit fullscreen',()=>{panel.close();(document.exitFullscreen||document.webkitExitFullscreen).call(document)})
+ else button('Fullscreen',()=>{panel.close();expandGame()})
+}
+function installPage(){
+ menuScreen('Install & download','Meridian Works','install')
+ note('This source entry plays the current Chapter I build with its title screen. The installable offline bundle is regenerated from this branch by the build workflow; until that runs, installation would install the previous bundle.')
+ displayOption()
+}
+function checkUpdate(){notify('Source entry: reload to fetch the latest branch build.')}
+function updatePage(){location.reload()}
+function acceptUpdate(){location.reload()}
+function watchGraphics(win){
+ win.addEventListener('load',()=>{
+  let timer;const doc=win.contentDocument
+  doc.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();clearTimeout(timer)
+   timer=setTimeout(()=>{
+    if(win.isConnected&&win.contentDocument===doc&&confirm('Graphics interrupted. Return to the title screen and resume from your last save?'))location.reload()
+   },5000)
+  },true)
+  doc.addEventListener('webglcontextrestored',()=>clearTimeout(timer),true)
+ })
+}
+const gameReady=(async()=>{
+ const base=new URL('.',location.href).href
+ const [page,keeper,seal]=await Promise.all([
+  fetch('game.html').then(r=>{if(!r.ok)throw Error('game.html '+r.status);return r.text()}),
+  fetch('audio/keeper.wav').then(r=>r.arrayBuffer()),
+  fetch('audio/seal.wav').then(r=>r.arrayBuffer())])
+ const b64=buf=>{let s='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)}
+ // The wav files carry a 44-byte header; the packed build embeds raw PCM.
+ const contacts={keeper:b64(keeper.slice(44)),seal:b64(seal.slice(44))}
+ GAME=page
+  .replace('<body>','<body><script>window.storyHost=parent.Meridian;window.workbench=window.storyHost.state;window.podContacts='+JSON.stringify(contacts)+'<\/script>',1)
+  .replace(/<script src="([^"]+)"><\/script>/g,(m,src)=>'<script src="'+new URL(src,base).href+'"><\/script>')
+ return GAME
+})().catch(error=>{console.error(error);return ''})
+</script>
+<script src="landscape.js"></script>
+<script src="title/ledger.js"></script>
+<script src="title/light.js"></script>
+<script src="title/menu.js"></script>
+<script>
+// Hold the play controls until the current game source has loaded, so the
+// title never launches an empty frame.
+for(const id of ['play','saves','story']){
+ const control=document.getElementById(id);control.disabled=true;control.style.opacity='.55'
+}
+gameReady.then(game=>{
+ for(const id of ['play','saves','story']){
+  const control=document.getElementById(id);control.disabled=!game;control.style.opacity=game?'':'.55'
+ }
+ if(!game)notify('Could not load the current game build. Reload to try again.')
+ else{const o=document.getElementById('offline');if(o)o.textContent='Source build'}
+})
+</script>
+
+</body>
+</html>

@@ -108,7 +108,7 @@ const rackX=i=>.95+.48*i,panX=side=>side===1?1.31:2.51
 const load=side=>S.pans.reduce((n,s,i)=>n+(s===side?i+1:0),0)
 const updateLoad=()=>{
  S.inlet=load(1);S.returning=load(2)
- if(head()>7.5&&!S.trip){S.trip=true;S.reset=0;sfx('hiss',0);say('Steam spills past the relief valve.')}
+ if(head()>(S.cast?3:6)+.5&&!S.trip){S.trip=true;S.reset=0;sfx('hiss',0);say('Steam spills past the relief valve.')}
  if(!pressureOK()||!speedOK()||S.trip){S.feed=false;S.stroke=0}
 }
 updateLoad()

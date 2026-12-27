@@ -87,11 +87,12 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 #pad{bottom:max(32px,10vh,calc(16px + env(safe-area-inset-bottom)));left:max(5vw,env(safe-area-inset-left))}
 #skipFilm{position:fixed;z-index:10001;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:44px;border-radius:24px;gap:7px;display:flex;justify-content:center;align-items:center;font:small-caps 17px Georgia;letter-spacing:1px;border-color:#7da7a5;box-shadow:inset 0 0 0 3px #061921,inset 0 0 0 4px #496360}
 #skipFilm svg{width:17px;color:#fcbb6e}
+#wide{width:auto;padding:0 16px;border-radius:24px;font:small-caps 600 15px Georgia,serif;letter-spacing:1.5px}
 </style>
 <body>
 <button id=skipFilm hidden aria-label="Skip animation">Skip<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4L13 10L3 16Z M16 4V16"/></svg></button><div id=glass></div><div id=dots></div><div id=pins></div>
 <div id=memory hidden></div>
-<button hidden id=workFace></button><header><button id=back aria-label="Release lens"></button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
+<button hidden id=workFace></button><header><button id=back aria-label="Release lens"></button><button id=wide hidden aria-label="Wide view">Wide</button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
 <div id=pad aria-label="Walk"><div id=nub></div></div>
 <div id=hover hidden></div>
 <aside id=info hidden aria-label="Field journal"><nav id=leaves><h1>Field journal</h1><button data-leaf="entry">I　Dispatch</button><button data-leaf="entries">II　Unsent letter</button><button id=reset>Restart chapter</button></nav><div id=paper><button id=close aria-label="Return to game"></button><section id=entry><svg id=imprint viewBox="-50 -50 100 100" aria-hidden="true">
@@ -101,7 +102,7 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 <path d="M-35 15H35M-32 22V19H32V22M-30 25Q-24 13 -18 25V33M-17 27A8 8 0 0 1 -1 27V39M1 39V27A8 8 0 0 1 17 27V33M18 33V25Q24 13 30 25"/>
 </svg><small id=edition></small><h2 id=placeName></h2>
 <p id=log></p>
-<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Tap the machine or a moving part to focus. Once the view settles, work the mechanism. Only the back arrow returns you to the room.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The game saves your work when local storage is available.</p></details>
+<details><summary>Handling</summary><p>Walk with the thumbstick, WASD or arrow keys. Double-tap open floor to walk toward it. Drag open space to look around. Tap the machine or a moving part to focus. Once the view settles, work the mechanism. Pinch or scroll to zoom in and out of a structure. Wide, the back arrow, Escape, tapping open space, or walking all return you to the room. Key controls stay on screen while you zoom.</p><p>Grab each moving part directly. Hold it for its name. The eye briefly points toward one mechanism you can use. The game saves your work when local storage is available.</p></details>
 </section><section id=entries hidden></section></div></aside><div id=flash></div>
 <script src="three.min.js"></script>
 <script src="audio.js"></script>

@@ -91,7 +91,7 @@ function showCauseway(){
  intro.innerHTML='<small style="letter-spacing:.34em;color:#9ec5fb;font:12px space">2361&nbsp;&nbsp;/&nbsp;&nbsp;THE CAUSEWAY</small>'
   +'<h1 style="font:500 clamp(26px,6vw,54px) space;letter-spacing:.12em;margin:0">THE GRANDFATHER PARADOX</h1>'
   +'<div style="letter-spacing:.3em;color:#8ed0c2;font:13px space">CHAPTER THREE</div>'
-  +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">I changed the past. The 03:17 still crashed. Then, through the metal in my hand, I heard my daughter calling from the platform. She was asking where I’d gone.</p>'
+  +'<p style="font:italic clamp(15px,3.6vmin,20px)/1.45 Georgia;max-width:620px;margin:4px 0;color:#f4e4ca">I watched the train cross safely. How can this place still remember the crash? Then, through the metal in my hand, I heard my daughter calling from the platform. She was asking where I’d gone.</p>'
   +'<small style="letter-spacing:.18em;color:#8ed0c2;font:11px space">WALK WITH THE PAD &nbsp;·&nbsp; TAP MACHINERY TO WORK IT &nbsp;·&nbsp; THE EYE FINDS WORK</small>'
   +'<div style="display:flex;gap:12px"><button id="ch3Begin" style="position:static;min-height:48px;padding:0 26px;font:14px space;letter-spacing:.09em">BEGIN</button>'
   +'<button id="ch3Skip" style="position:static;min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button></div>'

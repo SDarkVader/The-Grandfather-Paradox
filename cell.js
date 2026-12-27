@@ -195,7 +195,7 @@
      heat=!S.shadeFit&&Math.hypot(x-source[0],y-source[1])>.27?heat+h*1.64:Math.max(0,heat-h)
      if(heat>=1||Math.abs(x)>2.04||Math.abs(y)>1.21){spill();return}
      for(let s of [-1,1]){
-       if(Math.hypot(x-.598*s,Math.min(0,s*y+.195))<.292){
+       if(Math.hypot(x-.598*s,Math.min(0,s*y+.195))<.335){
          spill();return
        }
      }

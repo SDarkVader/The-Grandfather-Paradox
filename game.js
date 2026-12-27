@@ -199,7 +199,7 @@ function markerUpdate(){
 }
 // A tap frames the swept volume, including the ends of the stroke. The
 // projection is recomputed from the player's eye. No dolly or floor warp.
-let inspection=null,sequence=null
+let inspection=null,sequence=null,focusZoom=1
 const easeLens=t=>t*t*(3-2*t)
 const wideLimit=()=>Math.tan(basicFov()*pi/360)/Math.tan(43*pi/180)
 function frameVolume(zone){
@@ -356,7 +356,7 @@ function inspect(i,p,c){
  if((S.era==='future'||S.era==='home')&&!controls.some(o=>o.station===i&&validControl(o)))return
  const field=inspectField(i,p,c)
  remember(i)
- inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
+ focusZoom=1;inspection={station:i,field:field||'fixed',before:{yaw,pitch,zoom}}
  walkTo=floorTap=null;stick=[0,0];keys={};walking=false
  $('nub').style.transform=''
  if(S.era==='home'||S.era==='future'){
@@ -443,7 +443,7 @@ function filmActive(){
 function syncFilm(){
  const active=filmActive()
  $('skipFilm').hidden=!active||window.halted||!$('info').hidden
- if(active){$('back').hidden=true;$('pad').hidden=true}
+ if(active){$('back').hidden=false;$('pad').hidden=false}
 }
 $('skipFilm').onclick=()=>{
  if(!filmActive()||window.halted||!$('info').hidden)return
@@ -462,8 +462,8 @@ $('skipFilm').onclick=()=>{
  view(0)
  syncFilm()
 }
-function syncLens(){$('pad').hidden=lockedView();$('back').hidden=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded}
-function resetLook(){stopTransition();inspection=null;zoom=1;focus=-1;syncLens()}
+let lensEls=null,lensState='';function syncLens(){if(!lensEls)lensEls=[$('pad'),$('back'),$('wide')];const b=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded,w=!(inspection||Math.abs(zoom-1)>.005),k=b+'/'+w;if(k===lensState)return;lensState=k;lensEls[0].hidden=false;lensEls[1].hidden=b;if(lensEls[2])lensEls[2].hidden=w}
+function resetLook(){stopTransition();inspection=null;zoom=1;focusZoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
  if(l<.2)return
@@ -492,7 +492,7 @@ function back(){
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
-   sequence=null;look=inspection.before;inspection=null;focus=-1;syncLens();return
+   sequence=null;look=inspection.before;inspection=null;focusZoom=1;focus=-1;syncLens();return
  }
  if(S.boarded){S.boarded=false;S.throttle=S.dwell=S.beltL=S.beltR=S.glassDraw=0}
  resetLook()
@@ -512,6 +512,8 @@ function touchButton(button,action){
  button.onclick=e=>{if(!e?.detail||e.pointerType!=='touch'&&!e.sourceCapabilities?.firesTouchEvents)action()}
 }
 touchButton($('back'),back)
+$('wide').onclick=()=>{if(inspection||S.boarded)back();else resetLook();zoom=1;syncLens()}
+touchButton($('wide'),$('wide').onclick)
 touchButton(faceButton,faceButton.onclick)
 $('marks').onclick=()=>{
  if(sight){dismissSight();return}
@@ -528,24 +530,24 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(lockedView())return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))back();if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{if(filmActive()||lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
-joystick.onpointermove=e=>{if(lockedView()||!joystick.hasPointerCapture(e.pointerId))return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
+joystick.onpointerdown=e=>{if(filmActive())return;if(inspection)back();if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
 function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
-let pinch,lastHover=0,floorTap=null
+let pinch,lastHover=0,floorTap=null,pinchDist=0,pinchZoom=1
 canvas.onpointerdown=e=>{
  if(window.halted||filmActive())return
  // A second contact cancels selection and consumes the entire gesture.
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
    canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
-   pinch=true;clearTimeout(longTimer);peekName();floorTap=null
+   pinch=true;{const[a,b]=[...touches.values()];pinchDist=a&&b?a.distanceTo(b):0}pinchZoom=zoom;clearTimeout(longTimer);peekName();floorTap=null
    const interrupted=drag
    drag=null
    interrupted?.c?.end?.()
@@ -591,12 +593,20 @@ canvas.onpointerdown=e=>{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY
- if(pinch)return
+ if(pinch){
+   if(touches.has(e.pointerId))touches.set(e.pointerId,coord(e))
+   if(touches.size>=2){
+     const [a,b]=[...touches.values()],d=a.distanceTo(b)
+     if(!pinchDist){pinchDist=d;pinchZoom=zoom}
+     else if(d>0){zoom=cl(pinchZoom*d/pinchDist,.55,5);if(inspection)focusZoom=cl(zoom,.55,3.2);look=null;syncLens()}
+   }
+   return
+ }
  let d=drag
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
- if(Math.hypot(dx,dy)>(d.touch&&(d.selection||d.c?.kind==="tap")?11:4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
+ if(Math.hypot(dx,dy)>(d.touch?11:4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
    if(!d.moved||inspection||S.boarded||d.onMachine)return
    yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
@@ -643,6 +653,7 @@ function release(e){
    if(tap)inspect(d.selection.station,grip(d.selection),d.selection)
    return
  }
+ if(tap&&inspection&&!c&&!d.h){back();return}
  if(c){
    remember(c.station)
    if(tap)c.tap?.()
@@ -680,7 +691,17 @@ canvas.onpointerup=canvas.onpointercancel=release
 canvas.onlostpointercapture=e=>{
  if(touches.has(e.pointerId))release({pointerId:e.pointerId,type:'pointercancel'})
 }
-canvas.onwheel=e=>e.preventDefault()
+canvas.ondblclick=e=>{
+ if(filmActive()||window.halted)return
+ const h=rayHits(e.clientX,e.clientY),c=pick(e.clientX,e.clientY,h,false)
+ if(inspection){back();return}
+ if(c){inspect(c.station,grip(c),c);return}
+ let o=h[0]?.object
+ while(o&&o.userData.id===undefined)o=o.parent
+ if(o&&h[0].distance<11.5)inspect(o.userData.id,h[0].point)
+ else if(h[0])aimAt(h[0].point)
+}
+canvas.onwheel=e=>{e.preventDefault();if(filmActive()||window.halted)return;zoom=cl(zoom*Math.exp(-e.deltaY*.0016),.55,5);if(inspection)focusZoom=cl(focusZoom*Math.exp(-e.deltaY*.0016),.55,3.2);look=null;syncLens()}
 canvas.addEventListener?.('gesturestart',e=>e.preventDefault(),{passive:false})
 function valid(a,b){
  if(Math.abs(a)>8.54||Math.abs(b)>7.34)return false
@@ -912,7 +933,7 @@ function frameStation(dt){
  cam.position.lerp(V(x,y,z),t)
  if(q.previous&&q.orbit)cam.position.x+=5*Math.sin(pi*t)
  cam.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(tilt,a,0,'YXZ')),t)
- const span=Math.max(h,w/cam.aspect)
+ const span=Math.max(h,w/cam.aspect)/focusZoom
  cam.fov+=(360/pi*Math.atan(span/(2*distance))-cam.fov)*t
 }
 function pressLens(dt){
@@ -929,7 +950,7 @@ function pressLens(dt){
  const y=head?1.54:2
  q.height=q.fromHeight==null?y:q.fromHeight+(y-q.fromHeight)*t
  const align=q.fromHeight==null?t:1
- const span=Math.max(head?2.88:3.42,3.85/cam.aspect)
+ const span=Math.max(head?2.88:3.42,3.85/cam.aspect)/focusZoom
  const targetX=head?-4.59:window.bedX+3.73
  q.pressX=q.fromX==null?targetX:q.fromX+(targetX-q.fromX)*t
  cam.position.lerp(V(q.pressX,q.height,window.bedZ),align)
@@ -981,7 +1002,8 @@ function view(dt){
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  markerUpdate()
 }
-let sampleTime=0,sampleN=0,lightMode=tabletSurface,fastWindows=0,skipAdaptiveFrame=false
+let sampleTime=0,sampleN=0,slowFrames=0,lightMode=tabletSurface,fastWindows=0,skipAdaptiveFrame=false
+const forwardVec=new T.Vector3(),soundFrame={}
 function suspendAdaptation(){
  sampleTime=sampleN=fastWindows=0
  skipAdaptiveFrame=true
@@ -991,7 +1013,7 @@ function adapt(dt){
  // Discard the first resumed frame, but count slow active frames. Cap each
  // sample so one foreground stall cannot stand in for an entire window.
  if(skipAdaptiveFrame){skipAdaptiveFrame=false;return}
- sampleTime+=Math.min(dt,.6);sampleN++
+ sampleTime+=Math.min(dt,.6);sampleN++;slowFrames=(slowFrames<<1|(dt>.05?1:0))&4095;if(renderLevel>0&&[...Array(12)].filter((_,i)=>slowFrames>>i&1).length>=8){renderLevel--;slowFrames=0;renderer.setPixelRatio(renderScale());lightMode=tabletSurface||renderLevel<=1;sampleTime=0;sampleN=0;return}
  if(sampleTime<(tabletSurface?.95:1.6))return
  const average=sampleTime/sampleN,old=renderLevel
  // Keep headroom for fast touches. Raise detail only after several good windows.
@@ -1001,7 +1023,7 @@ function adapt(dt){
  if(old!==renderLevel){
    renderer.setPixelRatio(renderScale())
    lightMode=tabletSurface||renderLevel<=1
-   renderer.shadowMap.autoUpdate=!lightMode;renderer.shadowMap.needsUpdate=true
+   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  }
  sampleTime=sampleN=0
 }
@@ -1112,13 +1134,13 @@ function frame(now){
  syncFilm()
  if(window.halted||!$('info').hidden){suspendAdaptation();last=now;requestAnimationFrame(frame);return}
  if(S.premonition){suspendAdaptation();passengerView(cl((now-last)/1000,0,.18));last=now;requestAnimationFrame(frame);return}
- adapt((now-last)/1000);if(lightMode&&Math.trunc(clock*6)!==Math.trunc((clock+(now-last)/1000)*6))renderer.shadowMap.needsUpdate=true
+ adapt((now-last)/1000);{const hz=lightMode?6:10;if(Math.trunc(clock*hz)!==Math.trunc((clock+(now-last)/1000)*hz))renderer.shadowMap.needsUpdate=true}
  let dt=cl((now-last)/1000,0,.18);last=now;clock+=dt
  for(let spec of specs)spec.tick(dt)
  tickTime(dt);tickHall(dt)
  motes.rotation.y=sin(clock*.1)*.035
  view(dt);annotations()
- WorksSound.update(dt,{...soundState,passage:jump?Number($('flash').style.opacity):0,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(V()),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus})
+ Object.assign(soundFrame,soundState,{passage:jump?Number($('flash').style.opacity):0,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(forwardVec),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus});WorksSound.update(dt,soundFrame)
  lastThroat=S.throat;renderer.render(scene,cam)
  if(clock-lastSave>2&&!drag){lastSave=clock;save()}
  requestAnimationFrame(frame)

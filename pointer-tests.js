@@ -243,7 +243,7 @@ m('dieSlide',0,1);verify(S.dieSlide>.58,'Closed cam dogs should block travel')
 m('ladle',-.9);advance(2);m('ladle',0);advance(2);verify(S.bronze===0,'Open seam should spoil a charge')
 m('dieRear',1.48,1);m('dieFront',-1.48,1);m('dieSlide',-.05,1);m('dieRear',0,1);m('dieFront',0,1)
 m('ladle',-1.38);advance(.8);m('ladle',0);advance(2);verify(S.bronze===0,'Sprue must flood')
-m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must shorten the stream');m('ladle',-1.32);advance(4);m('ladle',0);advance(4)
+m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must shorten the stream');m('ladle',-1.15);advance(4);m('ladle',-1.35);advance(8);m('ladle',0);advance(7)
 m('dieRear',1.48,1);m('dieFront',-1.48,1);m('casting',.6)
 verify(S.cast&&!S.feed,'ring slip')
 if(!alt)retuneWorks()
@@ -299,8 +299,8 @@ function pilot(){
 }
 
 function retuneWorks(){
- m('weight5',[0,-1.24,0],1);m('weight2',[-1.2,0,0],1)
- m('weight3',[1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7)
+ m('weight5',[0,-1.24,0],1);m('weight3',[1.2,0,0],1)
+ m('weight2',[-1.2,0,0],1);m('weight4',[-1.08,1.24,0],1);advance(.7)
  m('feed',-1.34,1);advance(2.2);verify(driven(),'retune')
 }
 function checkBearing(station){
@@ -466,6 +466,7 @@ function returnBed(){
  verify(S.era==='past','Foundation')
  snap('ice')
  m('hammer',.36);advance(.5);verify(!S.iceSplit,'Glancing impact')
+ m('hammer',1.03);advance(.7);verify(S.iceCracks===1&&!S.iceSplit,'First full impact fractures ice')
 m('hammer',1.03);advance(.7);verify(S.iceSplit,'Drop')
 m('sluice',1.57);advance(8);verify(!S.basinLevel,'Overspill')
 m('sluice',1.57);advance(4.76);m('sluice',0);advance(.12);m('lampRaft',1.08);m('sluice',0);advance(3);verify(S.pastFixed,'Ice')

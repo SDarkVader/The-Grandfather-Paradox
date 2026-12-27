@@ -7,7 +7,14 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  const c=await p.context().newCDPSession(p)
  const errors=[];p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  await p.addInitScript(pixel=>{window.requestAnimationFrame=()=>0;Object.defineProperty(window,"devicePixelRatio",{value:pixel})},process.env.PICS?1:.1)
- const E=(...a)=>p.evaluate(...a)
+ const apk=!!process.env.APK
+ let surface=p,booted=false
+ if(apk){
+  const asset=require('node:child_process').execFileSync('unzip',['-p','Meridian.apk','assets/index.html'],{maxBuffer:64000000})
+  await p.route('**/*',r=>r.request().url()==='https://appassets.androidplatform.net/'?r.fulfill({body:asset,contentType:'text/html'}):r.abort())
+  p.setDefaultTimeout(45000)
+ }
+ const E=(...a)=>surface.evaluate(...a)
  const tick=async(count=1)=>E(n=>{while(n--)frame(last+100)},count)
  async function shot(name){
  if(!process.env.PICS)return
@@ -15,7 +22,41 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await p.screenshot({path:'/tmp/'+name+'.jpg',quality:93})
  }
  async function go(){
- await p.goto(process.argv[4]||'http://127.0.0.1:8233/rift/')
+ if(apk){
+  const {library,builds,parentKey,plan}=require('../chapter2/ledger-fixture.cjs')
+  const url='https://appassets.androidplatform.net/'
+  if(!booted){
+   await p.goto(url)
+   const eligible=await p.evaluate(list=>list.map(state=>chapterII.ready({state})),builds)
+   assert.deepEqual(eligible,builds.map(s=>!!plan(s)))
+   const state=structuredClone(builds.find(s=>plan(s)?.routeId===(process.env.ALT?'FL':'WH')))
+   state.witnessed=state.records.at(-1).witnessed=false
+   state.trace.pop()
+   await p.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[parentKey,library(state)])
+   await p.reload();await p.locator('#play').tap()
+   await p.locator('#loading').waitFor({state:'hidden'})
+   surface=p.frames()[1]
+   await E(()=>{renderer.render=()=>scene.updateMatrixWorld()})
+   await tick(25)
+   const brake=()=>E(()=>project(grip(controls.find(c=>c.id==='timeBrake'))).toArray())
+   await p.touchscreen.tap(...await brake());await tick(14)
+   const [x,y]=await brake();assert(await E(()=>inspection?.station===window.presentIndex))
+   console.log('Chapter I crossing focused')
+   assert.equal(await p.locator('#nextChapter').count(),0)
+   await drag(x,y,x,Math.min(h-8,y+h*.37),12);await tick(150)
+   assert(await E(()=>S.witnessed))
+   await p.waitForTimeout(550) // Allow the brake drag to settle before the separate tap.
+   await p.locator('#nextChapter').tap()
+   booted=true
+  }else{
+   assert(await p.evaluate(()=>saveForExit()))
+   await p.reload()
+   await p.locator('#play').tap()
+  }
+  await p.frameLocator('iframe').locator('#shScene').waitFor({state:'attached'})
+  surface=p.frames()[1]
+  await surface.waitForFunction(()=>typeof frame==='function',{},{polling:100})
+ }else await p.goto(process.argv[4]||'http://127.0.0.1:8233/rift/')
  await E(()=>{window.draw=renderer.render.bind(renderer);renderer.render=()=>scene.updateMatrixWorld()})
  await tick()
  }
@@ -34,7 +75,7 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  const [a,b]=await E(([x,z])=>[(x-s.x)*cos(s.yaw)-(z-s.z)*sin(s.yaw),(x-s.x)*sin(s.yaw)+(z-s.z)*cos(s.yaw)],[x,z])
  const l=Math.hypot(a,b)
  if(l<.148)return
- const rect=await p.locator('#shPad').boundingBox()
+ const rect=await surface.locator('#shPad').boundingBox()
  const n=Math.ceil(l/.326)
  await touch('touchStart',rect.x+rect.width*(.5+.33*a/(.326*n)),rect.y+rect.height*(.5+.33*b/(.326*n)))
  await tick(n);await touch('touchEnd');await tick()
@@ -87,13 +128,23 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  console.log('earned',key)
  }
  async function select(group,key,label){
- if((await state())[group].sel!==key)await p.getByRole('button',{name:label,exact:true}).tap({timeout:2000})
+ if((await state())[group].sel!==key)await surface.getByRole('button',{name:label,exact:true}).tap({timeout:2000})
  await tick();assert.equal((await state())[group].sel,key)
  }
  async function road(...points){for(const pt of points)await walk(...pt)}
  const A='ch2',B='ch3'
  try{
- await go();await tick(2);await shot('start')
+ await go()
+ if(apk){
+  assert(await E(()=>opening<1&&s.z===14&&s.ron.part===0))
+  await p.touchscreen.tap(w/2,h/2);await tick(2);assert(await E(()=>opening<1))
+  if(process.env.ALT)await surface.locator('#skip').tap()
+  await tick(66)
+  await back();await surface.locator('#titleBack').tap()
+  await go();assert(await E(()=>opening===1&&s.ron.part===0))
+  console.log('PASS witnessed crossing → II, exit and reload')
+ }
+ await tick(2);await shot('start')
  await walk(0,16);await enter('post',[0,1,-2])
  await tune('ron',0,{ap:.63,vn:.38,br:.55})
  await take('ron','part',3);await tick(19);await back()
@@ -112,10 +163,10 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await select(A,'vane','Paired vane');await hit(0);await select(A,'tine','Tuning tine');await hit(1)
  await tune(A,2,{dil:.57,obs:.38});await take(A,'ring',4);await back()
  await road([-5,37],[-5,30],[0,30]);await enter('lockSt')
- await hit(0);await p.locator('#ronTray button').first().tap({timeout:2000});await tick();await hit(1);await tick(105)
+ await hit(0);await surface.locator('#ronTray button').first().tap({timeout:2000});await tick();await hit(1);await tick(105)
  await take(A,'ash',4)
- assert(await p.locator('#ch3Intro').isVisible())
- await go();await p.locator(process.env.ALT?'#ch3Skip':'#ch3Begin').tap({timeout:2000});await tick(49);assert(!(await state()).ch3.gate)
+ assert(await surface.locator('#ch3Intro').isVisible())
+ await go();await surface.locator(process.env.ALT?'#ch3Skip':'#ch3Begin').tap({timeout:2000});await tick(49);assert(!(await state()).ch3.gate)
  await walk(-5.2,46.35);await enter('gateSt',[3.3,1.1,.25]);await hit(0);assert((await state()).ch3.gate);await tick(30);await back()
  await road([-3.9,46.6],[-1.25,46.6],[-1.25,48],[0,53],[0,56])
  await walk(-6,56);await enter('coast')
@@ -176,13 +227,18 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await tick(110);await shot('platform');await take(B,'carry',8);await hit(9);await go()
  const end=(await state()).ch3
  assert(end.done&&end.carry===2&&end.envelope)
+ if(apk){
+  assert(await p.evaluate(()=>playing().state.witnessed&&chapterII.label(playing()).startsWith('Chapter III')))
+  assert(await p.evaluate(()=>saveForExit()))
+ }else{
  const snapshot=await E(()=>JSON.stringify(s))
  await p.goto(new URL('chapter3.html',p.url()).href)
  await tick()
  assert.equal(await E(()=>localStorage.getItem('meridian.story.ii-iii')),snapshot)
  assert.equal((await state()).ch3.done,0)
+ }
  console.log('PASS II → III and final reload')
  assert.deepEqual(errors,[])
- }catch(e){console.error(e.message,e.stack.split('\n')[2]);console.error(JSON.stringify(await state()).slice(245));process.exitCode=1}
+ }catch(e){console.error(e.message,e.stack.split('\n')[2]);console.error(JSON.stringify(await state().catch(()=>({}))).slice(245));process.exitCode=1}
  finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

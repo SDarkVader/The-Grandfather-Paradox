@@ -9,7 +9,7 @@ const nickel=mat(0xbcd3d6,67),porcelain=mat(0x155569),ink=mat(0x092736)
 const litPass=flat(0xaeffec),coral=mat(0xf25c36),dead=mat(0x241e1a)
 const pivotY=2.61,ax=[-.665,.665],length=[1.127,.805],r=.752
 const rack=group(orr,0,0,1.062),carrier=[],pallet=[],push=[],windows=[]
-const angle=[0,0],velocity=[0,0], opening=[.194,.247]
+const angle=[0,0],velocity=[0,0], opening=[.34,.40]
 // Completed timelines and both construction starts retain the seat. The
 // old build left the fork down forever with both receivers illuminated.
 init({skyPhase:0,tideX:0,tideY:0,receiverCount:0,recheck:false})
@@ -936,7 +936,7 @@ bind([mirror,yoke],{id:'lens',station:1,name:'Tide mirror',kind:'plane',axis:[0,
  end:()=>{
    if(Math.hypot(S.tideX-startX,S.tideY-startY)<.001)return
    const {contact}=beam()
-   const j=receivers.findIndex(r=>contact.distanceTo(r.target.position)<.15)
+   const j=receivers.findIndex(r=>contact.distanceTo(r.target.position)<.11)
    if(j===S.receiverCount&&(j===0||S.tideFold===full)){
      S.receiverCount++
      sfx('keeper',1)

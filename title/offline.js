@@ -165,7 +165,7 @@ function freshStart(){
  if(location.hash!=='#fresh'||frame||storageWarning)return
  history.replaceState(null,'',location.pathname+location.search)
  menuScreen('Fresh start','Meridian Works')
- note('Erase every profile, timeline and Chapter II checkpoint in this browser on this device? This cannot be undone.')
+ note('Erase every profile, timeline and chapter checkpoint in this browser on this device? This cannot be undone.')
  button('Erase saves and start fresh',()=>{
   try{
    if(localStorage.getItem(ledgerKey)!==rev){notify('Reload before clearing saves.');return}
@@ -174,7 +174,7 @@ function freshStart(){
    library={...library,profiles:[first],active:first.id}
    if(!persist()){library=old;return}
    for(const key of Object.keys(localStorage)){
-    if(key.startsWith('grandfather.meridian.II.1.')||key.startsWith('meridian.II.SH.')||
+    if(key.startsWith('meridian.trilogy.')||key.startsWith('grandfather.meridian.II.1.')||key.startsWith('meridian.II.SH.')||
        ['meridian.v.01','meridian.v.01.bench','meridian.II.upper.study.1','meridian.II.pressure.study.1'].includes(key))localStorage.removeItem(key)
    }
    panel.close();render()
