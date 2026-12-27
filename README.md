@@ -1,69 +1,45 @@
 # The Grandfather Paradox
-## Meridian Works · The Last Crossing
+
+**[Download Meridian Works for Android (.apk)](https://raw.githubusercontent.com/SDarkVader/The-Grandfather-Paradox/main/Meridian.apk)**
+
+Android 8.0+ · Landscape · Single player · All three chapters playable offline
 
 > My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.
 
-The engine you build in 1890 becomes the test rig for a railway viaduct. By 2140 the crossing exists only in a survey archive. Recover its last recording, travel back to three seconds before the accident and watch what your engine did. You can take what you learn back to the workbench.
+You have three seconds to save a train and centuries to build the machine that might do it. Explore on foot, find missing components and operate the machinery by hand. What you build in one century changes what you find in the next.
 
-**[Play The Grandfather Paradox](https://sdarkvader.github.io/The-Grandfather-Paradox/)**
+## Install and play
 
-[![Meridian Works title screen](screenshots/title-phone.jpg)](https://sdarkvader.github.io/The-Grandfather-Paradox/)
+1. On your Android phone or tablet, tap **Download Meridian Works** above. Open **Meridian.apk** from Downloads.
+2. If Android asks, open **Settings** and allow **Install unknown apps** for the browser or file manager you used. Return to the installer and tap **Install**. You can turn that permission off again afterwards.
+3. Open **Meridian Works** and choose **New game → Begin the story**. The game opens fullscreen in landscape.
 
-### Play on your phone
+Use the left thumbstick to walk and drag the view to look around. Tap a mechanism to inspect it, then drag its moving parts. The back arrow leaves inspection. Press Android Back and choose **Save and exit** to close the game.
 
-**Landscape only.** Launch from your home screen. Meridian requests landscape automatically and keeps the controls in landscape when the system declines the lock. The title scene follows the active timeline. The two trains crossing the title tell you whether the time loop still holds.
+## Updates and saves
 
-Choose **New game**. Each start gets its own timeline.
+Open the game online to check for game updates automatically, or choose **App updates → Check for updates** on the title screen. If **Update ready** appears during play, save and reopen the app.
 
-- **Begin the story** starts inside the first carriage. The brief vision leads into the 1890 workshop. Find the parts and build the escape pod from the floor up.
-- **Build the pod** starts at the docked chassis. Raise the rear bulkhead, fit the shoulders, seat and canopy, then build the core.
-- **Start at the workbench** opens the bearing bed inside an assembled pod.
+**Coming from v0.11.0 or earlier?** Install the APK above once to switch to the current update channel. For future Android app upgrades, open the new APK and tap **Update**. Keep the existing app installed. Saves live on your device, and uninstalling or clearing app data can erase them. Browser saves are separate.
 
-### Focus and controls
+## Chapter I · Meridian Works
 
-Tap a mechanism once to select it. After the view settles, move the physical parts. A missed grip leaves the view fixed. Tap the back arrow to return to exploration. The eye shows a single arrow toward a station. The journal pauses the game on its own screen.
+In 1890, an unfinished pod sits on the workshop floor. Build its engine, then travel to 2140 to investigate what became of the viaduct. The evidence you bring back could change the fate of the 03:17.
 
-### Saves and updates
+![The unfinished pod on its circular assembly bed in the 1890 workshop](screenshots/meridian-works.jpg)
 
-- **Continue story** resumes the active timeline. The game automatically saves on interactions, while playing and when the app goes into the background. Use the player name in the header to create or switch local profiles.
-- **Pause → Save a copy** keeps an extra checkpoint. **Save games** lets you revisit, rename, branch or remove timelines. The story map lets you return to one of the last six bearing presses in that timeline. The original result stays in its own save.
-- **Install & download** explains home-screen installation and offers a single-file HTML copy. On iOS use Safari's Share menu. On Android use Chrome’s Install app or Add to Home screen. Open the installed game while online once and wait for **Offline ready**.
-- **Updates** arrive through the same URL. Return to the title screen and choose **Update ready**. Tap the build number to check manually. A release never reloads the running puzzle mid-gesture.
+## Chapter II · The Fold
 
-Progress is local to the browser or installed app. Use the same one each time. Clearing site data or using private browsing can remove saves. Separate browsers, phones and file copies do not share a profile. The game has no accounts or server-side player database.
+In 2361, your daughter’s name is still on the memorial. Across a valley of black peaks, machines from different centuries keep different time. Search the terraces for the parts you need to cross the Fold.
 
-![A bearing bed drawing beside the workshop and its branches](screenshots/bearing-map.jpg)
+![A circular machine between two dark towers on a rain-slick terrace beneath the peaks](screenshots/the-fold.jpg)
 
-The drawing in **Story map** shows the positions of both flyweights, the spring support and the coolant return. When earlier press settings exist, use the arrows under the drawing to compare them. Opening a passage below the drawing creates a separate timeline.
+## Chapter III · The Causeway
 
-### Offline copies
+Through the metal in your hand, you hear a familiar voice calling from the platform. Three eras overlap along the causeway, each leaving something the others lack. Work out how to reach the station through the rain.
 
-The title screen's **Download game** link saves the entire current game as an HTML file. Downloaded copies stay on their original version. A desktop WebGL browser can open it offline. The home-screen app is the recommended mobile route. Direct-play editions are also available for regression testing at [the workshop](dist/Meridian-V.html) and [the bearing bed](dist/Meridian-V-Core.html).
+![A brass mechanism under a work light beside the rain-soaked causeway](screenshots/the-causeway.jpg)
 
-### Meridian Works
+---
 
-![The open pressure hull on its supports under two articulated lifting arms](screenshots/hull.jpg)
-
-[Current handover](HANDOVER.md) · [Optional hints and developer solutions — spoilers](SOLUTIONS.md)
-
-### Controls
-
-| Action | Touch or mouse | Keyboard |
-| --- | --- | --- |
-| Walk | Left thumbstick or double-tap open floor | WASD or arrows |
-| Look around | Drag empty space | |
-| Inspect in place | Tap a machine or grip. Only the back arrow leaves focus | Zoom while exploring with F or the wheel |
-| Operate | Grasp and drag the actual part along its travel. Hold still on a movable part to read its name. | |
-| Request one cue, change audio, read or pause | Eye, speaker, journal and pause in the upper right | |
-
-The speaker icon controls sound. Ambience fades in on play or the first gesture the browser permits. Touch the scene to interrupt a reveal. Use the back arrow to restore the view you had before inspection. The eye identifies a station. The [field journal](screenshots/field-journal.jpg) carries the year, place and observations for this passage.
-
-### Development
-
-This is a playable browser prototype. The mechanical model uses tuned response curves. Three.js draws the machinery and scenery at runtime. Web Audio combines synthesized room sound and movement with two embedded contact samples. Gameplay captures above come from the current build using repeatable test states.
-
-Run `python3 pack.py` after editing source files. Serve the repository root using `python3 -m http.server 3000` and visit [localhost:3000](http://localhost:3000/). Run `npm run check` and `npm run test:density` after installing the development dependencies. GitHub Pages publishes the root of `main`. See [engineering notes and tests](API.md) for the save schema, publishing workflow and **puzzle spoilers**.
-
-For the next development session, start with [the development handover](PLAYGROUND.md).
-
-Three.js r160 uses the [MIT license](THREE-LICENSE.txt). [Space Grotesk](title/OFL.txt) and [DM Sans](title/DM-OFL.txt) use the SIL Open Font License.
+[Three.js license](THREE-LICENSE.txt) · [Space Grotesk license](title/OFL.txt) · [DM Sans license](title/DM-OFL.txt)
