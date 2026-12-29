@@ -817,10 +817,10 @@
       // approaching load, then its timber resonance falls away with it.
       const transitPressure=clamp(state.passage)
       const flex=platform?clamp(state.bridgeLoad):0
-      ramp(air.gain,.059*transitPressure+(ice?.107:wet?.083:sun?.117:.086),.18)
+      ramp(air.gain,.059*transitPressure+(platform?.012:ice?.107:wet?.083:sun?.117:.086),.18)
       ramp(air.pan,(-.49+.19*Math.sin(now*.294))*(1-transitPressure),.13)
       ramp(air.speed,(wet?.79:ice?1.22:sun?1.26:1)-.31*transitPressure,.2)
-      ramp(surf.gain,sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex,.19)
+      ramp(surf.gain,platform?.014+.008*flex:sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex,.19)
       ramp(surf.speed,wet?.71:1-.26*flex,.17)
       ramp(draft.gain,ice?.126+.022*Math.sin(now*.82):sun?.168-.081*shade:0,.24)
       ramp(draft.speed,(sun?1.33:.88)+.09*Math.sin(now*.53),.29)
