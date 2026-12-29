@@ -704,18 +704,18 @@
      else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',n.instrument.toUpperCase())
      else if(stage===1&&n.plates)legend('PASSAGE   /   '+S.cycle+'   →   '+(S.cycle+1),'#bda2ff','DOUBLE EXPOSURE')
      else if(stage===1)legend('03.17   /   ECHO','#9befff','3 RECEIVERS')
-     else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','READER OPEN')
+     else if(stage===2)legend('SAMPLE   /   03.17','#9befff','READER OPEN')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
-     dockLight.color.setHex(stage===2?0x68ffe0:0xb8f8ff)
+     dockLight.color.setHex(stage===3?0x68ffe0:0xb8f8ff)
      if(stage===2)dockLight.color.multiplyScalar(.72+.28*sin(clock*6))
-     lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
+     lamp.material=!ready?violet:stage===0?amber:stage<3?iceLight:cool
      mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample
      reader.visible=field.visible
      probe.visible=field.visible||!tool&&!n.plates&&stage===3&&exposure<.16
      probe.position.set(u,v,.314-.695*cl(exposure/.16,0,1))
-     rim.material=slip?coral:stage===2?cool:amber
-     cross.visible=stage===1;flash.visible=shard.visible=stage>=2
+     rim.material=slip?coral:stage===3?cool:stage===2?iceLight:amber
+     cross.visible=stage===1;flash.visible=stage===3;shard.visible=stage>=2;shard.material=stage===3?cool:iceLight
      shard.rotation.y=clock*1.53
      if(probe.visible){
        let a=V(0,-1.14,.227)
