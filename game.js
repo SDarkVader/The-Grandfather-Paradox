@@ -530,11 +530,11 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))back();if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
 window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad')
-joystick.onpointerdown=e=>{if(filmActive())return;if(inspection)back();if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointerdown=e=>{if(filmActive()||inspection)return;if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
 joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
@@ -546,6 +546,7 @@ canvas.onpointerdown=e=>{
  // A second contact cancels selection and consumes the entire gesture.
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
+   if(inspection&&drag)return
    canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
    pinch=true;{const[a,b]=[...touches.values()];pinchDist=a&&b?a.distanceTo(b):0}pinchZoom=zoom;clearTimeout(longTimer);peekName();floorTap=null
    const interrupted=drag
@@ -653,7 +654,7 @@ function release(e){
    if(tap)inspect(d.selection.station,grip(d.selection),d.selection)
    return
  }
- if(tap&&inspection&&!c&&!d.h){back();return}
+ if(tap&&inspection&&!c&&!d.h)return
  if(c){
    remember(c.station)
    if(tap)c.tap?.()
@@ -694,7 +695,7 @@ canvas.onlostpointercapture=e=>{
 canvas.ondblclick=e=>{
  if(filmActive()||window.halted)return
  const h=rayHits(e.clientX,e.clientY),c=pick(e.clientX,e.clientY,h,false)
- if(inspection){back();return}
+ if(inspection)return
  if(c){inspect(c.station,grip(c),c);return}
  let o=h[0]?.object
  while(o&&o.userData.id===undefined)o=o.parent
