@@ -177,6 +177,17 @@ async function test(){
    assert(gain(12)>0&&gain(14)===0)
    refresh({...active,beam:false})
    assert.equal(gain(12),0,'no live diaphragm while unpowered')
+   refresh({walking:true})
+   const beds=[0,1,15]
+   const moving=beds.map(gain)
+   assert(moving.every(v=>v>0))
+   refresh({archive:true,tide:1,beam:true})
+   assert(loops.every((_,i)=>gain(i)===0),'Archive beds still active')
+   refresh({walking:true})
+   assert.deepEqual(beds.map(gain),moving)
+   refresh({},8)
+   assert(beds.every(i=>gain(i)===0))
+   console.log('Air, surf, shimmer gains',moving.map(n=>n.toFixed(4)).join('/'),'→ zero on inspection and idle, restored on movement')
   }
  }
  a.era('home');refresh({...active,railX:-4,train:1});assert(gain(10)>0&&machines.every(i=>gain(i)===0),'train should replace factory noises')

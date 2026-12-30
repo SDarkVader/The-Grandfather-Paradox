@@ -185,7 +185,7 @@ function view(){
 }
 function focusStation(f){
  if(f!==terminal){silence();link.hidden=true;say.textContent=""}
- clearHands();inspect=f;guide=0;arrow.hidden=true;pad.hidden=false
+ clearHands();inspect=f;pad.classList.toggle('parked',!!f);guide=0;arrow.hidden=true;pad.hidden=false
  if(f&&f.baseCam){f.camera=f.baseCam;f.aim=f.baseAim;f.baseCam=null}
  if(f&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
   else{f.camera=f._cam;f.aim=f._aim;f.angle=f._angle}}
@@ -292,7 +292,7 @@ function pick(x,y){
   for(const c of inspect.parts){
    if(!c.enabled())continue
    const [a,b]=screenPoint(anchor(c)),r=hypot(x-a,y-b)
-   if(r<max(30,H*.105)&&r<best){part=c;best=r}
+   if(r<max(34,H*.105)&&r<best){part=c;best=r}
   }
   return part
  }
@@ -341,6 +341,9 @@ function down(e){
  if(paused||cut||s.run>0&&!s.done||window.ronLock?.on)return
  wake()
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
+ // One walking thumb and one looking finger can run independently.
+ if(h.pad&&(inspect||[...hands.values()].some(t=>t.pad)))return
+ if([...hands.values()].some(t=>t.part&&t.drag))return
  try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
  hands.set(e.pointerId,h)
  if(hands.size>1&&inspect?.camera){
@@ -420,7 +423,7 @@ function up(e){
    const part=pick(h.x,h.y)
    if(part&&part.view&&!inspect.baseCam){inspect.baseCam=inspect.camera;inspect.baseAim=inspect.aim;inspect.baseAngle=inspect.angle;inspect.camera=part.view.camera;inspect.aim=part.view.aim;inspect.angle=part.view.angle;view()}
    else if(inspect.baseCam){inspect.camera=inspect.baseCam;inspect.aim=inspect.baseAim;inspect.angle=inspect.baseAngle;inspect.baseCam=null;view()}
-   else focusStation(null)
+   // Leave inspection only through Back, even on a rapid double tap.
   }else if(!inspect)choose(h.x,h.y)
  }
  if(h.part&&inspect){

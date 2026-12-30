@@ -29,7 +29,7 @@
     m.specular.setHex(0xddeafa)
   }
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
-    spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
+    raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
   // Upgrade the original parked height only before the hoist becomes usable.
   if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
@@ -446,9 +446,9 @@
     enabled:()=>S.weight&&!S.canopyFit,get:()=>S.roofDrop,
     origin:()=>yoke.getWorldPosition(V()).toArray(),hit:()=>yoke.getWorldPosition(V()).toArray(),
     set:v=>{
-      const limit=S.shellFit&&S.weightHung?1.08:S.shellFit?.8:.48
+      const limit=S.shellFit&&S.weightHung&&S.ringTrue?1.08:S.shellFit?.8:.48
       v=cl(v,0,limit);stepSound(v,S.roofDrop,.155,'ratchet',4);S.roofDrop=v
-    },end:()=>{if(S.roofDrop>.991){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
+    },end:()=>{if(S.roofDrop>.991&&S.ringTrue&&S.shellFit&&S.weightHung){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
   const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
@@ -470,7 +470,7 @@
     cyl(arm,coral,0,0,.111,.088,.076,'z')
     box(arm,nickel,0,0,.161,.019,.154,.011)
     bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
-      enabled:()=>S.ringFit&&!S.coreFit,get:()=>S[key],
+      enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
       hit:()=>[-1.44+s*(1.056-S[key]),1.14,3.298,.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
@@ -490,16 +490,46 @@
     if(Math.abs(Math.floor(next/tau)-Math.floor(S.spin/tau))&&error()>.035)sfx('grind',4)
     runLength+=diff
     S.spin=next
-    if(Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue){S.ringTrue=true;sfx('chime',4)}
+    if(Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
   }
   bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,3.188],name:'Drive rim',
-    enabled:()=>S.ringFit&&!S.coreFit,get:()=>S.spin,
+    enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
+      if(S.raceReady||S.ringTrue)return
       if(seized()){if(clink<=0){sfx('grind',4);clink=.2}return}
       const diff=v-S.spin
       speed=cl(diff*20,-9,9); turn(diff)
     },end:()=>{inHand=false}})
+  // Withdraw the rim off the mandrel before offering it up to the port flange.
+  // Old saves already marked ringTrue have passed this operation.
+  const flange=group(pod,-1.94,1.52,1.14)
+  flange.name='Drive flange'
+  flange.rotation.y=-.72
+  cyl(flange,carbon,0,0,-.132,.518,.265,'z')
+  ring(flange,nickel,0,0,.018,.487,.022)
+  const witnesses=[]
+  for(let i=0;i<6;i++){
+    const a=i*tau/6
+    cyl(flange,titanium,.44*cos(a),.44*sin(a),.039,.055,.067,'z')
+    witnesses.push(cyl(flange,opal,.44*cos(a),.44*sin(a),.079,.027,.017,'z'))
+  }
+  const liftGrip=group(rotor,0,.564,.093)
+  cyl(liftGrip,coral,0,0,0,.049,.32,'x')
+  const destination=V(flange.position.x-axle.position.x,flange.position.y-axle.position.y,0)
+  let offer=V(),carrying=false,travelToFlange=1
+  const aligned=()=>offer.distanceTo(destination)<.115
+  const contact=()=>liftGrip.getWorldPosition(V())
+  bind([liftGrip,halo],{id:'raceSeat',station:4,name:'Drive rim carrier',kind:'plane',axis:[0,0,1],
+    enabled:()=>S.raceReady&&!S.ringTrue&&!inHand,
+    hit:contact,origin:contact,get:()=>offer.x,
+    start(){carrying=true},
+    move(d){offer.set(cl(d.x,-1.15,.7),cl(d.y,-.38,.67),0)},
+    end(){
+      if(carrying&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
+      else sfx('heavy',4,.35)
+      carrying=false;offer.set(0,0,0)
+    }})
   const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
   const dial=tex((c,n)=>{
@@ -558,7 +588,7 @@
   const fixedRig=group(pod)
   for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry,...mould.shells].includes(o))fixedRig.add(o)
   const vehicle=group(pod), carrier=group(vehicle,5,0,0), feet=group(vehicle)
-  vehicle.add(keel,couch,gantry,seatTrack,...mould.shells)
+  vehicle.add(flange,keel,couch,gantry,seatTrack,...mould.shells)
   mesh(feet,new T.CylinderGeometry(.858,.586,.217,12),carbon,0,.23,0)
   for(let i=0;i<4;i++){
     const leg=group(feet)
@@ -715,14 +745,17 @@
       pulleyLine.scale.y=3.29-mass.position.y
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
-      // The test bench drops out of the assembly bay after the rotor runs
-      // true. Selecting its inspection view makes both journals accessible
-      // again, including after a save, until the drive is installed.
-      const inspection=focus===4&&sub===3&&!S.coreFit
-      standPark=inspection?0:moveTo(standPark,S.ringTrue&&!inHand,dt*1.28)
+      // The stand only retracts after physical transfer to the vehicle.
+      standPark=moveTo(standPark,S.ringTrue&&travelToFlange===1,dt*1.28)
+      flange.visible=!!(S.raceReady||S.ringTrue)
+      liftGrip.visible=!!S.raceReady
+      for(const stud of witnesses)stud.material=S.ringTrue?sky:carrying&&aligned()?opal:danger
+      travelToFlange=moveTo(travelToFlange,1,dt*2.3)
+      if(S.ringTrue&&travelToFlange===1&&rotor.parent!==flange)flange.add(rotor)
+      if(!S.ringTrue&&rotor.parent!==skid)skid.add(rotor)
       axle.visible=window.castOnRail&&standPark<1
       axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
+      rotor.visible=S.ringTrue||window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
       bearingCage.visible=S.ringFit
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
       skid.position.x=S.rail-1.87
@@ -734,7 +767,17 @@
       rotor.rotation.z=fly.rotation.z=S.spin
       rotor.rotation.y=S.ringFit?cl(error()*.78,0,.386)*sin(S.spin):0
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
-      rotorLamp.material=S.ringTrue?sky:S.ringFit?danger:carbon
+      if(S.raceReady||S.ringTrue){
+        rotor.rotation.set(0,0,S.ringTrue?S.spin:0)
+        rotor.position.set(offer.x,offer.y,S.ringTrue?.096:carrying?.29:.11)
+        if(travelToFlange<1){
+          const t=ease(travelToFlange)
+          rotor.rotation.y=flange.rotation.y*t
+          rotor.rotation.z=0
+          rotor.position.set(destination.x-.096*sin(.72)*t,destination.y,.29+t*(flange.position.z+.096*cos(.72)-axle.position.z-.29))
+        }
+      }
+      rotorLamp.material=S.ringTrue||S.raceReady?sky:S.ringFit?danger:carbon
       lightIn.intensity=!vehicle.visible?0:S.run?4.1+sin(clock*2.6):S.shellFit?2.04:1.18
     }
   })

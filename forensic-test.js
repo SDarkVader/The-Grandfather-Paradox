@@ -74,7 +74,8 @@ function testArchive(){
  const [u,v,w]=circles,d=a=>a.x*a.x+a.y*a.y-a.z*a.z
  const dx=(d(v)-d(u))/(2*(v.x-u.x))
  const dy=(d(w)-d(u)-2*dx*(w.x-u.x))/(2*(w.y-u.y))
- move('echoProbe',dx-n.sample[0],dy-n.sample[1])
+ move('echoProbe',dx+.032-n.sample[0],dy-n.sample[1])
+ verify(Math.abs(n.sample[0]-dx-.032)<.001,'Placement was overwritten')
  verify(n.stage===2&&!S.evidence,'Echo not captured or accepted too early')
  verify(!validControl(controls.find(c=>c.id==='returnOrb')),'Orb available before archive')
  snap('loaded')

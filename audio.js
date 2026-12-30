@@ -758,10 +758,11 @@
     }
     // Coalesce automation so idle objects never accumulate a queue of ramps.
     function ramp(param,value,t=.067){
-      if(!param||Math.abs((pending.get(param)??-999)-value)<.0008)return
+      if(!param||(value===0?pending.get(param)===0:Math.abs((pending.get(param)??-999)-value)<.0008))return
       pending.set(param,value)
       param.setTargetAtTime(value,ctx.currentTime,t)
     }
+    let lastMotion=ctx.currentTime
     let nextStep=-1,nextStroke=0,peakField=0,foot=1,nextPop=1.7,lastShade,lastCell
     function update(dt,state){
       const now=ctx.currentTime
@@ -809,22 +810,24 @@
         if(!shade||!cell)play('skin',shade?2:0,.29+random()*.229)
         nextPop=now+2.4+random()*5.11+shade*1.7
       }else if(!sun)nextPop=now+1.35
-      ramp(corona.gain,sun?.173-.084*shade:0,.23)
+      if(state.walking||state.passage||state.train)lastMotion=now
+      const bed=state.inspecting||state.archive?0:.52*clamp(1-(now-lastMotion-2)/5)
+      ramp(corona.gain,sun&&!state.archive?.173-.084*shade:0,.23)
       ramp(corona.speed,.944+.07*Math.sin(now*.164)-.108*shade,.47)
-      ramp(shimmer.gain,sun?.115+.076*cell:wet?.064+.035*clamp(state.beam):0,.38)
+      ramp(shimmer.gain,bed*(sun?.115+.076*cell:wet?.064+.035*clamp(state.beam):0),.38)
       ramp(shimmer.speed,sun?1.04-.168*cell:.68,.57)
       // The flash compresses the stereo field. The pier takes the
       // approaching load, then its timber resonance falls away with it.
       const transitPressure=clamp(state.passage)
       const flex=platform?clamp(state.bridgeLoad):0
-      ramp(air.gain,.059*transitPressure+(ice?.107:wet?.083:sun?.117:.086),.18)
+      ramp(air.gain,.059*transitPressure+bed*(ice?.107:wet?.083:sun?.117:.086),.18)
       ramp(air.pan,(-.49+.19*Math.sin(now*.294))*(1-transitPressure),.13)
       ramp(air.speed,(wet?.79:ice?1.22:sun?1.26:1)-.31*transitPressure,.2)
-      ramp(surf.gain,sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex,.19)
+      ramp(surf.gain,bed*(sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex),.19)
       ramp(surf.speed,wet?.71:1-.26*flex,.17)
-      ramp(draft.gain,ice?.126+.022*Math.sin(now*.82):sun?.168-.081*shade:0,.24)
+      ramp(draft.gain,bed*(ice?.126+.022*Math.sin(now*.82):sun?.168-.081*shade:0),.24)
       ramp(draft.speed,(sun?1.33:.88)+.09*Math.sin(now*.53),.29)
-      ramp(water.gain,running?.039+Math.sqrt(flow)*.166:wet?.123*flooding:0)
+      ramp(water.gain,state.archive?0:running?.039+Math.sqrt(flow)*.166:wet?.123*flooding:0)
       ramp(water.speed,wet?.57:.87+.19*flow)
       ramp(paddles.gain,.107*Math.sqrt(flow))
       ramp(paddles.speed,.34+1.04*flow,.15)
@@ -839,7 +842,7 @@
       ramp(carriage.speed,platform?1-.12*Math.tanh((state.railX||0)/4):1,.07)
       ramp(rail.gain,.238*Math.sqrt(roll),roll?.026:.069)
       ramp(rail.speed,.49+.897*roll,.051)
-      ramp(induction.gain,wet&&state.beam?.064+.053*move:0,.12)
+      ramp(induction.gain,!state.archive&&wet&&state.beam?.064+.053*move:0,.12)
       ramp(induction.speed,1+.025*move,.17)
       ramp(diaphragm.gain,.284*move,move?.021:.147)
       ramp(diaphragm.speed,.61+.58*move,.105)

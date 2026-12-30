@@ -1,0 +1,46 @@
+{"version": "0.11.2", "build": "e16239ef729a", "sha256": "937a2c17760f303b7b27a22c9628c5b851e4bd596432c8f052691d6fc2149f1b"}
+
+937a2c17760f303b7b27a22c9628c5b851e4bd596432c8f052691d6fc2149f1b  index.html
+727e50325162518d6b52e4f122eea5b2dc2a9442ee010459506e12b52613bb53  Meridian.apk
+Verified embedded game, release metadata and main update channel
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+
+Bundled game boot, update during play and restored WebGL passed in Chromium
+PASS 0.11.1 → current game update callback and unchanged active checkpoint
+PASS 667 320 pad edge + simultaneous 8px/50px look, speed and release
+PASS 844 390 pad edge + simultaneous 8px/50px look, speed and release
+PASS 915 412 pad edge + simultaneous 8px/50px look, speed and release
+PASS 1024 768 pad edge + simultaneous 8px/50px look, speed and release
+PASS drive rejection, touch ownership and seating
+PASS focus retention, pilot reach at three sizes and touch closure
+PASS cold reload from local storage
+PASS archive touch, retained placement, intermediate and recorded states, WebGL
+729 ordered transitions, historical builds and legacy plate records verified
+Air, surf, shimmer gains 0.0432/0.0395/0.0333 → zero on inspection and idle, restored on movement
+24 refits and three chapter endings verified.
+29 real snapshots restored. Rewind points, V migration, conflict and chapter clear verified.
+844 × 390
+PASS witnessed crossing → II, exit and reload
+PASS II → III and final reload
+1024 × 768
+PASS witnessed crossing → II, exit and reload
+PASS II → III and final reload
+0.11.1 667 320 10px outside pad captured: false 50px machine swipe rotation: 0
+0.11.1 844 390 10px outside pad captured: false 50px machine swipe rotation: 0
+0.11.1 915 412 10px outside pad captured: false 50px machine swipe rotation: 0
+0.11.1 1024 768 10px outside pad captured: false 50px machine swipe rotation: 0
+build: PASS (exit 0, 0s)
+node-regression: PASS (exit 0, 67s)
+press-touch: PASS (exit 0, 16s)
+return-touch: PASS (exit 0, 16s)
+return-skip: PASS (exit 0, 9s)
+pump: PASS (exit 0, 19s)
+transit: PASS (exit 0, 8s)
+pod: PASS (exit 0, 10s)
+installed: PASS (exit 0, 11s)
+density: PASS (exit 0, 23s)
+e2e: PASS (exit 0, 67s)

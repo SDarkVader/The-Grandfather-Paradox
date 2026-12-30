@@ -208,7 +208,7 @@
    const s=i?1:-1,lever=group(p),pad=group(lever)
    shell(pad,ink,0,0,-.11,.317,.525,.126,.14)
    shell(pad,silver,0,0,.021,.286,.463,.061,.129)
-   shell(pad,amber,0,0,.086,.197,.324,.036,.082)
+   const jawFace=shell(pad,amber,0,0,.086,.197,.324,.036,.082)
    for(let j=-1;j<=1;j++)box(pad,ink,0,.067*j,.131,.113,.021,.018)
    const stems=[]
    for(const k of [-1,1]){
@@ -218,7 +218,7 @@
      stems.push({k,pin,a:cyl(p,blue,0,0,0,.058,1),b:cyl(p,opal,0,0,0,.034,1),dot:ball(p,iceLight,0,0,0,.052)})
    }
    const anchor=()=>place(...N().arms[i],.466)
-   constraints.push({lever,stems,s})
+   constraints.push({lever,stems,s,jawFace})
    let ox=0,oy=0
    bind(lever,{id:i?'glassEast':'glassWest',station:id,name:i?'Eastern plate jaw':'Western plate jaw',kind:'plane',
      axis:[0,0,1],hit:anchor,origin:anchor,enabled:()=>live()&&N()?.stage===0,
@@ -242,12 +242,12 @@
  })
  const waves=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{t:{value:0},hits:{value:sources.map(([x,y])=>V(x,y,0))},fail:{value:0}},
+  uniforms:{matchLevel:{value:new T.Vector3()},hits:{value:sources.map(([x,y])=>V(x,y,0))},fail:{value:0}},
   vertexShader:`varying vec2 point;
     void main(){point=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
     varying vec2 point;
-    uniform float t, fail; uniform vec3 hits[3];
+    uniform float fail; uniform vec3 matchLevel; uniform vec3 hits[3];
     void main(){
       vec3 col=vec3(0.);
       float o=0.;
@@ -255,13 +255,13 @@
         vec2 v=point-hits[i].xy;
         float r=length(v),d=r-hits[i].z;
         float w=abs(d);
-        float a=atan(v.y,v.x);
-        float ripple=fract(.62*t-.194*float(i));
+
+        float agreement=matchLevel[i];
         float contour=1.-smoothstep(.007,.016,w);
-        float ping=(1.-smoothstep(.0,.026,abs(d+.276*(1.-ripple))))*.53*ripple;
-        float line=contour+.31*exp(-32.*w)+ping;
+        float ping=agreement*.82*exp(-18.*w);
+        float line=(.39+.61*agreement)*contour+.14*exp(-32.*w)+ping;
         vec3 ink=i==0?vec3(.32,.943,1.):i==1?vec3(1.,.724,.246):vec3(.858,.51,1.);
-        col+=line*mix(ink,vec3(1.,.217,.126),fail);
+        col+=line*mix(mix(ink,vec3(1.),.52*step(.999,agreement)),vec3(1.,.217,.126),fail*.45);
         o+=line;
       }
       float mask=1.-smoothstep(1.06,1.114,abs(point.y));
@@ -274,7 +274,13 @@
  shell(holder,blue,0,0,-.021,.803,.281,.071,.107)
  shell(holder,ink,0,0,.054,.441,.177,.022,.063)
  // Both halves of the dock light up when the sample is in the hand.
- const dockLight=flat(0x72ffdd)
+ const dockLight=flat(0xffac46)
+ const bezel=ring(reader,dockLight,0,-1.055,.405,.191,.012)
+ const errorAt=(i,x,y,[u,v])=>{
+   const [a,b]=sources[i]
+   return Math.abs(Math.hypot(x-a,y-b)-Math.hypot(u-a,v-b))
+ }
+ const tolerance=.138
  const mouths=[]
  for(let s of [-1,1]){
    const jaw=group(holder,s*.364,0,.104);mouths.push(jaw)
@@ -623,11 +629,11 @@
      if(Math.hypot(N().sample[0]-offset[0],N().sample[1]-offset[1])<.008)return
      if(N().stage===1&&moved()>.169){
        const [x,y]=N().sample
-       const r=waves.uniforms.hits.value
-       if(r.every(v=>Math.abs(Math.hypot(x-v.x,y-v.y)-v.z)<.138)){
-         N().stage=2;N().sample=locus().slice(0,2);sfx('latch',2,.98)
+       const point=locus()
+       if(sources.every((_,i)=>errorAt(i,x,y,point)<tolerance)){
+         N().stage=2;sfx('latch',2,.98)
        }else{
-         N().sample=[...cradle];slip=.71;sfx('grind',2,.5)
+         slip=.32;sfx('click',2,.34)
        }
      }else if(N().stage===2&&Math.abs(N().sample[0])<.31&&moved()<.32){
        N().sample=[...cradle];finishRecord()
@@ -635,7 +641,7 @@
    }})
  batch(body,true)
  const flash=group(probe)
- glow(flash,0,0,.108,.817,0x74ffe1)
+ glow(flash,0,0,.108,.817,0xffc062)
  station(id,{
    views:[{name:'Archive',at:[X,Y,Z],el:.07,az:0,d:4.2,span:3.32,width:4.86}],
    note:'The survey glass preserves the bridge as it stood on the morning of the crossing.',
@@ -656,7 +662,7 @@
        faceReturn()
      }
      const stage=n.stage,tool=toolsByLoad[n.instrument]
-     const [x,y,kind]=locus()
+     const point=locus(),[x,y,kind]=point
      // A previously analysed crossing has no new motion to demonstrate.
      if(n.instrument==='known'&&stage===3)exposure=1
      projectIncident(dt,stage===3)
@@ -670,8 +676,9 @@
      glassTwin.visible=ready&&stage===0
      const movement=1-Math.exp(-dt*8)
      deploy+=(Number(stage>0)-deploy)*movement
-     constraints.forEach(({lever,stems,s},i)=>{
+     constraints.forEach(({lever,stems,s,jawFace},i)=>{
        const [x,y]=n.arms[i]
+       jawFace.material=Math.hypot(x-s*B,y)<=.112?iceLight:amber
        lever.position.set(x+deploy*.341*s,y,.335-deploy*.06)
        lever.rotation.z=glassTwin.rotation.z
        for(const {k,pin,a,b,dot} of stems){
@@ -694,28 +701,38 @@
      holder.visible=!tool&&!n.plates
      if(rack.visible)articulate(n,dt)
      field.visible=!tool&&!n.plates&&(stage===1||stage===2)
-     waves.uniforms.t.value=clock;waves.uniforms.fail.value=slip/.71
+     let matches=0
+     waves.uniforms.fail.value=slip/.32
      for(let i=0;i<3;i++){
        const v=waves.uniforms.hits.value[i];v.z=Math.hypot(x-v.x,y-v.y)
-       pins[i].rotation.y=clock*2.1+i
+       const err=errorAt(i,n.sample[0],n.sample[1],point),locked=err<tolerance
+       if(locked)matches++
+       const level=locked?1:.8*cl(1-(err-tolerance)/.58,0,1)
+       waves.uniforms.matchLevel.value.setComponent(i,level)
+       pins[i].rotation.y=i+level*pi*.5
+       pins[i].scale.setScalar(1+.72*level)
      }
      if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
-     else if(!stage)legend('VIADUCT   /   1890','#ffa63d','GLASS SURVEY')
+     else if(!stage)legend('VIADUCT   /   1890','#ffa63d',redress()<.112?'IN REGISTER':'OFFSET '+Math.ceil(redress()*100))
      else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',n.instrument.toUpperCase())
      else if(stage===1&&n.plates)legend('PASSAGE   /   '+S.cycle+'   →   '+(S.cycle+1),'#bda2ff','DOUBLE EXPOSURE')
-     else if(stage===1)legend('03.17   /   ECHO','#9befff','3 RECEIVERS')
-     else if(stage===2)legend('SAMPLE   /   03.17','#64ffc7','READER OPEN')
+     else if(stage===1)legend('03.17   /   ECHO','#9befff',matches+' / 3 IN PHASE')
+     else if(stage===2)legend('SAMPLE   /   03.17','#ffb649','UNRECORDED')
      else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
-     dockLight.color.setHex(stage===2?0x68ffe0:0xb8f8ff)
-     if(stage===2)dockLight.color.multiplyScalar(.72+.28*sin(clock*6))
-     lamp.material=!ready?violet:stage===0?amber:stage===1?iceLight:cool
+     bezel.visible=stage===2
+     const proximity=cl(1-moved()/1.42,0,1)
+     dockLight.color.setHex(stage===3?0x73ffd4:stage===2?0xffb649:0xb8f8ff)
+     if(stage===2)dockLight.color.multiplyScalar(.29+.71*proximity)
+     bezel.scale.setScalar(1+.48*(1-proximity))
+     lamp.material=!ready?violet:stage===3?cool:stage===1?iceLight:amber
      mouths.forEach((o,i)=>o.position.x=(i?1:-1)*(.286+.159*deploy-.183*cl(exposure/.12,0,1)))
      const [u,v]=n.sample
      reader.visible=field.visible
      probe.visible=field.visible||!tool&&!n.plates&&stage===3&&exposure<.16
      probe.position.set(u,v,.314-.695*cl(exposure/.16,0,1))
-     rim.material=slip?coral:stage===2?cool:amber
-     cross.visible=stage===1;flash.visible=shard.visible=stage>=2
+     rim.material=slip?coral:stage===3?cool:amber
+     shard.material=stage===3?cool:amber
+     cross.visible=stage===1;flash.visible=stage===3;shard.visible=stage>=2
      shard.rotation.y=clock*1.53
      if(probe.visible){
        let a=V(0,-1.14,.227)

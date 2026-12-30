@@ -346,6 +346,9 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  }
  weld(door)
  const pull=handle(door,...gate(.905,.492,.138),true,.429)
+ const insidePull=handle(door,...gate(.905,.492,-.12),true,.429)
+ insidePull.rotation.y=pi
+ const hatchGrip=()=>inspection?.face==='Pilot'?insidePull:pull
  const crown=group(roof)
  // Continuous roof mould, matching the shoulders at its spring line.
  // Latitude parametrisation gives a smooth horizontal tangent at the crown.
@@ -620,10 +623,13 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    },end:()=>latch(j)})
  }
  bind(door,{station:4,id:'hatch',kind:'pull',axis:[1,0,0],name:'Pressure glass',
-   hit:()=>pull.getWorldPosition(V()).toArray(),origin:()=>pull.getWorldPosition(V()).toArray(),
+   hit:()=>hatchGrip().getWorldPosition(V()).toArray(),origin:()=>hatchGrip().getWorldPosition(V()).toArray(),
    enabled:()=>S.canopyFit&&!S.coreFit&&!S.fabricated,get:()=>-S.visor,
-   set:v=>{S.visor=cl(-v,S.seatFit?0:.41,1.72)},
-   end:()=>{if(S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
+   set:v=>{
+     const seated=inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue
+     S.visor=cl(-v,seated?0:Math.min(S.visor,.41),1.72)
+   },
+   end:()=>{if(inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue&&S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
  // Mounts under the two shoulder sections. Short service trays leave the
  // reference plane as the delivery carriage clears the floor.
  const pawls=[]

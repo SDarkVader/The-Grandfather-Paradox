@@ -67,6 +67,7 @@ header button:hover,header button.on,#sound[aria-pressed=true]{
 }
 header button:active{transform:translateY(2px)}
 #pad{left:max(4vw,env(safe-area-inset-left));outline:none;background:radial-gradient(circle,#09222c66 61%,#07161dc9 62%,#1429348c 69%);border:1px solid #87cdd0c4}
+@media (pointer:coarse){#pad:not(.parked):after{content:"";position:absolute;inset:-16px;border-radius:50%}}
 #pad:before{content:"";position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(#d4f9edb8 0 1.5deg,transparent 1.5deg 7.5deg);mask-image:radial-gradient(circle,transparent 62%,black 64%)}
 #nub{opacity:.85;position:relative;display:grid;place-items:center}
 #nub:after{content:"";width:43%;height:43%;border-radius:50%;box-shadow:0 0 5px #7bd9e655,inset 0 0 5px #7bd9e655;border:1px solid #8cdadf}

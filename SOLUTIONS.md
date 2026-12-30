@@ -1,4 +1,4 @@
-# Meridian Works · Developer solution guide · 0.9.10
+# Meridian Works · Developer solution guide
 
 **Spoilers throughout the expandable sections.** Give a player just the first line of the relevant section. For reproduction, record the passage, viewport, build and last moving component. Make a copy of the save before experimenting. Coordinates and angles below describe internal game units for testing. Players never have to type them.
 
@@ -60,8 +60,8 @@ Test an open seam, a steep initial pour and an early extraction. Let a spoiled c
 
 1. Fit the ballast and hang the counterweight. Once either has engaged, the gantry can deploy. Move toward the first obstruction, hoist three full strokes, traverse to the middle, pay out three brake strokes, traverse to the dock and lower fully. Withdraw the unloaded sling pin.
 2. Raise the rear bulkhead. Bring each shoulder roughly halfway up before seating either, then finish both and close the sill. If a shoe binds, back the leading shoulder down to about a quarter travel. Pushing the opposite side cannot release it.
-3. Fit the canopy and open the visor fully. After earning the seat, slide the runner home and lift the backrest fully. The guide ends should telescope into their housings and the backrest must stay locked after another touch and reload. Shut the visor.
-4. Bring the cast rim along its rail and adjust the bearing shoes to 0.22 left and 0.31 right. Spin the rim through more than one revolution. Check that both ballast and counterweight are home.
+3. Bring the cast rim along its rail and adjust the bearing shoes to 0.22 left and 0.31 right. Spin through a full revolution. Use the carrier at the top of the rim to offer it up to the port flange. The six witness studs change together when the rim is centred. Release there. A miss leaves the trued rim available for another attempt.
+4. Fit the canopy and open the visor. Slide the seat home and lift the backrest. From Front, select Pilot and draw the inner grip to the left to seal the visor. The external handle can reopen it. Back returns to the works. Check that ballast and counterweight are seated.
 
 In pod.js tune allowable shoulder skew. In rigging.js check the journal clearance and gantry limits. Keep the seat latch permanent. Run pod-test.cjs with both shoulder orders covered by the matrix.
 
@@ -98,7 +98,7 @@ Run matrix.cjs after changing chronology.js. Each of the three independent loads
 - Signal. Keep the splitter in its initial socket. Place the two movable optics at the upper intermediate socket and the lower intermediate socket (indices 1 and 2). Set all three arms to +30 degrees locally. Wait for both receivers.
 - Flood. Close the outlet, extend the diaphragm, close the intake, reopen the outlet and collapse the diaphragm. After priming, reopen the intake and pull the suspended receiver fully down along its guide. Wait for drainage.
 - Heat. Straighten the five interior folds onto the centreline at even spacing. Pass the shuttle through the six eyes in order, alternating above and below the centreline and finishing on it. Guide the bead slowly over the left obstacle, down through the central gap, under the right obstacle and up to the wick. A spill resets the bead. See cell-test.js for the exact local path.
-- Archive. Register the glass handles against the bridge at local (−1.59, 0) and (+1.59, 0). This applies to the first passage. Move the probe to the common intersection of all three wavefronts, then to the bottom reader at (0, −1.055). When the chase releases focus, approach the gate within 2.55 metres. Tap the orb once to focus and again to cross.
+- Archive. Register the glass handles against the bridge at local (−1.59, 0) and (+1.59, 0). This applies to the first passage. Move the probe to the common intersection of all three wavefronts, then bring the amber sample to the bottom reader at (0, −1.055). When the chase releases focus, approach the gate within 2.55 metres. Tap the orb once to focus and again to cross.
 - Structural Memory. Drag the three shoes vertically in their detents. The centre shoe changes both spans. Align the two spans with each other and the end marks. For regression testing, from neutral the left shoe moves two steps up when shock increased, otherwise two down. The middle position equals the spring index minus one. The right goes one down for the inner radius, one up otherwise.
 - Causal Interference. Prism gates 1 and 3 exchange the upper lanes, 2 and 4 the lower lanes. Drag up to cross, down to clear. From straight, use 1 and 2 for bypass, 2 and 3 for single, 1 through 3 for double.
 - Temporal Fracture. Move a carriage into the vacancy, stepping one place or crossing one opposing carriage. Starting with the left group, alternate sides in runs of 1, 2, 3, 3, 3, 2, 1 moves. Prefer jumps. Moves are reversible.

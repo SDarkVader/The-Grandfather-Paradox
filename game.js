@@ -71,6 +71,7 @@ function selectable(c){
    if(inspection&&inspection.recess!==c.lens)return false
    if(c.lens&&!inspection&&(eye.x-c.lens[6])*Math.sign(c.lens[3])<0)return false
  }
+ if(inspection?.face==='Pilot')return c.id==='hatch'&&validControl(c)
  if(inspection?.dockFace)return dockGrips.has(c.id)&&validControl(c)
  if(!inspection&&pressStation(c.station)&&(eye.x< -7.54||Math.hypot(eye.x+8.54,eye.z-window.bedZ)>4.65))return false
  return (!inspection||S.boarded||c.station===inspection.station)&&validControl(c)
@@ -87,8 +88,8 @@ function pick(x,y,hits,touch=false){
     o=o.parent}
    if(best||!h.object.material?.transparent){limit=h.distance;break}
  }
- if(inspection?.dockFace){
-   let nearest,limitPx=touch?28:22
+ if(inspection?.face==='Pilot'||inspection?.dockFace){
+   let nearest,limitPx=touch?34:22
    for(const c of controls)if(dockGrips.has(c.id)&&selectable(c)){
      const d=project(grip(c)).distanceTo(new T.Vector2(x,y))
      if(d<limitPx){nearest=c;limitPx=d}
@@ -96,13 +97,13 @@ function pick(x,y,hits,touch=false){
    if(nearest)return nearest
  }
  if(wall)return
- let min=touch?(inspection?28:24):innerWidth<980?23:17
+ let min=touch?(inspection?34:28):innerWidth<980?23:17
  for(let c of controls)if(selectable(c)){
   let u=grip(c),r=u.distanceTo(cam.position)
   if(r>Math.min(limit+.48,range(c))||u.clone().project(cam).z>1)continue
   let d=project(u).distanceTo(new T.Vector2(x,y))
-  if(pressStation(c.station)&&!inspection&&(d>10||r>limit+.16))continue
-  if(d<min&&(!best||c.hit&&d<(touch?14:9))){min=d;best=c}
+  if(pressStation(c.station)&&!inspection&&(d>(touch?20:10)||r>limit+.16))continue
+  if(d<min&&(!best||c.hit&&d<(touch?18:9))){min=d;best=c}
  }
  return best
 }
@@ -135,14 +136,14 @@ function sightline(){
    const spot=sides.length?grip(sides.sort((a,b)=>grip(a).distanceTo(eye)-grip(b).distanceTo(eye))[0]):V(0,.48,2.82)
    return bay(3,'Pod shell',spot.toArray())
  }
- if(S.dock&&S.shellFit&&!S.canopyFit&&S.weightHung)return bay(4,'Pod shell',[0,3.28,2.28])
+ if(S.dock&&S.shellFit&&!S.canopyFit&&S.weightHung&&S.ringTrue)return bay(4,'Pod shell',[0,3.28,2.28])
  // Aim at an unfinished subassembly rather than the cradle's shared origin.
  const active=new Set(controls.filter(validControl).map(c=>c.station))
  const podAreas=[
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
-   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR'],'Bearing race',[-1.85,1.14,3.12]],
+   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR','raceSeat'],'Bearing race',[-1.85,1.14,3.12]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
@@ -253,7 +254,7 @@ function inspectField(i,p,c){
    return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
  }
  if(i===4&&c){
-   if(['ringRail','padR','padL','spin'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
+   if(['ringRail','padR','padL','spin','raceSeat'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
    if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
    if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
    if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
@@ -302,6 +303,7 @@ const faces={
  Beam:()=>[2.5,4.95,6.55,0,3.6,7.3,2.5],
  Lines:()=>[S.travel*.5+.42,2.29,4.19,0,4.7,4.2,2.5],
  Rear:()=>[0,1.85,-4.6,pi,4.3,6.4,-.8],
+ Pilot:()=>[0,1.75,1.2,pi,2.15,3.32,2.69],
  Front:()=>[0,2.02,6.45,0,4.56,6.3,2.82],
  Bearing:()=>[-1.92,1.17,6,0,2.66,4.62,3.32],
  Ballast:()=>[-1.68,.84,4.65,0,2.2,5.2,2.13],
@@ -314,16 +316,17 @@ function partFace(id){
  if(['hoistLine','brakeLine','clevis','fithaulDog','fitbrakeCam'].includes(id))return 'Lines'
  if(id==='fin1')return 'Rear'
  if(dockGrips.has(id))return 'Front'
- if(['ringRail','spin','padL','padR'].includes(id))return 'Bearing'
+ if(['ringRail','spin','padL','padR','raceSeat'].includes(id))return 'Bearing'
  if(id==='keel')return 'Ballast'
  if(id==='counter')return 'Counterweight'
 }
 function setFace(q,f){
  q.orbit=(q.face==='Rear'&&f!=='Rear')?1:(q.face&&f==='Rear'?-1:0)
- q.face=f;q.dockFace=f==='Front'
+ focusZoom=1;q.face=f;q.dockFace=f==='Front'
  q.previous=q.fixed?[cam.position.clone(),cam.quaternion.clone(),cam.fov]:null
  q.fixed=faces[f]();q.settle=0
- if(f==='Front'||f==='Rear')q.station=S.dock?3:4
+ if(f==='Pilot')q.station=4
+ else if(f==='Front'||f==='Rear')q.station=S.dock?3:4
  else if(['Counterweight','Bearing','Ballast'].includes(f))q.station=4
  focus=q.station
 }
@@ -331,6 +334,8 @@ function nextFace(q){
  if(!q?.face||S.boarded||S.era!=='now'||S.coreFit)return
  if(q.station===2)return S.cast?null:q.face==='Clamps'?'Crucible':'Clamps'
  if(['Beam','Lines'].includes(q.face)&&!S.dock)return q.face==='Beam'?'Lines':'Beam'
+ if(q.face==='Pilot')return 'Front'
+ if(q.face==='Front'&&S.canopyFit&&S.seatFit&&S.visor>.04&&S.ringTrue&&!S.fabricated)return 'Pilot'
  const list=['Front','Rear','Counterweight','Ballast','Bearing']
  for(let n=1;n<list.length;n++){
    const f=list[(list.indexOf(q.face)+n)%list.length]
@@ -462,7 +467,7 @@ $('skipFilm').onclick=()=>{
  view(0)
  syncFilm()
 }
-let lensEls=null,lensState='';function syncLens(){if(!lensEls)lensEls=[$('pad'),$('back'),$('wide')];const b=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded,w=!(inspection||Math.abs(zoom-1)>.005),k=b+'/'+w;if(k===lensState)return;lensState=k;lensEls[0].hidden=false;lensEls[1].hidden=b;if(lensEls[2])lensEls[2].hidden=w}
+let lensEls=null,lensState='';function syncLens(){if(!lensEls)lensEls=[$('pad'),$('back'),$('wide')];const b=!releaseView&&!inspection&&!sequence&&Math.abs(zoom-1)<.005&&!look&&!S.boarded,w=!(inspection||Math.abs(zoom-1)>.005),k=b+'/'+w;if(k===lensState)return;lensState=k;lensEls[0].hidden=false;lensEls[0].classList.toggle('parked',lockedView());lensEls[1].hidden=b;if(lensEls[2])lensEls[2].hidden=w}
 function resetLook(){stopTransition();inspection=null;zoom=1;focusZoom=1;focus=-1;syncLens()}
 function aimAt(point,w,h){
  const a=point.clone().sub(eye),l=a.length()
@@ -530,27 +535,26 @@ function confirmReset(id,label,action){
  sure=false;key.textContent=label;action()}
 }
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
-window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))back();if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
+window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
-window.onblur=()=>{drag?.c?.end?.();keys={};stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
-let joystick=$('pad')
-joystick.onpointerdown=e=>{if(filmActive())return;if(inspection)back();if(lockedView())return;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
-joystick.onpointermove=e=>{if(!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
-joystick.onlostpointercapture=()=>{stick=[0,0];$('nub').style.transform=''}
+window.onblur=()=>{drag?.c?.end?.();keys={};stickOwner=null;stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
+let joystick=$('pad'),stickOwner=null
+joystick.onpointerdown=e=>{if(filmActive()||lockedView()||stickOwner!==null)return;stickOwner=e.pointerId;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
+joystick.onpointermove=e=>{if(e.pointerId!==stickOwner||!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
+joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=e=>{if(e.pointerId!==stickOwner)return;stickOwner=null;stick=[0,0];$('nub').style.transform=''}
 const touches=new Map()
 function coord(e){return new T.Vector2(e.clientX,e.clientY)}
 function angleVec(d,x,y){cast(x,y);let p=ray.ray.intersectPlane(d.plane,V());if(!p)return null;return p.sub(d.center).normalize()}
 let pinch,lastHover=0,floorTap=null,pinchDist=0,pinchZoom=1
 canvas.onpointerdown=e=>{
  if(window.halted||filmActive())return
- // A second contact cancels selection and consumes the entire gesture.
+ // Pinch is available until a mechanism owns the first contact.
  // Never promote the remaining finger to a look, tap or mechanical stroke.
  if(touches.size){
+   if(drag?.c)return // Preserve the owning finger through incidental contacts.
    canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,coord(e))
    pinch=true;{const[a,b]=[...touches.values()];pinchDist=a&&b?a.distanceTo(b):0}pinchZoom=zoom;clearTimeout(longTimer);peekName();floorTap=null
-   const interrupted=drag
    drag=null
-   interrupted?.c?.end?.()
    return
  }
  if(inspection?.settle<.38)return
@@ -579,7 +583,8 @@ canvas.onpointerdown=e=>{
  d.center=origin(c);d.axis=vec(c.axis||[0,0,1]).normalize();d.value=c.get();d.original=d.value
  if(c.kind==='pull'){
   d.direction=project(d.center.clone().addScaledVector(d.axis,.25)).sub(project(d.center)).multiplyScalar(4)
-  if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
+  if(inspection?.face==='Pilot'&&c.id==='hatch')d.direction.set(-innerWidth*.27,0)
+  else if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
   else if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
  }else{
   d.plane=new T.Plane().setFromNormalAndCoplanarPoint(d.axis,d.center)
@@ -606,9 +611,9 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
- if(Math.hypot(dx,dy)>(d.touch?11:4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
+ if(Math.hypot(dx,dy)>(d.touch?(d.c||lockedView()?11:5):4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
-   if(!d.moved||inspection||S.boarded||d.onMachine)return
+   if(!d.moved||inspection||S.boarded||d.onMachine&&!d.touch)return
    yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
  let c=d.c
  if(c.kind==='tap'||c.kind==='hold')return
@@ -653,7 +658,7 @@ function release(e){
    if(tap)inspect(d.selection.station,grip(d.selection),d.selection)
    return
  }
- if(tap&&inspection&&!c&&!d.h){back();return}
+ if(tap&&inspection&&!c)return
  if(c){
    remember(c.station)
    if(tap)c.tap?.()
@@ -694,7 +699,7 @@ canvas.onlostpointercapture=e=>{
 canvas.ondblclick=e=>{
  if(filmActive()||window.halted)return
  const h=rayHits(e.clientX,e.clientY),c=pick(e.clientX,e.clientY,h,false)
- if(inspection){back();return}
+ if(lockedView())return
  if(c){inspect(c.station,grip(c),c);return}
  let o=h[0]?.object
  while(o&&o.userData.id===undefined)o=o.parent
@@ -1140,7 +1145,7 @@ function frame(now){
  tickTime(dt);tickHall(dt)
  motes.rotation.y=sin(clock*.1)*.035
  view(dt);annotations()
- Object.assign(soundFrame,soundState,{passage:jump?Number($('flash').style.opacity):0,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(forwardVec),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus});WorksSound.update(dt,soundFrame)
+ Object.assign(soundFrame,soundState,{passage:jump?Number($('flash').style.opacity):0,roll:S.era==='now'&&S.stage<3?Math.abs(S.bv):0,field:Math.abs(S.throat-lastThroat)/Math.max(dt,.01),clutch:S.throttle,tide:inFlood()?1-S.pastWater:0,shadeFit:S.shadeFit,cellFit:S.cellFit,eye:cam.position,forward:cam.getWorldDirection(forwardVec),flow:water.visible?S.inlet*.1:0,power:Number(water.visible&&driven()),beam:S.era==='future'&&S.beamPower,heat:hot()?1:.22,walking,inspecting:!!inspection,spin:Math.max(S.rpm,S.run||S.coreSpin>0?1:0),proofRate:S.fabricated&&S.coreSpin?Math.sqrt(2.5956/currentBuild().inertia):1,relay:focus===window.opticsIndex,archive:focus===window.archiveIndex,focus});WorksSound.update(dt,soundFrame)
  lastThroat=S.throat;renderer.render(scene,cam)
  if(clock-lastSave>2&&!drag){lastSave=clock;save()}
  requestAnimationFrame(frame)
