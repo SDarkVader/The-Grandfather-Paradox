@@ -1582,25 +1582,71 @@ let trainLights,veilMat,veilTex,secondHand,boardMesh,benchCard
   bar(pivot,ironP,[0,0,.06],[sin(angle)*length,cos(angle)*length,.06],width)
  }
  secondHand=group(clockG,0,0,.1);bar(secondHand,amberG,[0,-.12,0],[0,.44,0],.016)
- // Wait until the platform is visible to build the passenger and her ticket.
- let traveller,blink
+ // The same folds, seen on paper that has lived through a different
+ // crossing. The wash follows the individual timeline across every crease.
+ function weatherPaper(other){
+  other.name='Weathered fold'
+  const stain=tile(256,128,(ctx,w,h)=>{
+   ctx.fillStyle='#e7c495';ctx.fillRect(0,0,w,h)
+   for(let x=0;x<w;x++){
+    const y=h-25+3*sin(x*.15)+5*sin(x*.043)
+    if(wet){
+     ctx.fillStyle='#65858a';ctx.fillRect(x,y,1,h)
+     ctx.fillStyle='#314954';ctx.fillRect(x,y,1,2)
+    }
+    const ash=(hot?87:49)-.19*x+6*cos(x*.11)+2*sin(x*.83)
+    ctx.fillStyle='#995633';ctx.fillRect(x,0,1,ash+6)
+    ctx.fillStyle='#382727';ctx.fillRect(x,0,1,ash)
+   }
+   if(late){
+    ctx.fillStyle='#407c80'
+    for(let x=0;x<w;x++)ctx.fillRect(x,h-22-.27*abs(x-128),1,3)
+   }
+  })
+  for(const face of other.children){
+   const pos=face.geometry.attributes.position,uv=[]
+   for(let i=0;i<pos.count;i++)uv.push(.5-pos.getX(i),pos.getY(i)/.43)
+   face.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   face.material.map=stain
+  }
+ }
+ // Build the passenger only when she can be seen.
+ const secondBell=6.7
+ let traveller,expression,visitor
  function platformPose(walk,beat,lit){
   if(!traveller){
    traveller=passenger(p)
-   blink=passengerPortrait(traveller.head)
+   expression=passengerPortrait(traveller.head)
    window.meridianBoat?.(traveller.palm,.27)
   }
   const {root,head,pose}=traveller
-  pose(walk,beat,lit,clock)
+  // Her eyes move before she turns. The sound and her reaction share the
+  // same clock, so the change of focus still reads with sound switched off.
+  const cue=secondBell
+  const look=passage(cue+.08,cue+.22),turn=passage(cue+.18,cue+.74)
+  const surprise=passage(cue+.12,cue+.46)-.24*passage(cue+.78,cue+1.58)
+  const breath=passage(cue+.27,cue+.61)-.33*passage(cue+.83,cue+1.6)
+  const smile=passage(4.65,5.64)*(1-passage(cue+.12,cue+.43))
+  pose(walk,beat,lit,clock,turn)
   root.position.set(1.9-walk*3.4,.6,-1.82+.32*walk-.43*lit)
   root.rotation.y=-PI*.5+beat*(PI*.5+.17)+lit*.09
   // She sees her father before her shoulders follow, then offers the ticket.
   const glance=smooth((walk-.52)/.4)
-  const recognition=passage(5.38,6.9)
-  const nod=sin(PI*passage(5.45,6.76))
-  head.rotation.set(.21*(1-glance)-.07*beat+.115*lit+.13*nod+.012*sin(clock*1.92),
-    .85*(glance-beat)+.10*beat+.076*lit+.018*sin(clock*.68),.09*beat-.20*lit+.021*sin(clock*.84))
-  blink(clock,recognition)
+  const nod=sin(PI*passage(4.86,5.91))
+  head.rotation.set(.21*(1-glance)-.07*beat+.17*lit+.106*nod+.147*turn+.012*sin(clock*1.92),
+    .85*(glance-beat)+.10*beat+.115*lit-.335*turn+.018*sin(clock*.68),.09*beat-.20*lit+.15*turn+.021*sin(clock*.84))
+  // Avoid an idle blink masking the instant her eyes change direction.
+  expression(clock,smile,surprise,look-.33*turn,breath,passage(cue-.39,cue-.1)-passage(cue+.85,cue+1.26))
+  if(transit<cue-.29)return
+  if(!visitor){
+   visitor=traveller.reachingArm(p)
+   const other=window.meridianBoat?.(visitor.seat,.27)
+   if(other)weatherPaper(other)
+  }
+  const extend=passage(cue-.29,cue+.51)
+  visitor.elbow.position.set(-1.89+.166*extend,1.5+.29*extend+.003*extend*sin(clock*1.92),-1.155-.114*extend)
+  visitor.elbow.rotation.set(1.02-.97*extend,2.34+.10*extend,0,'YXZ')
+  visitor.wrist.rotation.x=-visitor.elbow.rotation.x+.04
  }
  // The same eight-window coastal unit from the viaduct, seen from the
  // platform side. Its dark sixth window is empty. She is on the platform.
@@ -1867,18 +1913,21 @@ let trainLights,veilMat,veilTex,secondHand,boardMesh,benchCard
  keyIn.scale.setScalar(.64);winding.add(keyIn)
  const nowBoard=label(p,0,3.7,-3.42,4.2,.62,'03:18')
  const lamp=add(p,new T.PointLight(0xffd2a1,0,7),-.95,3.32,-.95)
- const duration=7.2
+ const duration=8.6
  let transit=0,knock=-2
  const passage=(start,end)=>smooth((transit-start)/(end-start))
  function stationView(){
-  const turn=passage(0,1.6),cross=passage(1.6,4.8),step=passage(4.25,7.2)
+  const turn=passage(0,1.6),cross=passage(1.6,4.8),step=passage(3.54,5.98)
+  // Reach eye level as the smile forms. Keep both hands in the frame on
+  // tablets and hold the camera still through the second strike.
+  const close=passage(4.42,6.60)
   // Leave the illuminated sign in view for the clock strike. As the
   // camera passes through the veil, trade the inspection lamp for daylight.
-  cam.fov=max(63-11*step,(89-12*step)/cam.aspect)
+  cam.fov=max(63-11*step-21*close,(89-12*step-22*close)/cam.aspect)
   taskLight.intensity=16-15.5*cross
   renderer.toneMappingExposure=1.21-.29*step
-  cam.position.copy(platSt.point(1.97*turn-2.48*cross-.60*step,2.72+.55*turn-.24*cross-1.13*step,4.6-1.74*turn-2.05*cross-1.82*step))
-  cam.lookAt(platSt.point(2.98*turn-3.51*cross-.82*step,1.54+1.32*turn+.22*cross-1.24*step,-2.85*cross+.90*step))
+  cam.position.copy(platSt.point(1.97*turn-2.48*cross-.61*step,2.72+.55*turn-.24*cross-1.26*step,4.6-1.74*turn-2.05*cross-1.735*step))
+  cam.lookAt(platSt.point(2.98*turn-3.51*cross-.914*step,1.54+1.32*turn+.22*cross-1.189*step-.24*sin(PI*step),-2.85*cross+.92*step))
  }
  function returnToPlatform(){
   window.stationView=stationView
@@ -1919,7 +1968,7 @@ let trainLights,veilMat,veilTex,secondHand,boardMesh,benchCard
   platformPose(1,1,lit)
   if(last<2.52&&transit>=2.52)phys('slide',.078)
   for(const mark of [1.18,1.94,2.34,2.78])if(last<mark&&transit>=mark)phys('detent',.08)
-  for(const mark of [3.38,5.56])if(last<mark&&transit>=mark)phys('bell',.13)
+  for(const mark of [3.38,secondBell])if(last<mark&&transit>=mark)phys('bell',.13)
   if(!c.now&&transit>=duration){
    c.now=1
    window.ronLock.skip=null;window.ronLock.on=false

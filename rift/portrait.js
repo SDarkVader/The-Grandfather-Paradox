@@ -44,7 +44,7 @@ function passengerPortrait(head){
   o.castShadow=false;o.receiveShadow=false
   return o
  }
- const sculpt=[],lids=[],mouth=[]
+ const sculpt=[],lids=[],brows=[],whites=[]
  function bead(g,x,y,z,w,h,d,color){
   surface(g,12,9,(u,v)=>{
    const a=2*PI*u,b=PI*(v-.5)
@@ -106,48 +106,75 @@ function passengerPortrait(head){
    y=23+5*h-9*t
    brow.push([x,y,depth(x,y)+1.2])
   }
-  sweep(sculpt,brow,3.12,0x30191a,0x522b21,.55)
-  sweep(sculpt,lash,1.1,0x743f34,0x8d5540)
+  sweep(brows,brow,3.12,0x30191a,0x522b21,.55)
+  sweep(lids,lash,1.1,0x743f34,0x8d5540)
   // Shape the opening from two lid contours, keeping the iris under both.
-  surface(lids,40,14,(u,v)=>{
+  surface(whites,40,14,(u,v)=>{
    const x=k*(19+43*u),y=-3+u*4+sin(PI*u)*(v*17-7)
-   const dx=x-k*38-.6,dy=y-1.6,r=hypot(dx,dy)
-   const color=r>10?paint(0xe9d9c8):r>8.5||r<4.8?paint(0x130f18):paint(0x376165).lerp(paint(0x14232a),clamp(.5+dy/12))
-   color.multiplyScalar(.57+.42*sin(v*PI))
-   return [x,y,depth(x,y)+1.45+sin(PI*u)*sin(PI*v)*2.8,color]
+   return [x,y,depth(x,y)+1.45+sin(PI*u)*sin(PI*v)*2.8,paint(0xffffff).multiplyScalar(.57+.42*sin(v*PI))]
   })
   sweep(lids,upper,2.6,0x170e14,0x2f1e20,.76)
   sweep(lids,lower,1.05,0x703633,0x884435)
-  const ex=k*38-2
-  bead(lids,ex,2.6,depth(ex,2.6)+4.5,2,2,1.3,0xfff9e6)
   for(let i=0;i<11;i++){
    const x=k*(19+(i*17+4*k)%45),y=-20-(47*i*i+53*i+13*k*i+19)%17
    bead(sculpt,x,y,depth(x,y)+.45,.8+i%3*.28,1.1,.6,0xac6a53)
   }
  }
- const smile=x=>-71+3*(x/27)**2+.016*x
- for(const k of [-1,1])surface(mouth,32,6,(u,v)=>{
-  const x=54*(u-.5),y=smile(x)+k*v*sin(u*PI)*(k>0?4+2*bell(abs(x)-7,0,5,1):6)
-  return [x,y,depth(x,y)+1.4+sin(PI*u)*sin(PI*v)*2,paint(k>0?0x9a403a:0xd4655b)]
+ // Keep the eye round as the lids narrow. One map serves both eyes.
+ const iris=tile(256,256,c=>{
+  c.fillStyle='#ecdaca';c.fillRect(0,0,256,256)
+  const disk=(x,y,r,fill)=>{
+   c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()
+  }
+  const rim=c.createLinearGradient(128,88,128,168)
+  rim.addColorStop(0,'#13222c');rim.addColorStop(1,'#568583')
+  disk(128,128,41,'#1d1921');disk(128,128,35,rim)
+  disk(128,128,19,'#120f18');disk(117,120,7,'#fff6e8');disk(146,138,3,'#c7dfe6')
  })
- sweep(mouth,Array.from({length:11},(_,i)=>{
-  const x=(i-5)*5.7,y=smile(x);return [x,y,depth(x,y)+2.7]
- }),1.8,0x591c1b,0x591c1b)
- // The corners pull out and rise unevenly. A little of the top teeth
- // becomes visible as she recognises him, with no talking mouth loop.
- surface(mouth,34,5,(u,v)=>{
-  const x=47*(u-.5),y=smile(x)+(.45-v)*.24
-  return [x,y,depth(x,y)+4.65,paint(v<.73?0xffe8d4:0x752524)]
- })
- const lips=skin(bust,mouth),shape=lips.geometry.attributes.position.clone()
- for(let i=0;i<shape.count;i++){
-  const x=shape.getX(i),y=shape.getY(i),z=shape.getZ(i)
-  const amount=1-(x/30)**2,height=smile(x)
-  const open=i>=shape.count-210?(y-height)*21:(y>height?2.2:-3.7)
-  const X=x*1.17,Y=y+9.7*(1-amount)+amount*open+.039*x
-  shape.setXYZ(i,X,Y,depth(X,Y)+z-depth(x,y))
+ const eyes=group(bust)
+ skin(eyes,lids)
+ const gaze=skin(eyes,whites)
+ gaze.material=solid.clone();gaze.material.map=iris
+ const cornea=gaze.geometry.attributes.position,uv=[]
+ for(let i=0;i<cornea.count;i++){
+  const x=cornea.getX(i)
+  uv.push(.5+(x-Math.sign(x)*39)/64,cornea.getY(i)/64)
  }
- lips.geometry.morphAttributes.position=[shape];lips.updateMorphTargets()
+ gaze.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const brow=skin(bust,brows)
+ const raised=brow.geometry.attributes.position.clone()
+ for(let i=0;i<raised.count;i++){
+  const x=raised.getX(i),y=raised.getY(i)
+  const Y=y+5+7*bell(abs(x)-36,0,23,1)+(x>0?1.2:0)
+  raised.setXYZ(i,x,Y,depth(x,Y)+raised.getZ(i)-depth(x,y))
+ }
+ brow.geometry.morphAttributes.position=[raised];brow.updateMorphTargets()
+ // Same edge loops for rest, recognition and a small intake of breath.
+ // The upper teeth only show in the smile. Leave a dark opening as it fades.
+ function mouthPose(width,corner,gap,teeth,drop){
+  const parts=[]
+  function strip(band,color){
+   surface(parts,40,6,(u,v)=>{
+    const t=2*u-1,x=width*t,h=sin(PI*u)**.8
+    const mid=-71+corner*t*t+.65*t-drop*h
+    const top=mid+.38*gap*h,bottom=mid-.62*gap*h
+    const y=band===0?top+v*h*(4+1.9*bell(abs(x)-7,0,5,1))
+     :band===1?bottom-v*h*5.7:band===2?top-v*h*teeth:top-v*h*gap
+    return [x,y,depth(x,y)+(band<2?1.8+sin(v*PI)*h*2:band===2?2.3:2),paint(color)]
+   })
+  }
+  strip(0,0x9a403a);strip(1,0xd4655b);strip(2,0xffe8d4);strip(3,0x491b21)
+  return parts
+ }
+ const lips=skin(bust,mouthPose(27,3,1.5,0,0))
+ lips.name='Expression'
+ const expressions=[mouthPose(32,11.8,7.1,4.5,1),mouthPose(18,-2.6,15,.5,2)]
+ for(const key of ['position','normal']){
+  lips.geometry.morphAttributes[key]=expressions.map(parts=>new T.Float32BufferAttribute(
+   parts.flatMap(g=>Array.from(g.attributes[key].array)),3))
+ }
+ for(const parts of expressions)for(const part of parts)part.dispose()
+ lips.updateMorphTargets()
  // Sweep the front from a high side part. Darker underlayers and fine
  // loose strands keep the fringe separate from the temples in profile.
  surface(sculpt,48,22,(u,v)=>{
@@ -182,10 +209,13 @@ function passengerPortrait(head){
   sweep(sculpt,[[k*94,38,66],[k*84,-7,65],[k*89,-47,51],[k*86,-74,55]],1.65,0x2a1416,0x814f32)
  }
  skin(bust,sculpt)
- const eyes=skin(bust,lids)
- return (t,smile=0)=>{
+ return (t,smile=0,startle=0,look=0,breath=0,alert=0)=>{
   lips.morphTargetInfluences[0]=smile
+  lips.morphTargetInfluences[1]=breath
+  brow.morphTargetInfluences[0]=startle
   const blink=min(abs(1.57-t%5.9),abs(4.9-t%8.8))
-  eyes.scale.y=.06+(.94-.117*smile)*clamp(blink/.115)
+  eyes.scale.y=.06+(.94-.117*smile+.31*startle)*max(alert,clamp(blink/.115))
+  iris.repeat.y=eyes.scale.y
+  iris.offset.set((6.4*look-.9)/64,.5+(5.5*look-1.6)/64)
  }
 }

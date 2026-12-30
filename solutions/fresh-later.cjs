@@ -316,7 +316,10 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  await tap(w/2,h/2);await tick(22)
  assert(await E(()=>!!window.ronLock.skip&&!thirdComplete()))
  await shot('return')
- await tick(55)
+ await tick(39)
+ await require('./portrait.cjs')(E,true)
+ await tick(28)
+ await require('./portrait.cjs')(E)
  const end=(await state()).ch3
  assert(end.done&&end.carry===3&&end.now&&end.envelope)
  assert(await E(()=>!volatile&&!restored&&$('shComplete').getClientRects().length>0&&$('shComplete').textContent==='03:18　·　End of demo'))

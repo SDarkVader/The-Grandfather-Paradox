@@ -1,0 +1,45 @@
+{
+  "version": "0.11.7",
+  "build": "94a4ef06a1ec",
+  "sha256": "e900866316c6468285f0cd58f9b7de6555f63485d168fe21d80ce401f82e60e4",
+  "apkSha256": "87e88ae6502d02aa880cf92fcb7d9b7e9fc04f5d0b2ee2dd031b011aca5db068",
+  "viewport": [
+    844,
+    390
+  ],
+  "chromium": "156.0.8078.79",
+  "runs": [
+    {
+      "route": "Direct",
+      "elapsedSeconds": 79.821,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 58,
+        "chapter3": 120,
+        "focuses": 13
+      },
+      "touchDown": 376,
+      "touchUp": 376,
+      "errors": []
+    },
+    {
+      "route": "Two repairs",
+      "elapsedSeconds": 133.101,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 70,
+        "chapter3": 122,
+        "focuses": 13
+      },
+      "touchDown": 466,
+      "touchUp": 466,
+      "errors": []
+    }
+  ]
+}

@@ -253,12 +253,12 @@ function passenger(p){
   lower.quaternion.setFromUnitVectors(down,dir.subVectors(end,joint).normalize())
  }
  const ease=x=>{x=clamp(x);return x*x*(3-2*x)}
- function pose(walk,beat,lit,clock){
+ function pose(walk,beat,lit,clock,recoil=0){
   const moving=ease(walk/.085)*ease((1-walk)/.105)
   const phase=walk*3.5,cycle=phase*PI*2,swing=sin(cycle),stride=cos(cycle)
   const breath=sin(clock*2.12),lift=clamp(beat),offer=clamp(lit)
-  body.position.set(.026*swing*moving,.003*breath+(.015-.046*stride*stride)*moving,.009*offer)
-  body.rotation.y=-stride*.082*moving-.046*offer
+  body.position.set(.026*swing*moving,.003*breath+(.015-.046*stride*stride)*moving,.009*offer-.031*recoil)
+  body.rotation.y=-stride*.082*moving-.046*offer-.065*recoil
   body.rotation.z=.012*swing*moving-.012*offer
   bag.rotation.set(-.12+.18*stride*moving,.48,.04+.08*swing*moving)
   scarf.rotation.set(-.1+.059*sin(clock*2.41)+.08*moving*stride,.07,.045*sin(clock*1.93)-.078*moving)
@@ -276,10 +276,10 @@ function passenger(p){
    if(side>0){
     // Carry low, draw the hand up in an arc, then offer the boat.
     end.set(.244+.081*lift-.047*offer,
-     .722+.459*lift-.078*offer+.006*breath,
-     .193+.102*lift+.078*sin(lift*PI)+.134*offer+.047*stride*moving*(1-lift))
+     .722+.459*lift-.038*offer+.006*breath-.018*recoil,
+     .193+.102*lift+.078*sin(lift*PI)+.074*offer-.04*recoil+.047*stride*moving*(1-lift))
     reach(upper,lower,.267,.239,.39,-1,-.16)
-    hand.rotation.set(-.027+.018*breath,.075-.16*offer,.029-.038*offer)
+    hand.rotation.set(-.027+.018*breath,.075-.38*offer,.029-.038*offer)
    }else{
     end.set(-.192,.843+.008*moving*stride,.135)
     reach(upper,lower,.267,.239,-.46,-.93,-.91)
@@ -289,5 +289,17 @@ function passenger(p){
   }
  }
  pose(0,0,0,0)
- return {root,head,palm,pose}
+ // A second cuff seen at the edge of the shot. Share the existing meshes.
+ // Anchor it at the elbow so the wrist follows an arc as the arm lifts.
+ function reachingArm(parent){
+  const elbow=group(parent)
+  const sleeve=limbs[1].lower.clone(),wrist=limbs[1].hand.clone()
+  elbow.add(sleeve,wrist)
+  sleeve.position.set(0,0,0);sleeve.rotation.set(-PI/2,0,0)
+  wrist.position.set(0,0,.239);wrist.rotation.set(0,0,0)
+  const seat=wrist.getObjectByName('Boat seat')
+  seat.clear();seat.rotation.y=.38
+  return {elbow,wrist,seat}
+ }
+ return {root,head,palm,pose,reachingArm}
 }

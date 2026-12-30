@@ -21,7 +21,7 @@ public class Game extends Activity {
     public void onCreate(Bundle state){
         super.onCreate(state);
         // A prior Pages download must never mask the new APK's built-in game.
-        cached=new File(getFilesDir(),"main-0116.html");
+        cached=new File(getFilesDir(),"main-0117.html");
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         getWindow().setFlags(1024,1024);
         immersive();

@@ -1,4 +1,4 @@
-# Meridian Works 0.11.6 · Android test build
+# Meridian Works 0.11.7 · Android test build
 
 Install Meridian.apk over the same signed Meridian application. Keep the old installation in place to retain its Android WebView storage. Browser and home-screen web saves use a separate origin. This test build keeps the existing profile and timeline IDs and creates a separate Fold/Causeway checkpoint per successful passage.
 
@@ -35,4 +35,4 @@ The launcher stores the witnessed history with the original player, timeline and
 
 The platform release, the return sequence and the demo checkpoint are distinct states. Resume from the checkpoint when adding a later chapter. Keep the player, crossing, previous choices and checkpoint on the same timeline. A save made during the return has earned the transition and can replay it. The Story Map recognises an older completed save separately so earned progress stays visible before the new sequence.
 
-See the [0.11.6 verification report](../verification/0.11.6.md) for coverage and the [test directory](../solutions/0.11.6/) for route details and proof frames. The latter contains spoilers.
+See the [0.11.7 verification report](../verification/0.11.7.md) for the closing scene, fresh runs and update checks. The [test directory](../solutions/0.11.7/) contains spoilers, including the final shot.

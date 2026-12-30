@@ -294,8 +294,15 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
   await go()
   assert(await E(()=>!!window.ronLock.skip&&!s.ch3.now&&s.ch3.carry===3))
   await surface.locator('#skip').tap();await tick(3)
- }else await tick(76)
+ }else{
+  await tick(61)
+  await require('../solutions/portrait.cjs')(E,true)
+  await tick(28)
+ }
+ const portrait=await require('../solutions/portrait.cjs')(E)
  await go()
+ await tick(2)
+ assert.deepEqual(await require('../solutions/portrait.cjs')(E),portrait,'camera moved after resume')
  const end=(await state()).ch3
  assert(end.done&&end.carry===3&&end.now&&end.envelope)
  assert(await E(()=>!!$('shComplete').getClientRects().length))

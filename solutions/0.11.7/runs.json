@@ -1,0 +1,248 @@
+[
+  {
+    "route": "Direct",
+    "meta": {
+      "version": "0.11.7",
+      "build": "94a4ef06a1ec",
+      "sha256": "e900866316c6468285f0cd58f9b7de6555f63485d168fe21d80ce401f82e60e4"
+    },
+    "apkSha256": "87e88ae6502d02aa880cf92fcb7d9b7e9fc04f5d0b2ee2dd031b011aca5db068",
+    "chromium": "156.0.8078.79",
+    "viewport": [
+      844,
+      390
+    ],
+    "elapsedSeconds": 79.821,
+    "initialSlots": 0,
+    "finalSlots": 1,
+    "sameSlot": true,
+    "navigations": 1,
+    "stats": {
+      "chapter2": 58,
+      "chapter3": 120,
+      "focuses": 13
+    },
+    "touchDown": 376,
+    "touchUp": 376,
+    "report": [
+      [
+        "Empty profile 0.11.7 94a4ef06a1ec",
+        0
+      ],
+      [
+        "Story opening complete",
+        2
+      ],
+      [
+        "First mechanism and transfer",
+        18
+      ],
+      [
+        "Chapter I · waterworks transfer",
+        28
+      ],
+      [
+        "Chapter I · cast and components carried",
+        60
+      ],
+      [
+        "Chapter I · transit and power recovery",
+        83
+      ],
+      [
+        "Chapter I · delivery and assembly",
+        117
+      ],
+      [
+        "Chapter I · drive, seat and door",
+        152
+      ],
+      [
+        "Chapter I · engine installation and transfer",
+        167
+      ],
+      [
+        "Chapter I · first departure and arrival",
+        180
+      ],
+      [
+        "Chapter I investigation and return camera passed",
+        187
+      ],
+      [
+        "Chapter I crossing and Chapter II entry button passed",
+        194
+      ],
+      [
+        "Chapter II · bridge load {\"shock\":0.6284695533822086,\"heat\":0.9764977228924907,\"drift\":0.968023967078171,\"wet\":false,\"hot\":false,\"late\":false,\"active\":true}",
+        195
+      ],
+      [
+        "Chapter II · crossing and arrival",
+        196
+      ],
+      [
+        "Chapter II complete · Chapter III offered",
+        253
+      ],
+      [
+        "Chapter III · arrival",
+        255
+      ],
+      [
+        "Chapter III · crossing loads {\"history3\":{\"shock\":0.6284695533822086,\"heat\":0.9764977228924907,\"drift\":0.968023967078171,\"wet\":false,\"hot\":false,\"late\":false,\"active\":true},\"drive3\":{\"coast\":0.18441546049659138,\"bench\":0.2934931069125196,\"arch\":0.27796889283946863,\"ring\":[0.5756083903944097,1.1512836391872014,1.0665684880837591]}}",
+        255
+      ],
+      [
+        "Chapter III · remote gauges {\"released3\":{\"coast\":0.7879498066941751,\"bench\":0.8998334365559914,\"arch\":0.9676504214693528},\"settled3\":{\"coast\":0.9906412623959694,\"bench\":0.9909251902662966,\"arch\":0.9887062934046422}}",
+        353
+      ],
+      [
+        "Chapter III complete · return and same timeline verified",
+        373
+      ],
+      [
+        "Story Map · saved at the demo boundary",
+        376
+      ],
+      [
+        "All contacts trusted, no page errors",
+        376
+      ]
+    ],
+    "errors": []
+  },
+  {
+    "route": "Two repairs",
+    "meta": {
+      "version": "0.11.7",
+      "build": "94a4ef06a1ec",
+      "sha256": "e900866316c6468285f0cd58f9b7de6555f63485d168fe21d80ce401f82e60e4"
+    },
+    "apkSha256": "87e88ae6502d02aa880cf92fcb7d9b7e9fc04f5d0b2ee2dd031b011aca5db068",
+    "chromium": "156.0.8078.79",
+    "viewport": [
+      844,
+      390
+    ],
+    "elapsedSeconds": 133.101,
+    "initialSlots": 0,
+    "finalSlots": 1,
+    "sameSlot": true,
+    "navigations": 1,
+    "stats": {
+      "chapter2": 70,
+      "chapter3": 122,
+      "focuses": 13
+    },
+    "touchDown": 466,
+    "touchUp": 466,
+    "report": [
+      [
+        "Empty profile 0.11.7 94a4ef06a1ec",
+        0
+      ],
+      [
+        "Story opening complete",
+        2
+      ],
+      [
+        "First mechanism and transfer",
+        18
+      ],
+      [
+        "Chapter I · waterworks transfer",
+        28
+      ],
+      [
+        "Chapter I · cast and components carried",
+        60
+      ],
+      [
+        "Chapter I · transit and power recovery",
+        83
+      ],
+      [
+        "Chapter I · delivery and assembly",
+        117
+      ],
+      [
+        "Chapter I · drive, seat and door",
+        152
+      ],
+      [
+        "Chapter I · engine installation and transfer",
+        167
+      ],
+      [
+        "Chapter I · first departure and arrival",
+        180
+      ],
+      [
+        "Chapter I · collision witnessed and workshop reopened",
+        210
+      ],
+      [
+        "Chapter I · backflow, recorder release and transfer",
+        235
+      ],
+      [
+        "Chapter I · collapse witnessed and workshop reopened",
+        249
+      ],
+      [
+        "Chapter I · corrected refit earned Chapter II on the original timeline",
+        270
+      ],
+      [
+        "Chapter II · bridge load {\"shock\":0.8940116701102214,\"heat\":0.7986378267350793,\"drift\":0.9252904834661452,\"wet\":true,\"hot\":false,\"late\":true,\"active\":true}",
+        271
+      ],
+      [
+        "Chapter II · crossing and arrival",
+        272
+      ],
+      [
+        "Chapter II · first engine rejected at tine",
+        294
+      ],
+      [
+        "Chapter II · first engine rejected at vane",
+        310
+      ],
+      [
+        "Chapter II · first engine rejected at ring",
+        328
+      ],
+      [
+        "Chapter II complete · Chapter III offered",
+        341
+      ],
+      [
+        "Chapter III · arrival",
+        343
+      ],
+      [
+        "Chapter III · crossing loads {\"history3\":{\"shock\":0.8940116701102214,\"heat\":0.7986378267350793,\"drift\":0.9252904834661452,\"wet\":true,\"hot\":false,\"late\":true,\"active\":true},\"drive3\":{\"coast\":0.3964514173507955,\"bench\":0.16618286545247782,\"arch\":0.2579925862709361,\"ring\":[0.6751649992161625,0.9783963312844648,1.2510410279593598]}}",
+        343
+      ],
+      [
+        "Chapter III · remote gauges {\"released3\":{\"coast\":0.7675500999822631,\"bench\":0.875909115550696,\"arch\":0.9726877419571994},\"settled3\":{\"coast\":0.9932708655392223,\"bench\":0.9949969749251286,\"arch\":0.9903693460443926}}",
+        443
+      ],
+      [
+        "Chapter III complete · return and same timeline verified",
+        463
+      ],
+      [
+        "Story Map · saved at the demo boundary",
+        466
+      ],
+      [
+        "All contacts trusted, no page errors",
+        466
+      ]
+    ],
+    "errors": []
+  }
+]

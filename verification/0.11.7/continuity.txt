@@ -1,0 +1,61 @@
+0.11.6 reference frames
+natural eye separation 35.4px 9.1% of height
+PASS 0.11.6 5ce9e3fa93f8 844 390 same terminal pose and timeline
+natural eye separation 61.6px 8.0% of height
+PASS 0.11.6 5ce9e3fa93f8 1024 768 same terminal pose and timeline
+
+0.11.7 viewport width 844
+natural eye separation 50.2px 12.9% of height
+natural post-tap eye separation 50.3px 12.9% of height
+natural title resume eye separation 50.0px 12.8% of height
+natural cold reload eye separation 50.0px 12.8% of height
+interrupted + Skip eye separation 50.1px 12.8% of height
+interrupted + Skip post-tap eye separation 50.2px 12.9% of height
+interrupted + Skip title resume eye separation 50.0px 12.8% of height
+interrupted + Skip cold reload eye separation 50.0px 12.8% of height
+PASS 0.11.7 94a4ef06a1ec 844 390 same terminal pose and timeline
+
+0.11.7 viewport width 1024
+natural eye separation 72.8px 9.5% of height
+natural post-tap eye separation 73.0px 9.5% of height
+natural title resume eye separation 72.6px 9.5% of height
+natural cold reload eye separation 72.6px 9.5% of height
+interrupted + Skip eye separation 72.7px 9.5% of height
+interrupted + Skip post-tap eye separation 72.8px 9.5% of height
+interrupted + Skip title resume eye separation 72.6px 9.5% of height
+interrupted + Skip cold reload eye separation 72.6px 9.5% of height
+PASS 0.11.7 94a4ef06a1ec 1024 768 same terminal pose and timeline
+
+0.11.7 viewport width 667
+natural eye separation 41.2px 12.9% of height
+natural post-tap eye separation 41.3px 12.9% of height
+natural title resume eye separation 41.1px 12.8% of height
+natural cold reload eye separation 41.1px 12.8% of height
+interrupted + Skip eye separation 41.1px 12.8% of height
+interrupted + Skip post-tap eye separation 41.2px 12.9% of height
+interrupted + Skip title resume eye separation 41.1px 12.8% of height
+interrupted + Skip cold reload eye separation 41.1px 12.8% of height
+PASS 0.11.7 94a4ef06a1ec 667 320 same terminal pose and timeline
+
+0.11.7 viewport width 915
+natural eye separation 53.0px 12.9% of height
+natural post-tap eye separation 53.1px 12.9% of height
+natural title resume eye separation 52.9px 12.8% of height
+natural cold reload eye separation 52.9px 12.8% of height
+interrupted + Skip eye separation 52.9px 12.8% of height
+interrupted + Skip post-tap eye separation 53.0px 12.9% of height
+interrupted + Skip title resume eye separation 52.9px 12.8% of height
+interrupted + Skip cold reload eye separation 52.9px 12.8% of height
+PASS 0.11.7 94a4ef06a1ec 915 412 same terminal pose and timeline
+
+Upgrade checks
+natural eye separation 35.4px 9.1% of height
+0.11.7 complete after update eye separation 50.0px 12.8% of height
+0.11.7 cold start eye separation 50.0px 12.8% of height
+PASS 0.11.6 completed save through 0.11.7 update and restart
+PASS 0.11.6 → current game update callback and unchanged active checkpoint
+PASS 667 320 pad edge + simultaneous 8px/50px look, speed and release
+PASS 844 390 pad edge + simultaneous 8px/50px look, speed and release
+PASS 915 412 pad edge + simultaneous 8px/50px look, speed and release
+PASS 1024 768 pad edge + simultaneous 8px/50px look, speed and release
+Bundled game boot, update during play and restored WebGL passed in Chromium
