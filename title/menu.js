@@ -325,7 +325,24 @@ function launch(){
    const next=node('button','primary',chapterII.label(slot)+'  ›')
    next.id='nextChapter'
    next.style.cssText='position:absolute;bottom:8%;right:6%;z-index:1000;padding:14px 26px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
-   next.onclick=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}
+   const cross=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}
+   // Chromium can omit the compatibility click immediately after the brake drag.
+   let press=null
+   next.onpointerdown=e=>{
+    if(e.pointerType==='touch')press=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
+   }
+   next.onpointercancel=()=>{press=null}
+   next.onpointermove=e=>{
+    if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>=14)press=null
+   }
+   next.onpointerup=e=>{
+    if(press?.id!==e.pointerId)return
+    const {x,y}=press;press=null
+    if(Math.hypot(e.clientX-x,e.clientY-y)<14&&next.contains(document.elementFromPoint(e.clientX,e.clientY)))cross()
+   }
+   next.onclick=e=>{
+    if(!e.detail||e.pointerType!=='touch'&&!e.sourceCapabilities?.firesTouchEvents)cross()
+   }
    document.body.append(next)
   },
   ready(){

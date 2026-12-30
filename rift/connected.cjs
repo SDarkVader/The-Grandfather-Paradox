@@ -247,6 +247,11 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  await go()
  const end=(await state()).ch3
  assert(end.done&&end.carry===2&&end.envelope)
+ assert(await E(()=>!!$('shComplete').getClientRects().length))
+ assert(await E(alt=>{
+  const mounted=k=>ch3Stations.platSt.p.getObjectByName('mounted-'+k)?.visible
+  return mounted('arch')&&mounted('ash')&&mounted('weight')===alt&&mounted('spare')===!alt
+ },!!process.env.ALT))
  if(apk){
   assert(await p.evaluate(()=>playing().state.witnessed&&chapterII.label(playing()).startsWith('Chapter III')))
   assert(await p.evaluate(()=>saveForExit()))

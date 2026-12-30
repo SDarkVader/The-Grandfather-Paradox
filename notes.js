@@ -71,7 +71,7 @@ function annotations(){
      return say('bed'+S.cycle,S.cycle?'Her voice is fading. I can still hear the train.':'Father stood here once. His hands left dark patches on the brass.')
    }
    if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
-   if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
+   if(S.shellFit)return say('sill','The hull took its own weight. I felt the last bolt go home through the soles of my boots.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
    if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
    if(S.cast)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')

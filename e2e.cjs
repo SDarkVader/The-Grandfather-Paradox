@@ -191,7 +191,10 @@ async function main(){
   await g.locator('#close').tap()
   assert.equal(await g.locator('#info').isVisible(),false)
   console.log('Unobstructed workshop and dated field journal passed')
-  assert(await g.evaluate('S.keelFit&&S.ringTrue&&S.dock&&!S.stuck.some(Boolean)&&!S.shellFit&&!S.canopyFit&&!S.seatFit&&!assemblyOpen()'))
+  // This legacy shortcut grants the finished rim before the shell exists.
+  // It must start in inventory, with no duplicate mesh at the dock.
+  assert(await g.evaluate(`S.rimTaken&&S.raceReady&&!S.ringTrue&&!$('rimPocket').hidden&&!visible(scene.getObjectByName('Drive ring'))`))
+  assert(await g.evaluate('S.keelFit&&S.dock&&!S.stuck.some(Boolean)&&!S.shellFit&&!S.canopyFit&&!S.seatFit&&!assemblyOpen()'))
   await capture('build-pod-phone')
   // Lift the actual rear bulkhead from the starting view with one finger.
   await p.touchscreen.tap(...await g.evaluate('project(grip(controls.find(c=>c.id==="fin1"))).toArray()'))

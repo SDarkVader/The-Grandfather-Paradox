@@ -89,10 +89,23 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 #skipFilm{position:fixed;z-index:10001;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:44px;border-radius:24px;gap:7px;display:flex;justify-content:center;align-items:center;font:small-caps 17px Georgia;letter-spacing:1px;border-color:#7da7a5;box-shadow:inset 0 0 0 3px #061921,inset 0 0 0 4px #496360}
 #skipFilm svg{width:17px;color:#fcbb6e}
 #wide{width:auto;padding:0 16px;border-radius:24px;font:small-caps 600 15px Georgia,serif;letter-spacing:1.5px}
+#rimPocket{
+ position:fixed;left:9%;top:53%;transform:translate(-50%,-50%);pointer-events:none;
+ display:grid;justify-items:center;align-items:center;grid-template-rows:1fr auto 1fr;
+ width:clamp(72px,9vw,88px);padding:4px 0;border:1px solid #789b9e;border-radius:6px;
+ background:radial-gradient(ellipse at center,#173641,#04141df2 80%);
+ box-shadow:inset 0 0 0 2px #03111a,0 2px 5px #0007;color:#ffe6b6;
+ font:600 clamp(12px,1.55vw,14px)/1.16 Georgia,serif;white-space:nowrap
+}
+#rimPocket small{color:#b6eeeb;font:600 clamp(10px,1.24vw,11px)/1 system-ui;letter-spacing:.06em}
+#rimPocket svg{height:clamp(25px,9vh,40px);width:auto;aspect-ratio:54/48}
 </style>
 <body><script>window.workbench={"cast":true,"run":false,"travel":0,"era":"now","trace":[],"coreFit":false,"scout":false,"used":{"rail0":true,"rail1":true,"catch":true,"weight3":true,"weight5":true,"weight2":true,"feed":true,"fork":true,"bob":true,"ladle":true,"dieRear":true,"dieFront":true,"dieSlide":true,"casting":true,"weight4":true,"counter":true,"traverse":true,"hoistLine":true,"brakeLine":true,"clevis":true,"fin3":true,"fin1":true,"fin2":true,"fin4":true,"canopy":true,"hatch":true,"couch":true,"seatback":true,"keel":true,"ringRail":true,"spin":true,"padL":true,"padR":true},"cycle":0,"records":[],"incident":null,"outcome":null,"fabricated":false,"calibrated":{},"evidence":false,"witnessed":false,"pastWater":0,"returnWater":0,"futureDry":false,"primed":false,"receiver":0,"throat":0,"fieldL":1.14,"fieldR":1.14,"beamPower":false,"mirrorSeat":[0,4,5],"mirrorTilt":[-0.5235987755982988,1.5707963267948966,-0.7853981633974483],"shadeFit":false,"cellFit":false,"stitch":0,"cellSpills":0,"pleats":[[-2.34,0],[-0.89,-0.63],[-1.48,0.47],[0.28,-0.75],[1.58,-0.21],[0.83,0.62],[2.34,0]],"inlet":6,"returning":3,"pans":[0,1,2,1,0],"trip":false,"reset":0,"feed":true,"locked":true,"keelEarned":true,"stroke":1,"panSlot":[0,1,0,0,1],"sun":0.4178108610258996,"luna":0.5465762733446747,"fork":0.372,"seatEarned":true,"dieRear":1.48,"dieFront":-1.48,"dieSlide":0,"pitcher":0,"bronze":1,"cured":1,"extract":0.6,"keelFit":true,"ks":3.35,"seatFit":true,"chair":1.06,"cs":1.25,"weightHung":true,"mass":1.6,"ringFit":true,"rail":1.87,"spin":15.518044009186918,"padL":0.22,"padR":0.31,"ringTrue":true,"cable":0,"clevis":0.7399999999999999,"dock":true,"height":[1.8960000000000001,1.344,0.792,0.24],"stuck":[true,true,true,true],"shellFit":true,"canopyFit":true,"visor":0,"roofDrop":1.08,"leverA":0.2,"leverB":0.2,"stage":6,"bx":1.774,"bv":0,"brake":0,"weight":true,"delivery":1,"raiser":0,"by":0,"pastFixed":false,"ramLift":0,"ramVel":0,"spill":0,"sluice":0,"iceSplit":false,"lampRaft":0,"basinLevel":0,"spindle":0.75,"cheekL":0,"cheekR":0,"sealA":0,"sealB":0,"collar":-1.2,"coreSpin":0,"coreStroke":0,"hubTravel":0,"boarded":false,"beltL":0,"beltR":0,"glassDraw":0,"trim":-1,"rpm":0,"throttle":0,"dwell":0,"scoutLift":0,"burst":false,"clipY":0,"overruns":0,"massRadius":-1,"springSeat":-1,"coolingPath":-1,"slugL":-1,"slugR":-1,"negative":null,"seen":[5,0,1,2,4,3]}</script>
-<div id="rimPocket" hidden style="position:fixed;pointer-events:none;left:9%;top:53%;transform:translate(-50%,-50%);text-align:center;background:#06171ee8;border:1px solid #739796;border-radius:6px;padding:6px;color:#ffebc8;font:10px Georgia;letter-spacing:1px">
-<svg width="50" height="46" viewBox="0 0 54 48" style="display:block;margin:auto" fill="none"><circle cx="27" cy="25" r="18" stroke="#ac7847" stroke-width="7"/><circle cx="27" cy="25" r="20" stroke="#fae5ac" stroke-width="2"/><circle cx="27" cy="25" r="17" stroke="#182428" stroke-width="5" stroke-dasharray="2 6.9"/><path d="M20 6h14" stroke="#df7348" stroke-width="6"/></svg>TRUED RIM</div>
+<div id="rimPocket" hidden>
+<small>Inventory</small>
+<svg viewBox="0 0 54 48" aria-hidden="true"><circle cx="27" cy="25" r="18" stroke="#ac7847" stroke-width="7"/><circle cx="27" cy="25" r="20" stroke="#fae5ac" stroke-width="2"/><circle cx="27" cy="25" r="17" stroke="#182428" stroke-width="5" stroke-dasharray="2 6.9"/><path d="M20 6h14" stroke="#df7348" stroke-width="6"/></svg>
+<span id="rimLabel">Cast rim</span>
+</div>
 <button id=skipFilm hidden aria-label="Skip animation">Skip<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4L13 10L3 16Z M16 4V16"/></svg></button><div id=glass></div><div id=dots></div><div id=pins></div>
 <div id=memory hidden></div>
 <button hidden id=workFace></button><header><button id=back aria-label="Release lens"></button><button id=wide hidden aria-label="Wide view">Wide</button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
@@ -5272,6 +5285,12 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
     rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
+  // Early builds could mark a drive fitted before its housing existed.
+  // Keep the earned part, never leave it suspended in an empty berth.
+  if(S.ringTrue&&!S.shellFit&&!S.coreFit){
+    Object.assign(S,{cast:true,castCollected:true,rimLoaded:true,ringFit:true,rail:1.87,
+      raceReady:true,rimTaken:true,ringTrue:false})
+  }
   // Upgrade the original parked height only before the hoist becomes usable.
   if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
   if(!S.canopyFit)S.visor=1.72
@@ -5285,7 +5304,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   // Reconstruct a parked shop immediately when loading a completed save.
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
-  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue||S.rimTaken),keelPark=Number(S.keelFit)
+  let mastPark=Number(S.canopyFit),keelPark=Number(S.keelFit)
   let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
@@ -5736,7 +5755,34 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     },end:()=>{if(S.roofDrop>.991&&S.ringTrue&&S.shellFit&&S.weightHung){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
-  const axle=group(pod,-6.58,1.14,-1.62),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  // West wall, immediately north of the winding cupboard. Machine coordinates
+  // run along the wall (-Z). Keep the rail travel in legacy save units.
+  const benchX=-8.24,benchY=1.62,benchZ=-1.71
+  const axle=group(pod,benchX,benchY,benchZ-pod.position.z)
+  axle.name='Wall lathe';axle.rotation.y=pi/2
+  const skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  rotor.name='Drive ring'
+  const bedLens=[-4.98,benchY,-1.39,pi/2,2.56,4.35,benchX,0,3.02]
+  axle.userData.workLens=bedLens
+  const lathe=(part,control)=>bind(part,{...control,lens:bedLens})
+  const backing=group(axle,-.32,0,-.42)
+  box(backing,carbon,0,0,-.22,3.39,2.03,.55)
+  box(backing,green,0,0,.074,3.31,1.96,.099)
+  for(const sign of [-1,1]){
+    box(backing,nickel,0,sign*.95,.148,3.33,.047,.08)
+    box(backing,titanium,sign*1.61,0,.15,.07,1.91,.09)
+    for(let i=-3;i<=3;i++)bolt(backing,i*.48,sign*.85,.15)
+  }
+  // Cast uprights carry the load to the sill, clear of the glazing.
+  for(const x of [-1.29,1.29]){
+    box(backing,carbon,x,-1.22,-.153,.16,.77,.32)
+    box(backing,titanium,x,-1.257,.021,.051,.58,.042)
+    box(backing,steel,x,-1.556,-.15,.34,.118,.45)
+    bolt(backing,x,-1.48,.056)
+  }
+  box(backing,brass,0,.968,.233,2.61,.09,.28)
+  box(backing,mint,0,.919,.312,2.38,.022,.051)
+  batch(backing,true)
   const ringGold=mat(0xb99563,55)
   const halo=ring(rotor,ringGold,0,0,0,.563,.081)
   for(let h of [-.061,.061])ring(rotor,nickel,0,0,h,.565,.023)
@@ -5744,7 +5790,14 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   box(axle,carbon,0,-.361,-.221,.537,.774,.217)
   cyl(axle,titanium,0,0,-.178,.447,.139,'z')
   cyl(axle,carbon,0,0,-.071,.347,.114,'z')
-  const fly=wheel(axle,0,0,-.021,.462,6,nickel)
+  // Three independent chuck jaws read as empty tooling without the casting.
+  const fly=group(axle,0,0,-.021)
+  for(let j=0;j<3;j++){
+    const jaw=group(fly);jaw.rotation.z=j*tau/3
+    box(jaw,steel,0,.278,0,.126,.419,.093)
+    box(jaw,nickel,0,.431,.087,.103,.095,.136)
+    bolt(jaw,0,.267,.052)
+  }
   const rotorLamp=cyl(axle,carbon,0,0,.112,.073,.082,'z')
   for(let i of [0,1]){
     const s=i?1:-1, target=i?.31:.22, key=i?'padR':'padL',arm=group(bearingCage)
@@ -5758,7 +5811,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       ring(socket,enamel,0,0,.002,.069,.012)
       cyl(socket,nickel,0,0,.025,.029,.061,'z')
       socket.add(eccentric)
-      bind(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+      lathe(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
         enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
         tap(){
           if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
@@ -5766,9 +5819,9 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         }})
     }else cyl(arm,coral,0,0,.111,.088,.076,'z')
     box(arm,nickel,0,0,.161,.019,.154,.011)
-    bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
+    lathe(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[0,0,s],
       enabled:()=>S.ringFit&&(!i||S.brakeCam===2)&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
-      hit:()=>[-6.58+s*(1.056-S[key]),1.14,-.46,.104],
+      hit:()=>[benchX+.16,benchY,benchZ-s*(1.056-S[key]),.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
   }
@@ -5776,23 +5829,25 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
   const seized=()=>S.padL>.274||S.padR>.364
   const railStock=group(axle,-.68,-.693,0)
-  // Both saddles share a bolted plinth on the west side of the works.
   for(const x of [-1.36,0]){
-    box(axle,green,x,-.94,-.14,.39,.4,.41)
-    box(axle,carbon,x,-1.08,-.14,.64,.12,.63)
-    for(const s of [-1,1])cyl(axle,nickel,x+s*.24,-1,.06,.036,.072)
+    box(axle,green,x,-.76,-.14,.18,.23,.41)
+    bolt(axle,x,-.765,.075)
   }
-  plaque(axle,'JOURNAL   /   TRUING',-.68,-.695,.116,1.21)
-  const saddle=group(axle,-1.21,-.56,.03)
-  for(const s of [-1,1])cyl(saddle,brass,s*.23,-.015,0,.083,.32,'z')
-  bind(saddle,{id:'loadRim',station:4,kind:'tap',name:'Casting saddle',
-    enabled:()=>S.cast&&!S.rimLoaded&&!S.ringTrue&&window.castOnRail,
-    tap(){S.rimLoaded=true;sfx('heavy',4);announce('Cast rim · on saddle')}})
+  plaque(axle,'JOURNAL   /   TRUING',-.68,-.815,.116,1.12)
+  const saddle=group(axle,-1.21,0,.09)
+  // The cradle bears the casting all the way to the chuck.
+  box(skid,steel,0,-.659,.074,.691,.078,.205)
+  for(const s of [-1,1]){
+    box(skid,nickel,s*.23,-.636,.013,.108,.105,.112)
+    cyl(skid,brass,s*.23,-.602,.075,.061,.31,'z')
+  }
+  ring(saddle,steel,0,0,-.331,.56,.015)
+  for(let j=0;j<4;j++)box(saddle,brass,.56*cos(j*pi/2),.56*sin(j*pi/2),-.302,.062,.062,.032)
   box(railStock,carbon,0,0,0,1.81,.082,.203)
   cyl(railStock,nickel,0,.042,0,.027,1.83,'x')
-  bind(skid,{id:'ringRail',station:4,kind:'pull',axis:[1,0,0],name:'Cast rim',
+  lathe(skid,{id:'ringRail',station:4,kind:'pull',axis:[0,0,-1],name:'Cast rim',
     enabled:()=>S.cast&&S.rimLoaded&&!S.ringFit,get:()=>S.rail*1.21/1.87,
-    hit:()=>[-7.79+S.rail*1.21/1.87,1.712,-.54,.13],
+    hit:()=>[benchX+.1,benchY+.562,benchZ+1.21-S.rail*1.21/1.87,.13],
     set:v=>{S.rail=cl(v*1.87/1.21,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
@@ -5801,7 +5856,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     S.spin=next
     if(S.brakeCam===2&&Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
   }
-  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-6.58,1.14,-.57],name:'Drive rim',
+  lathe([rotor,fly],{id:'spin',station:4,kind:'turn',axis:[1,0,0],origin:[benchX+.052,benchY,benchZ],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
@@ -5812,9 +5867,18 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     },end:()=>{inHand=false}})
   // Withdraw the rim off the mandrel before offering it up to the port flange.
   // Old saves already marked ringTrue have passed this operation.
-  const flange=group(pod,-1.94,1.52,1.14)
+  // The port socket follows the actual hull cheek. Its sleeve penetrates
+  // the curved skin. A broad shoulder captures the outside edge of the ring.
+  const flange=group(mould.shells[1],-2.36,1.63,0)
   flange.name='Drive flange'
-  flange.rotation.y=-.72
+  flange.rotation.y=-pi/2
+  cyl(flange,green,0,0,-.224,.691,.433,'z')
+  ring(flange,titanium,0,0,-.002,.665,.034)
+  for(let i=0;i<8;i++){
+    const clip=group(flange);clip.rotation.z=(i+.5)*pi/4
+    box(clip,steel,0,.66,.039,.066,.097,.108)
+    bolt(clip,0,.67,.092)
+  }
   cyl(flange,carbon,0,0,-.132,.518,.265,'z')
   ring(flange,nickel,0,0,.018,.487,.022)
   const witnesses=[]
@@ -5826,35 +5890,48 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const liftGrip=group(rotor,0,.564,.093)
   cyl(liftGrip,coral,0,0,0,.049,.32,'x')
 
-  bind(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
+  lathe(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
     enabled:()=>S.raceReady&&!S.rimTaken&&!inHand,get:()=>liftBy,
     set(v){liftBy=cl(v,0,.39)},end(cancelled){
       if(!cancelled&&liftBy>.32){S.rimTaken=true;sfx('keeper',4);announce('Trued ring · carried')}
       liftBy=0
     }})
-  let liftBy=0,carrying=false,travelToFlange=1
-  const offer=V(),destination=flange.position.clone()
-  // Use the plane through the socket so the projected release and the
-  // actual socket coincide at every aspect ratio and inspection zoom.
-  const contact=()=>{
-    if(!inspection?.dockFace)return flange.getWorldPosition(V())
-    const p=V(-.82,-.06,.5).unproject(cam),d=p.sub(cam.position)
-    return cam.position.clone().addScaledVector(d,(destination.z+pod.position.z-cam.position.z)/d.z)
+  let liftBy=0,seatTime=1
+  const portLens=[-5.19,1.63,1,-pi/2,2.53,4.1,-2.36,0,2.7]
+  flange.userData.workLens=portLens
+  // Pocket and socket lie in one touch plane. A missed or cancelled
+  // drop never creates a world object or removes the inventory item.
+  function transfer(target,id,lens,enabled,fit){
+    const contact=()=>{
+      const at=target.getWorldPosition(V())
+      if(inspection?.recess!==lens)return at
+      const ray=V(-.82,-.06,.5).unproject(cam).sub(cam.position)
+      return cam.position.clone().addScaledVector(ray,(at.x-cam.position.x)/ray.x)
+    }
+    let offered=false
+    bind(target,{id,station:4,name:id==='loadRim'?'Casting saddle':'Drive flange',
+      lens,inventory:true,kind:'plane',axis:[1,0,0],enabled,origin:contact,hit:contact,
+      get:()=>Number(!enabled()),
+      start(){offered=false},
+      move(delta){
+        const at=contact().add(delta),screen=project(at)
+        const socket=target.getWorldPosition(V())
+        // Accept the centre of the held part or the finger above it.
+        offered=at.distanceTo(socket)<.29||drag.startPoint.clone().add(delta).distanceTo(socket)<.29
+        const icon=$('rimPocket')
+        icon.style.left=screen.x+'px';icon.style.top=screen.y+'px'
+      },
+      end(cancel){
+        const icon=$('rimPocket')
+        icon.style.left='';icon.style.top=''
+        if(!cancel&&offered&&enabled()){fit();sfx('keeper',4,.8)}
+        offered=false
+      }})
   }
-  const aligned=()=>offer.distanceTo(destination)<.22
-  bind(flange,{id:'raceSeat',station:4,name:'Drive flange',kind:'plane',axis:[0,0,1],
-    enabled:()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue&&!inHand,
-    hit:contact,origin:contact,get:()=>Number(S.ringTrue),
-    start(){carrying=false},
-    move(d){
-      if(!carrying&&d.length()<.04)return
-      carrying=true;offer.copy(contact()).sub(pod.position).add(d)
-    },
-    end(cancelled){
-      if(carrying&&!cancelled&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
-      else if(carrying)sfx('heavy',4,.35)
-      carrying=false
-    }})
+  transfer(saddle,'loadRim',bedLens,()=>S.cast&&S.castCollected&&!S.rimLoaded&&!S.rimTaken&&!S.ringTrue,
+    ()=>{S.rimLoaded=true;seatTime=0})
+  transfer(flange,'raceSeat',portLens,()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue,
+    ()=>{S.ringTrue=true;S.raceReady=false;S.spin=0;seatTime=0})
   const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
   const dial=tex((c,n)=>{
@@ -5913,7 +5990,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const fixedRig=group(pod)
   for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry,...mould.shells].includes(o))fixedRig.add(o)
   const vehicle=group(pod), carrier=group(vehicle,5,0,0), feet=group(vehicle)
-  vehicle.add(flange,keel,couch,gantry,seatTrack,...mould.shells)
+  vehicle.add(keel,couch,gantry,seatTrack,...mould.shells)
   mesh(feet,new T.CylinderGeometry(.858,.586,.217,12),carbon,0,.23,0)
   for(let i=0;i<4;i++){
     const leg=group(feet)
@@ -6070,21 +6147,24 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       pulleyLine.scale.y=3.29-mass.position.y
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
-      // The stand only retracts after physical transfer to the vehicle.
-      standPark=moveTo(standPark,S.ringTrue||S.rimTaken,dt*1.28)
-      flange.visible=!!(S.shellFit||S.ringTrue)
+      // The socket extends from the cheek while the shell interlock runs.
+      const flangeTravel=S.shellFit?ease(cl(podCycle.age('interlock')/1.05,0,1)):0
+      flange.position.x=-1.81-.55*flangeTravel
+      flange.visible=flangeTravel>0
       liftGrip.visible=!!S.raceReady
-      for(const stud of witnesses)stud.material=S.ringTrue?sky:carrying&&aligned()?opal:danger
-      travelToFlange=moveTo(travelToFlange,1,dt*2.3)
-      if(S.ringTrue&&travelToFlange===1&&rotor.parent!==flange)flange.add(rotor)
-      if(S.rimTaken&&!S.ringTrue&&rotor.parent!==pod)pod.add(rotor)
-      $('rimPocket').hidden=!(S.shellFit&&S.rimTaken&&!S.ringTrue&&inspection?.dockFace&&!carrying)
-      axle.visible=standPark<1
-      axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=S.ringTrue||carrying||S.rimLoaded&&!S.rimTaken
+      for(const stud of witnesses)stud.material=S.ringTrue?sky:opal
+      seatTime=moveTo(seatTime,1,dt*2.8)
+      if(S.ringTrue&&rotor.parent!==flange)flange.add(rotor)
+      const pocket=$('rimPocket'),label=$('rimLabel')
+      const carried=S.rimTaken||S.castCollected&&!S.rimLoaded
+      pocket.hidden=!(carried&&!S.ringTrue&&S.era==='now'&&!filmActive())
+      const caption=S.rimTaken?'Trued rim':'Cast rim'
+      if(!pocket.hidden&&label.textContent!==caption)label.textContent=caption
+      rotor.visible=S.ringTrue||S.rimLoaded&&!S.rimTaken
       eccentric.visible=S.brakeCam===2
       eccentric.rotation.z=-S.padR*5
-      bearingCage.visible=S.ringFit
+      // The pad slides stay bolted to the machine after the part is lifted.
+      bearingCage.position.z=-.37*(1-ease(cl((S.rail-1.52)/.35,0,1)))
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
       skid.position.x=(S.rail-1.87)*1.21/1.87
       if(!inHand&&Math.abs(speed)>.019&&!seized()){
@@ -6092,21 +6172,16 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         speed*=Math.exp(-dt*(.91+error()*4))
       }
       clink=Math.max(0,clink-dt)
-      rotor.rotation.z=fly.rotation.z=S.spin
+      rotor.rotation.z=S.spin
+      if(!S.ringTrue)fly.rotation.z=S.spin
       rotor.rotation.y=S.ringFit?cl(error()*.78,0,.386)*sin(S.spin):0
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
       if(S.raceReady||S.ringTrue){
         rotor.rotation.set(0,0,S.ringTrue?S.spin:0)
-        rotor.position.set(0,liftBy,S.ringTrue?.096:.11)
-        if(carrying||travelToFlange<1){
-          const t=carrying?0:ease(travelToFlange)
-          rotor.rotation.y=flange.rotation.y*t
-          rotor.position.copy(offer).lerp(destination,t)
-          rotor.position.z+=.12*(1-t)+.096*cos(.72)*t
-          rotor.position.x-=.096*sin(.72)*t
-        }
+        rotor.position.set(0,liftBy,S.ringTrue?.078:.11)
       }
-      rotorLamp.material=S.ringTrue||S.raceReady?sky:S.ringFit?danger:carbon
+      rotor.position.z+=.23*(1-ease(seatTime))
+      rotorLamp.material=S.rimTaken||S.ringTrue?carbon:S.raceReady?sky:S.ringFit?danger:carbon
       lightIn.intensity=!vehicle.visible?0:S.run?4.1+sin(clock*2.6):S.shellFit?2.04:1.18
     }
   })
@@ -11894,7 +11969,7 @@ function annotations(){
      return say('bed'+S.cycle,S.cycle?'Her voice is fading. I can still hear the train.':'Father stood here once. His hands left dark patches on the brass.')
    }
    if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
-   if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
+   if(S.shellFit)return say('sill','The hull took its own weight. I felt the last bolt go home through the soles of my boots.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
    if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
    if(S.cast)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')
@@ -12009,14 +12084,14 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['raceSeat','fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
  q.settle=0
 }
 function selectable(c){
- if(c.id==='raceSeat'&&inspection)return false
+ if(c.inventory&&inspection)return false
  if(c.lens||inspection?.recess){
    if(inspection&&inspection.recess!==c.lens)return false
    if(c.lens&&!inspection&&(eye.x-c.lens[6])*Math.sign(c.lens[3])<0)return false
@@ -12037,8 +12112,9 @@ function pick(x,y,hits,touch=false){
    }
    if(nearest)return nearest
  }
- if(inspection?.dockFace&&S.shellFit&&S.rimTaken&&!S.ringTrue&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
-   return controls.find(c=>c.id==='raceSeat'&&validControl(c))
+ if(inspection?.recess&&!$('rimPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
+   const item=controls.find(c=>c.inventory&&c.lens===inspection.recess&&validControl(c))
+   if(item)return item
  }
  if(inspection?.station===window.shadeIndex){
    const shuttle=controls.find(c=>c.id==='weave')
@@ -12109,8 +12185,8 @@ function sightline(){
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
-   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-1.94,1.52,2.14]],
-   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-6.88,1.14,-.62]],
+   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-2.36,1.63,1]],
+   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-8.24,1.62,-1.39]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
@@ -12221,7 +12297,6 @@ function inspectField(i,p,c){
    return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
  }
  if(i===4&&c){
-   if(['fitbrakeCam','loadRim','ringRail','padR','padL','spin','takeRim'].includes(c.id))return [-6.88,1.13,-.57,3.75,1.71,.35]
    if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
    if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
    if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
@@ -12273,7 +12348,6 @@ const faces={
  Pilot:()=>[0,1.75,1.2,pi,2.15,3.32,2.69],
  Front:()=>[0,2.02,6.45,0,4.56,6.3,2.82],
  Cast:()=>[6.7,1.96,-.29,0,2.84,3.42,-2.41],
- Bearing:()=>[-6.88,1.23,2.39,0,2.66,4.32,-.55],
  Ballast:()=>[-1.68,.84,4.65,0,2.2,5.2,2.13],
  Counterweight:()=>[-3.94,1.82,3.4,0,3.1,2.4,.85]
 }
@@ -12285,7 +12359,6 @@ function partFace(id){
  if(['hoistLine','brakeLine','clevis','fithaulDog'].includes(id))return 'Lines'
  if(id==='fin1')return 'Rear'
  if(dockGrips.has(id))return 'Front'
- if(['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'].includes(id))return 'Bearing'
  if(id==='keel')return 'Ballast'
  if(id==='counter')return 'Counterweight'
 }
@@ -12296,7 +12369,7 @@ function setFace(q,f){
  q.fixed=faces[f]();q.settle=0
  if(f==='Pilot')q.station=4
  else if(f==='Front'||f==='Rear')q.station=S.dock?3:4
- else if(['Counterweight','Bearing','Ballast'].includes(f))q.station=4
+ else if(['Counterweight','Ballast'].includes(f))q.station=4
  focus=q.station
 }
 function nextFace(q){
@@ -12305,10 +12378,10 @@ function nextFace(q){
  if(['Beam','Lines'].includes(q.face)&&!S.dock)return q.face==='Beam'?'Lines':'Beam'
  if(q.face==='Pilot')return 'Front'
 
- const list=['Front','Rear','Counterweight','Ballast','Bearing']
+ const list=['Front','Rear','Counterweight','Ballast']
  for(let n=1;n<list.length;n++){
    const f=list[(list.indexOf(q.face)+n)%list.length]
-   if(f==='Rear'&&S.stuck[0]||f==='Bearing'&&S.ringTrue)continue
+   if(f==='Rear'&&S.stuck[0])continue
    if(controls.some(c=>partFace(c.id)===f&&validControl(c)))return f
  }
 }
@@ -12637,7 +12710,17 @@ function release(e){
    save()
  }else if(tap&&!lockedView()&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
-   while(o&&o.userData.id===undefined){if(o.userData.recess)return;o=o.parent}
+   while(o&&o.userData.id===undefined){
+     // Tooling and vehicle share a station index but occupy different walls.
+     // A tap on inert casework must never take us to the pod.
+     if(o.userData.workLens){
+       const tool=controls.find(c=>c.lens===o.userData.workLens&&selectable(c))
+       if(tool&&d.h.distance<range(tool))inspect(tool.station,d.h.point,tool)
+       return
+     }
+     if(o.userData.recess)return
+     o=o.parent
+   }
    if(o){floorTap=null;if(d.h.distance<11.5){
      inspect(o.userData.id,d.h.point)
    }}
@@ -12700,7 +12783,7 @@ function valid(a,b){
  if((Math.max(0,Math.abs(a)-offset)/2.50)**2+((b-(S.dock?1:-.19))/1.94)**2<1)return false
  if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
  if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
- if(!S.rimTaken&&!S.ringTrue&&a> -8.48&&a< -5.21&&b> -1.13&&b< -.29)return false
+ if(a< -7.78&&b> -3.02&&b<.16)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.42||S.cable<1.65&&Math.hypot(a-S.travel*.5,b-1)<1.18))
 }

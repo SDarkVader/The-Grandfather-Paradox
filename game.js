@@ -60,14 +60,14 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['raceSeat','fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
  q.settle=0
 }
 function selectable(c){
- if(c.id==='raceSeat'&&inspection)return false
+ if(c.inventory&&inspection)return false
  if(c.lens||inspection?.recess){
    if(inspection&&inspection.recess!==c.lens)return false
    if(c.lens&&!inspection&&(eye.x-c.lens[6])*Math.sign(c.lens[3])<0)return false
@@ -88,8 +88,9 @@ function pick(x,y,hits,touch=false){
    }
    if(nearest)return nearest
  }
- if(inspection?.dockFace&&S.shellFit&&S.rimTaken&&!S.ringTrue&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
-   return controls.find(c=>c.id==='raceSeat'&&validControl(c))
+ if(inspection?.recess&&!$('rimPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
+   const item=controls.find(c=>c.inventory&&c.lens===inspection.recess&&validControl(c))
+   if(item)return item
  }
  if(inspection?.station===window.shadeIndex){
    const shuttle=controls.find(c=>c.id==='weave')
@@ -160,8 +161,8 @@ function sightline(){
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
-   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-1.94,1.52,2.14]],
-   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-6.88,1.14,-.62]],
+   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-2.36,1.63,1]],
+   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-8.24,1.62,-1.39]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
@@ -272,7 +273,6 @@ function inspectField(i,p,c){
    return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
  }
  if(i===4&&c){
-   if(['fitbrakeCam','loadRim','ringRail','padR','padL','spin','takeRim'].includes(c.id))return [-6.88,1.13,-.57,3.75,1.71,.35]
    if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
    if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
    if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
@@ -324,7 +324,6 @@ const faces={
  Pilot:()=>[0,1.75,1.2,pi,2.15,3.32,2.69],
  Front:()=>[0,2.02,6.45,0,4.56,6.3,2.82],
  Cast:()=>[6.7,1.96,-.29,0,2.84,3.42,-2.41],
- Bearing:()=>[-6.88,1.23,2.39,0,2.66,4.32,-.55],
  Ballast:()=>[-1.68,.84,4.65,0,2.2,5.2,2.13],
  Counterweight:()=>[-3.94,1.82,3.4,0,3.1,2.4,.85]
 }
@@ -336,7 +335,6 @@ function partFace(id){
  if(['hoistLine','brakeLine','clevis','fithaulDog'].includes(id))return 'Lines'
  if(id==='fin1')return 'Rear'
  if(dockGrips.has(id))return 'Front'
- if(['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'].includes(id))return 'Bearing'
  if(id==='keel')return 'Ballast'
  if(id==='counter')return 'Counterweight'
 }
@@ -347,7 +345,7 @@ function setFace(q,f){
  q.fixed=faces[f]();q.settle=0
  if(f==='Pilot')q.station=4
  else if(f==='Front'||f==='Rear')q.station=S.dock?3:4
- else if(['Counterweight','Bearing','Ballast'].includes(f))q.station=4
+ else if(['Counterweight','Ballast'].includes(f))q.station=4
  focus=q.station
 }
 function nextFace(q){
@@ -356,10 +354,10 @@ function nextFace(q){
  if(['Beam','Lines'].includes(q.face)&&!S.dock)return q.face==='Beam'?'Lines':'Beam'
  if(q.face==='Pilot')return 'Front'
 
- const list=['Front','Rear','Counterweight','Ballast','Bearing']
+ const list=['Front','Rear','Counterweight','Ballast']
  for(let n=1;n<list.length;n++){
    const f=list[(list.indexOf(q.face)+n)%list.length]
-   if(f==='Rear'&&S.stuck[0]||f==='Bearing'&&S.ringTrue)continue
+   if(f==='Rear'&&S.stuck[0])continue
    if(controls.some(c=>partFace(c.id)===f&&validControl(c)))return f
  }
 }
@@ -688,7 +686,17 @@ function release(e){
    save()
  }else if(tap&&!lockedView()&&!d.interrupting&&d.button!==2){
    let o=d.h?.object
-   while(o&&o.userData.id===undefined){if(o.userData.recess)return;o=o.parent}
+   while(o&&o.userData.id===undefined){
+     // Tooling and vehicle share a station index but occupy different walls.
+     // A tap on inert casework must never take us to the pod.
+     if(o.userData.workLens){
+       const tool=controls.find(c=>c.lens===o.userData.workLens&&selectable(c))
+       if(tool&&d.h.distance<range(tool))inspect(tool.station,d.h.point,tool)
+       return
+     }
+     if(o.userData.recess)return
+     o=o.parent
+   }
    if(o){floorTap=null;if(d.h.distance<11.5){
      inspect(o.userData.id,d.h.point)
    }}
@@ -751,7 +759,7 @@ function valid(a,b){
  if((Math.max(0,Math.abs(a)-offset)/2.50)**2+((b-(S.dock?1:-.19))/1.94)**2<1)return false
  if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
  if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
- if(!S.rimTaken&&!S.ringTrue&&a> -8.48&&a< -5.21&&b> -1.13&&b< -.29)return false
+ if(a< -7.78&&b> -3.02&&b<.16)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.42||S.cable<1.65&&Math.hypot(a-S.travel*.5,b-1)<1.18))
 }

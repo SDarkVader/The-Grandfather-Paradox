@@ -1,4 +1,4 @@
-# Meridian Works 0.11.3 · Android test build
+# Meridian Works 0.11.4 · Android test build
 
 Install Meridian.apk over the same signed Meridian application. Keep the old installation in place to retain its Android WebView storage. Browser and home-screen web saves use a separate origin. This test build keeps the existing profile and timeline IDs and creates a separate Fold/Causeway checkpoint per successful passage.
 
@@ -17,7 +17,13 @@ Use the build environment variables listed in android/build.sh. The Android SDK 
     node installed-test.cjs
     node e2e.cjs
     node android/smoke.cjs
+    node solutions/rim-recovery.cjs
+    PICS=/tmp/meridian KEYSHOTS=1 node solutions/fresh.cjs
+    ROUTE_INDEX=1 node solutions/fresh.cjs
+    ROUTE_INDEX=2 node solutions/fresh.cjs
     APK=1 node rift/connected.cjs
     APK=1 ALT=1 node rift/connected.cjs 1024 768
 
-The APK tests extract the embedded HTML and deny external network requests. The connected tests start with an unwitnessed Chapter I crossing fixture. They use touch to focus and witness the crossing, then play through II and III using a controlled clock. Chapter I's build and refit matrix runs separately. These checks cannot verify native lifecycle, immersion, installation, audio quality or physical GPU performance on a handset.
+The APK tests extract the embedded HTML and deny external network requests. Each fresh run starts a new Chromium context at the Android origin with empty storage. It navigates the title screen, walks the workshop and traverses both chapter transitions in the same slot. The harness reads state to aim gestures and steps the clock. With PICS set, it renders selected WebGL frames for review. Omit KEYSHOTS for additional stations. The inputs and intermediate frames contain spoilers.
+
+The separate rift/connected.cjs tests start with an unwitnessed Chapter I crossing fixture. They use touch to focus and witness the crossing, then play through II and III using a controlled clock. Chapter I's build and refit matrix runs separately. These checks cannot verify native lifecycle, immersion, installation, audio quality or physical GPU performance on a handset.

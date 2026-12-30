@@ -16,12 +16,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'.jpg',quality:90})
  }
  const pt=id=>p.evaluate(id=>{const c=controls.find(t=>t.id===id),v=project(grip(c));if(pick(v.x,v.y,undefined,true)!==c)throw Error('unreachable '+id);return v.toArray()},id)
- const stroke=async(id,x,y,multi=false)=>{
+ const stroke=async(id,x,y,multi=false,dzWorld=0)=>{
   const a=await pt(id)
-  const z=await p.evaluate(([id,x,y])=>{
+  const z=await p.evaluate(([id,x,y,dz])=>{
     const g=grip(controls.find(c=>c.id===id))
-    return project(g.add(V(x,y,0))).toArray()
-  },[id,x,y])
+    return project(g.add(V(x,y,dz))).toArray()
+  },[id,x,y,dzWorld])
   await send('Start',a)
   const mid=a.map((v,i)=>(v+z[i])/2)
   await send('Move',mid)
@@ -34,14 +34,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await tick()
  await E(()=>inspect(4,V(),controls.find(c=>c.id==='raceSeat')));await tick()
  await shot('rim')
- await stroke('raceSeat',.31,.1)
+ await stroke('raceSeat',0,.1,false,.31)
  assert(await E(()=>S.raceReady&&!S.ringTrue))
  const delta=await E(()=>{const c=controls.find(c=>c.id==='raceSeat');return c.objs[0].getWorldPosition(V()).sub(grip(c)).toArray()})
- await stroke('raceSeat',delta[0],delta[1],true)
+ await stroke('raceSeat',delta[0],delta[1],true,delta[2])
  assert(await E(()=>S.ringTrue&&!S.raceReady))
  await tick();await shot('mounted')
  console.log('PASS drive rejection, touch ownership and seating')
- await E(()=>{S.canopyFit=true;S.roofDrop=1.08;S.seatFit=true;S.cs=1.25;S.chair=1.06;setFace(inspection,'Front')})
+ await E(()=>{back();S.canopyFit=true;S.roofDrop=1.08;S.seatFit=true;S.cs=1.25;S.chair=1.06;inspect(4,V(),controls.find(c=>c.id==='hatch'))})
  await tick();await shot('front')
  await p.touchscreen.tap(314,45);await p.touchscreen.tap(314,45)
  await E(()=>canvas.dispatchEvent(new MouseEvent('dblclick',{clientX:314,clientY:45})))

@@ -77,7 +77,7 @@ async function main(){
   await pull('brakeLine',.7);assert(await read()<high)
   await load({...state,cast:true,ringFit:true,rimLoaded:true,rail:1.87})
   await page.evaluate(()=>{for(let i=0;i<15;i++)specs[4].tick(.033);scene.updateMatrixWorld(true)})
-  await face('fitbrakeCam',-6.58,2.19)
+  await face('fitbrakeCam',-4.98,-1.39)
   await page.touchscreen.tap(...await point('fitbrakeCam'));await step()
   assert.equal(await page.evaluate(()=>S.brakeCam),2)
   assert.deepEqual(errors,[])

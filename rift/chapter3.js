@@ -16,6 +16,17 @@ const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
 if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
 else s.ch3={...def3,...s.ch3}
 const C=()=>s.ch3
+// Keep the earned geometry for the station sockets, without the pickup controls.
+const mounts={}
+const mounted=(g,key,part,y,z,scale,engaged)=>{
+ const seat=group(g,0,y,0)
+ seat.name='mounted-'+key
+ // The standoff reaches the backplate and holds the part clear of the casting.
+ bar(seat,steel,[0,0,-.025],[0,0,z],.095)
+ seat.add(part);part.position.set(0,0,z);part.scale.setScalar(scale)
+ const sync=()=>{seat.visible=!!engaged(C())}
+ sync();updates.push(sync)
+}
 if(C().sel)s.ch2.sel='' // reconcile saves that highlighted two items
 function select3(key){C().sel=key;s.ch2.sel='';s.ron.heldSel=''}
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
@@ -831,6 +842,7 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  const cC=hand(coast,gateBar,()=>m.t<0,drag('clear',d=>{C().phase=clamp(C().phase-d*.2)},null,()=>coastT().clear,'tickWet'),.18)
  cP.view={camera:[-3.4,2.6,3.6],aim:[-3.1,2.2,0],angle:44}
  cA.view={camera:[3.4,2.2,3.6],aim:[3.1,1.6,0],angle:44}
+ mounts.tide=tideObj.clone()
  earnHand(coast,tideObj,'tide',2)
  updates.push(dt=>{
   const c=C(),k=coh()
@@ -997,6 +1009,7 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  const c3=hand(bench,rods[2].tip,()=>m.t<0,drag('bendC',d=>{C().bendA=clamp(C().bendA-d*.22)},stressCheck,()=>benchT().c),.19)
  c1.view={camera:[-3,2.4,3.8],aim:[-2.2,1.7,0],angle:44}
  c3.view={camera:[3,2.4,3.8],aim:[2.2,1.7,0],angle:44}
+ mounts.cast=castObj.clone()
  earnHand(bench,castObj,'cast',2)
  updates.push(dt=>{
   const c=C(),k=coh()
@@ -1057,10 +1070,12 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
    S3(mesh(g,new T.TorusGeometry(.36,.045,8,28,PI),brassP,0,.02,.1))
   }else{
    S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.25,.12))
-   S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),steel,0,.25,.12)).rotation.y=PI/2
+   const recess=S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),steel,0,.25,.12))
+   recess.rotation.y=PI/2;recess.scale.x=.24
   }
   cradle(g,0,.25,.12,steel)
   const strip=box(g,key==='tide'?tealG:amberG,0,-.45,.05,.5,.06,.05);strip.castShadow=false
+  mounted(g,key,mounts[key],.25,key==='tide'?.24:.65,.88,c=>c[key]===3)
   sockets[key]={g,strip}
   const sh=hand(archSt,g,()=>C()[key]===2||!!C().sel,(h)=>{
    if(h.used)return;h.used=true
@@ -1129,6 +1144,7 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
  bar(archObj,steel,[0,-.55,0],[0,.55,0],.06)
  for(let i=0;i<3;i++){const t=mesh(archObj,new T.TorusGeometry(.3-i*.06,.05,8,32),i%2?tealG:bronze,0,-.3+i*.3,0);t.rotation.x=PI/2}
  mesh(archObj,new T.IcosahedronGeometry(.13,1),cold,0,.62,.05)
+ mounts.arch=archObj.clone()
  const lidL=panel(p,archiveP,-.62,3.7,.38,1.05,.95,.12,.08),lidR=panel(p,archiveP,.62,3.7,.38,1.05,.95,.12,.08)
  for(const lid of[lidL,lidR]){box(lid,seaG,0,0,.08,.05,.9,.04);box(lid,archiveDark,0,.42,.08,1.0,.06,.05);box(lid,archiveDark,0,-.42,.08,1.0,.06,.05)}
  const seated=()=>C().tide===3&&C().cast===3
@@ -1217,6 +1233,7 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  const weightObj=group(p,0,.62,.35)
  mesh(weightObj,new T.CylinderGeometry(.3,.36,.42,18),bronze)
  mesh(weightObj,new T.TorusGeometry(.17,.045,8,24),steel,0,.3,0)
+ mounts.weight=weightObj.clone()
  const open3=()=>C().tide>=1||C().cast>=1
  const balCoh=()=>clamp(1-abs(C().bal-.62)*3.2)
  const m=releaseMachine(weightSt,()=>C().weight===0&&open3()&&C().latch>=3&&balCoh()>.9,()=>{C().weight=1},C().weight>=1,[3.6,61])
@@ -1295,6 +1312,7 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  for(let i=0;i<5;i++){const t=panel(spareObj,i===3?copperP:brassP,-.3+i*.15,.34,0,.11,.5,.07,.03)
   t.rotation.z=(i-2)*.3+(i===3?.34:0)} /* one tooth bent out of true */
  mesh(spareObj,new T.IcosahedronGeometry(.1,1),dormantG,0,.62,.04)
+ mounts.spare=spareObj.clone()
  const openSpare=()=>C().tide>=1||C().cast>=1
  const dH=hand(spareSt,door,()=>!C().niche,(h)=>{
   if(h.used)return;h.used=true
@@ -1425,10 +1443,15 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   const g=group(p,d.x,1.25,.15)
   S3(panel(g,d.decoy?ironP:darkP,0,0,-.2,.95,1.7,.36,.12))
   if(d.key==='lockArch'){ /* spindle silhouette */
-   S3(bar(g,bronze,[0,-.05,.1],[0,.68,.1],.05))
-   for(let i=0;i<3;i++){const t=S3(mesh(g,new T.TorusGeometry(.3-i*.06,.045,8,28),bronze,0,.08+i*.24,.1));t.rotation.x=PI/2}
+   for(let i=0;i<3;i++)S3(box(g,bronze,0,.08+i*.24,.01,.6-i*.12,.055,.08))
+   mounted(g,'arch',mounts.arch,.19,.4,.98,c=>c.lockArch)
   }else if(d.key==='lockAsh'){
    S3(mesh(g,new T.TorusGeometry(.33,.07,8,28),boneP,0,.3,.1));cradle(g,0,.3,.1,brassP)
+   const ash=group(g)
+   mesh(ash,new T.OctahedronGeometry(.3),boneP)
+   bar(ash,brassP,[0,-.55,0],[0,.3,0],.06)
+   for(const k of sides)bar(ash,brassP,[k*.18,-.62,0],[k*.18,-.35,0],.045)
+   mounted(g,'ash',ash,.3,.36,1,c=>c.lockAsh)
   }else{ /* decoy: cracked hex ring, dust in the cradle, no wear */
    const a1=mesh(g,new T.TorusGeometry(.33,.06,6,6,PI*1.25),ironP,0,.3,.1);a1.rotation.z=.5
    const a2=mesh(g,new T.TorusGeometry(.33,.06,6,6,PI*.55),ironP,.04,.26,.1);a2.rotation.z=PI*1.45
@@ -1457,6 +1480,8 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   S3(panel(g,darkP,0,0,-.2,.95,1.1,.36,.12))
   S3(mesh(g,new T.TorusGeometry(.3,.06,8,28),bronze,0,.08,.1))
   cradle(g,0,.08,.1,bronze)
+  mounted(g,'weight',mounts.weight,.24,.68,.87,c=>c.lockWeight&&c.weight===3)
+  mounted(g,'spare',mounts.spare,.33,.56,.73,c=>c.lockWeight&&c.spare===3)
   S3(box(g,amberG,0,-.38,.04,.48,.06,.05)).castShadow=false
   const wh=hand(platSt,g,()=>!C().done&&!C().lockWeight,(h)=>{
    if(h.used)return;h.used=true

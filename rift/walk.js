@@ -65,9 +65,9 @@ form.onsubmit=e=>{
  $('phrase').value='';$('phrase').blur()
  if(!good){pulse(84,.24,.054);say.textContent='…';return}
  s.passed=true;save();focusStation(null);pulse(184,.55,.082,1.5)
- $('caption').textContent='2361　/　PASSAGE GRANTED'
- $('saveInfo').textContent='LEVEL ONE COMPLETE　 /　 STAGE TWO UNLOCKED'
  menu.hidden=false;setPause(true)
+ $('caption').textContent='2361　/　PASSAGE GRANTED'
+ if(!volatile)$('saveInfo').textContent='LEVEL ONE COMPLETE　 /　 STAGE TWO UNLOCKED'
 }
 try{volume.value=localStorage.getItem('meridian.II.volume.1')??'65';muted=host?!host.sound:localStorage.getItem(slot+'.mute')==='1'}catch{}
 function level(){
@@ -204,11 +204,13 @@ toPost.onclick=()=>{
  Object.assign(s,{x:0,z:14,yaw:PI,pitch:0});save()
  $('resume').click();focusStation(null)
 }
+// Keep the final award visible in the world and in the pause menu, including on resume.
+const thirdComplete=()=>s.ch3.done&&s.ch3.carry===2
 function setPause(v){
  toPost.hidden=!s.passed||s.x<=15
  if(v){
   menu.querySelector('h1').textContent=s.ch3.introSeen?'THE CAUSEWAY':s.z>=13.8?'THE FOLD':'THE FRACTURE'
-  $('caption').textContent=s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
+  $('caption').textContent=thirdComplete()?'2361　/　CHAPTER THREE COMPLETE':s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
  }
  $('cityGate').hidden=!!host||!s.passed
 
@@ -504,6 +506,7 @@ function frame(now){
  for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filmingNow||overlay?'hidden':''
  for(const id of ['ronTray','ch2Tray','ch3Tray','ronSky','ronWide']){
   const el=$(id);if(el)el.style.visibility=filmingNow||overlay?'hidden':''}
+ $('shComplete').hidden=overlay||filmingNow||!thirdComplete()
  if(overlay)pad.hidden=true
  if(!paused){
  if(cut){

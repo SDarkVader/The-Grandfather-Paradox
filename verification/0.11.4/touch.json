@@ -1,0 +1,290 @@
+[
+  {
+    "meta": {
+      "version": "0.11.4",
+      "build": "b4ea25673007",
+      "sha256": "6491117434069421fcedf03c04bb391f8b6ac702035788b5ce197918cd46c695"
+    },
+    "apkSha256": "37fbc6d715d65e50676bdbbf74b1dc157e439a1e3b81345ae1cb2ea32bdbdc3a",
+    "chromium": "156.0.8078.79",
+    "viewport": [
+      844,
+      390
+    ],
+    "elapsedSeconds": 154.133,
+    "initialSlots": 0,
+    "finalSlots": 1,
+    "sameSlot": true,
+    "navigations": 1,
+    "stats": {
+      "chapter2": 61,
+      "chapter3": 115,
+      "focuses": 13
+    },
+    "touchDown": 369,
+    "touchUp": 369,
+    "report": [
+      [
+        "Empty profile 0.11.4 b4ea25673007",
+        0
+      ],
+      [
+        "Story opening complete",
+        2
+      ],
+      [
+        "First mechanism and transfer",
+        18
+      ],
+      [
+        "Chapter I · waterworks transfer",
+        28
+      ],
+      [
+        "Chapter I · cast and components carried",
+        60
+      ],
+      [
+        "Chapter I · transit and power recovery",
+        83
+      ],
+      [
+        "Chapter I · delivery and assembly",
+        117
+      ],
+      [
+        "Chapter I · drive, seat and door",
+        150
+      ],
+      [
+        "Chapter I · engine installation and transfer",
+        165
+      ],
+      [
+        "Chapter I · first departure and arrival",
+        179
+      ],
+      [
+        "Chapter I investigation and return camera passed",
+        186
+      ],
+      [
+        "Chapter I crossing and Chapter II entry button passed",
+        192
+      ],
+      [
+        "Chapter II · crossing and arrival",
+        194
+      ],
+      [
+        "Chapter II complete · Chapter III offered",
+        254
+      ],
+      [
+        "Chapter III · arrival",
+        256
+      ],
+      [
+        "Chapter III complete · ending and same timeline verified",
+        369
+      ],
+      [
+        "All contacts trusted, no page errors",
+        369
+      ]
+    ],
+    "errors": []
+  },
+  {
+    "meta": {
+      "version": "0.11.4",
+      "build": "b4ea25673007",
+      "sha256": "6491117434069421fcedf03c04bb391f8b6ac702035788b5ce197918cd46c695"
+    },
+    "apkSha256": "37fbc6d715d65e50676bdbbf74b1dc157e439a1e3b81345ae1cb2ea32bdbdc3a",
+    "chromium": "156.0.8078.79",
+    "viewport": [
+      844,
+      390
+    ],
+    "elapsedSeconds": 88.976,
+    "initialSlots": 0,
+    "finalSlots": 1,
+    "sameSlot": true,
+    "navigations": 1,
+    "stats": {
+      "chapter2": 61,
+      "chapter3": 115,
+      "focuses": 13
+    },
+    "touchDown": 368,
+    "touchUp": 368,
+    "report": [
+      [
+        "Empty profile 0.11.4 b4ea25673007",
+        0
+      ],
+      [
+        "Story opening complete",
+        2
+      ],
+      [
+        "First mechanism and transfer",
+        18
+      ],
+      [
+        "Chapter I · waterworks transfer",
+        28
+      ],
+      [
+        "Chapter I · cast and components carried",
+        60
+      ],
+      [
+        "Chapter I · transit and power recovery",
+        83
+      ],
+      [
+        "Chapter I · delivery and assembly",
+        117
+      ],
+      [
+        "Chapter I · drive, seat and door",
+        150
+      ],
+      [
+        "Chapter I · engine installation and transfer",
+        165
+      ],
+      [
+        "Chapter I · first departure and arrival",
+        179
+      ],
+      [
+        "Chapter I investigation and return camera passed",
+        185
+      ],
+      [
+        "Chapter I crossing and Chapter II entry button passed",
+        191
+      ],
+      [
+        "Chapter II · crossing and arrival",
+        193
+      ],
+      [
+        "Chapter II complete · Chapter III offered",
+        253
+      ],
+      [
+        "Chapter III · arrival",
+        255
+      ],
+      [
+        "Chapter III complete · ending and same timeline verified",
+        368
+      ],
+      [
+        "All contacts trusted, no page errors",
+        368
+      ]
+    ],
+    "errors": []
+  },
+  {
+    "meta": {
+      "version": "0.11.4",
+      "build": "b4ea25673007",
+      "sha256": "6491117434069421fcedf03c04bb391f8b6ac702035788b5ce197918cd46c695"
+    },
+    "apkSha256": "37fbc6d715d65e50676bdbbf74b1dc157e439a1e3b81345ae1cb2ea32bdbdc3a",
+    "chromium": "156.0.8078.79",
+    "viewport": [
+      844,
+      390
+    ],
+    "elapsedSeconds": 96.081,
+    "initialSlots": 0,
+    "finalSlots": 1,
+    "sameSlot": true,
+    "navigations": 1,
+    "stats": {
+      "chapter2": 61,
+      "chapter3": 115,
+      "focuses": 13
+    },
+    "touchDown": 368,
+    "touchUp": 368,
+    "report": [
+      [
+        "Empty profile 0.11.4 b4ea25673007",
+        0
+      ],
+      [
+        "Story opening complete",
+        2
+      ],
+      [
+        "First mechanism and transfer",
+        18
+      ],
+      [
+        "Chapter I · waterworks transfer",
+        28
+      ],
+      [
+        "Chapter I · cast and components carried",
+        60
+      ],
+      [
+        "Chapter I · transit and power recovery",
+        83
+      ],
+      [
+        "Chapter I · delivery and assembly",
+        117
+      ],
+      [
+        "Chapter I · drive, seat and door",
+        150
+      ],
+      [
+        "Chapter I · engine installation and transfer",
+        165
+      ],
+      [
+        "Chapter I · first departure and arrival",
+        179
+      ],
+      [
+        "Chapter I investigation and return camera passed",
+        185
+      ],
+      [
+        "Chapter I crossing and Chapter II entry button passed",
+        191
+      ],
+      [
+        "Chapter II · crossing and arrival",
+        193
+      ],
+      [
+        "Chapter II complete · Chapter III offered",
+        253
+      ],
+      [
+        "Chapter III · arrival",
+        255
+      ],
+      [
+        "Chapter III complete · ending and same timeline verified",
+        368
+      ],
+      [
+        "All contacts trusted, no page errors",
+        368
+      ]
+    ],
+    "errors": []
+  }
+]

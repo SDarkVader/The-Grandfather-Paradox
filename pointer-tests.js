@@ -10,7 +10,7 @@ function selectForTest(c,p=project(grip(c))){
  if(lockedView())return
  const e={clientX:p.x,clientY:p.y,pointerId:1,button:0}
  canvas.onpointerdown(e);canvas.onpointerup(e)
- verify(inspection?.station===c.station,'Failed to select '+c.id)
+ verify(inspection?.station===c.station||inspection?.dockFace&&dockGrips.has(c.id),'Failed to select '+c.id)
  advance(.47)
 }
 function aimFor(c){
@@ -31,6 +31,7 @@ function aimFor(c){
  }
  if(id==='fitDatum')data[i]=[-5.35,.45,-5.35,1.62,-4.1]
  if(c.lens)data[3]=[0,c.lens[2],c.lens[6],c.lens[1],c.lens[2]]
+ if(id==='raceSeat')data[4]=[-5.19,1,-2.36,1.63,1]
  if(id==='reset')data[0][3]=3.9
  if(id==='lens'||id==='fan'||id==='seatGrip')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
  if(id.startsWith('die'))data[2]=[6.55,-1.96,6.63,1.01,-3.38,1.42]
@@ -38,7 +39,7 @@ function aimFor(c){
  if(id==='traverse')data[3]=[Math.max(0,S.travel*.5-.79),5.16,S.travel*.5,5.11,2.16]
  if(id==='clevis')data[3]=[.83,4.45,.9,1.01,1.88]
  if(id==='counter')data[4]=[-4.36,3.15,-3.94,1.49,.59]
- if(['fitbrakeCam','loadRim','spin','padL','padR','ringRail','takeRim'].includes(id))data[4]=[-6.88,2.39,-6.88,1.14,-.57]
+ if(['fitbrakeCam','loadRim','spin','padL','padR','ringRail','takeRim'].includes(id))data[4]=[-4.98,-1.39,-8.24,1.62,-1.39]
  if(id==='keel')data[4]=[-3.04,4.61,-2.04,.36,1.34]
  if(id==='canopy')data[4][3]=3.93
  if(id==='hatch')data[4]=[-.18,5.85,0,1.73,2.41]
@@ -282,9 +283,14 @@ verify(S.shellFit&&S.lastShoulder===other&&podCycle.side===(other===1?-1:1),'Las
 checkRelease('interlock',.75)
 if(alt)m('counter',1.6)
 m('canopy',1.08);verify(!S.canopyFit,'Canopy bypassed drive interlock')
-m('loadRim');m('ringRail',1.21,3);m('spin',7.5,3);verify(!S.ringTrue&&!S.raceReady,'false true')
+function installFromPocket(id){
+ const c=controls.find(c=>c.id===id)
+ aimFor(c);selectForTest(c)
+ m(id,c.objs[0].getWorldPosition(V()).sub(grip(c)).toArray(),0,true)
+}
+installFromPocket('loadRim');m('ringRail',1.21,3);m('spin',7.5,3);verify(!S.ringTrue&&!S.raceReady,'false true')
 m('fitbrakeCam');verify(S.brakeCam===2,'Journal eccentric');m('padL',.22,3);m('padR',.31,3);m('spin',S.spin+7.5,3);verify(S.raceReady&&!S.ringTrue,'Drive must be installed by hand')
-m('takeRim',.39);verify(S.rimTaken&&!S.ringTrue,'inventory');m('raceSeat',[.23,.16,0],3);verify(!S.ringTrue,'Misaligned drive seated')
+m('takeRim',.39);verify(S.rimTaken&&!S.ringTrue,'inventory');m('raceSeat',[0,.16,.23],3);verify(!S.ringTrue,'Misaligned drive seated')
 const mount=controls.find(c=>c.id==='raceSeat');m('raceSeat',mount.objs[0].getWorldPosition(V()).sub(grip(mount)).toArray(),3);verify(S.ringTrue,'Drive did not seat')
 advance(1)
 m('canopy',1.08);verify(S.canopyFit,'canopy')

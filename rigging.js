@@ -31,6 +31,12 @@
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
     rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
+  // Early builds could mark a drive fitted before its housing existed.
+  // Keep the earned part, never leave it suspended in an empty berth.
+  if(S.ringTrue&&!S.shellFit&&!S.coreFit){
+    Object.assign(S,{cast:true,castCollected:true,rimLoaded:true,ringFit:true,rail:1.87,
+      raceReady:true,rimTaken:true,ringTrue:false})
+  }
   // Upgrade the original parked height only before the hoist becomes usable.
   if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
   if(!S.canopyFit)S.visor=1.72
@@ -44,7 +50,7 @@
   // Reconstruct a parked shop immediately when loading a completed save.
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
-  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue||S.rimTaken),keelPark=Number(S.keelFit)
+  let mastPark=Number(S.canopyFit),keelPark=Number(S.keelFit)
   let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
@@ -495,7 +501,34 @@
     },end:()=>{if(S.roofDrop>.991&&S.ringTrue&&S.shellFit&&S.weightHung){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
-  const axle=group(pod,-6.58,1.14,-1.62),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  // West wall, immediately north of the winding cupboard. Machine coordinates
+  // run along the wall (-Z). Keep the rail travel in legacy save units.
+  const benchX=-8.24,benchY=1.62,benchZ=-1.71
+  const axle=group(pod,benchX,benchY,benchZ-pod.position.z)
+  axle.name='Wall lathe';axle.rotation.y=pi/2
+  const skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  rotor.name='Drive ring'
+  const bedLens=[-4.98,benchY,-1.39,pi/2,2.56,4.35,benchX,0,3.02]
+  axle.userData.workLens=bedLens
+  const lathe=(part,control)=>bind(part,{...control,lens:bedLens})
+  const backing=group(axle,-.32,0,-.42)
+  box(backing,carbon,0,0,-.22,3.39,2.03,.55)
+  box(backing,green,0,0,.074,3.31,1.96,.099)
+  for(const sign of [-1,1]){
+    box(backing,nickel,0,sign*.95,.148,3.33,.047,.08)
+    box(backing,titanium,sign*1.61,0,.15,.07,1.91,.09)
+    for(let i=-3;i<=3;i++)bolt(backing,i*.48,sign*.85,.15)
+  }
+  // Cast uprights carry the load to the sill, clear of the glazing.
+  for(const x of [-1.29,1.29]){
+    box(backing,carbon,x,-1.22,-.153,.16,.77,.32)
+    box(backing,titanium,x,-1.257,.021,.051,.58,.042)
+    box(backing,steel,x,-1.556,-.15,.34,.118,.45)
+    bolt(backing,x,-1.48,.056)
+  }
+  box(backing,brass,0,.968,.233,2.61,.09,.28)
+  box(backing,mint,0,.919,.312,2.38,.022,.051)
+  batch(backing,true)
   const ringGold=mat(0xb99563,55)
   const halo=ring(rotor,ringGold,0,0,0,.563,.081)
   for(let h of [-.061,.061])ring(rotor,nickel,0,0,h,.565,.023)
@@ -503,7 +536,14 @@
   box(axle,carbon,0,-.361,-.221,.537,.774,.217)
   cyl(axle,titanium,0,0,-.178,.447,.139,'z')
   cyl(axle,carbon,0,0,-.071,.347,.114,'z')
-  const fly=wheel(axle,0,0,-.021,.462,6,nickel)
+  // Three independent chuck jaws read as empty tooling without the casting.
+  const fly=group(axle,0,0,-.021)
+  for(let j=0;j<3;j++){
+    const jaw=group(fly);jaw.rotation.z=j*tau/3
+    box(jaw,steel,0,.278,0,.126,.419,.093)
+    box(jaw,nickel,0,.431,.087,.103,.095,.136)
+    bolt(jaw,0,.267,.052)
+  }
   const rotorLamp=cyl(axle,carbon,0,0,.112,.073,.082,'z')
   for(let i of [0,1]){
     const s=i?1:-1, target=i?.31:.22, key=i?'padR':'padL',arm=group(bearingCage)
@@ -517,7 +557,7 @@
       ring(socket,enamel,0,0,.002,.069,.012)
       cyl(socket,nickel,0,0,.025,.029,.061,'z')
       socket.add(eccentric)
-      bind(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+      lathe(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
         enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
         tap(){
           if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
@@ -525,9 +565,9 @@
         }})
     }else cyl(arm,coral,0,0,.111,.088,.076,'z')
     box(arm,nickel,0,0,.161,.019,.154,.011)
-    bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
+    lathe(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[0,0,s],
       enabled:()=>S.ringFit&&(!i||S.brakeCam===2)&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
-      hit:()=>[-6.58+s*(1.056-S[key]),1.14,-.46,.104],
+      hit:()=>[benchX+.16,benchY,benchZ-s*(1.056-S[key]),.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
   }
@@ -535,23 +575,25 @@
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
   const seized=()=>S.padL>.274||S.padR>.364
   const railStock=group(axle,-.68,-.693,0)
-  // Both saddles share a bolted plinth on the west side of the works.
   for(const x of [-1.36,0]){
-    box(axle,green,x,-.94,-.14,.39,.4,.41)
-    box(axle,carbon,x,-1.08,-.14,.64,.12,.63)
-    for(const s of [-1,1])cyl(axle,nickel,x+s*.24,-1,.06,.036,.072)
+    box(axle,green,x,-.76,-.14,.18,.23,.41)
+    bolt(axle,x,-.765,.075)
   }
-  plaque(axle,'JOURNAL   /   TRUING',-.68,-.695,.116,1.21)
-  const saddle=group(axle,-1.21,-.56,.03)
-  for(const s of [-1,1])cyl(saddle,brass,s*.23,-.015,0,.083,.32,'z')
-  bind(saddle,{id:'loadRim',station:4,kind:'tap',name:'Casting saddle',
-    enabled:()=>S.cast&&!S.rimLoaded&&!S.ringTrue&&window.castOnRail,
-    tap(){S.rimLoaded=true;sfx('heavy',4);announce('Cast rim · on saddle')}})
+  plaque(axle,'JOURNAL   /   TRUING',-.68,-.815,.116,1.12)
+  const saddle=group(axle,-1.21,0,.09)
+  // The cradle bears the casting all the way to the chuck.
+  box(skid,steel,0,-.659,.074,.691,.078,.205)
+  for(const s of [-1,1]){
+    box(skid,nickel,s*.23,-.636,.013,.108,.105,.112)
+    cyl(skid,brass,s*.23,-.602,.075,.061,.31,'z')
+  }
+  ring(saddle,steel,0,0,-.331,.56,.015)
+  for(let j=0;j<4;j++)box(saddle,brass,.56*cos(j*pi/2),.56*sin(j*pi/2),-.302,.062,.062,.032)
   box(railStock,carbon,0,0,0,1.81,.082,.203)
   cyl(railStock,nickel,0,.042,0,.027,1.83,'x')
-  bind(skid,{id:'ringRail',station:4,kind:'pull',axis:[1,0,0],name:'Cast rim',
+  lathe(skid,{id:'ringRail',station:4,kind:'pull',axis:[0,0,-1],name:'Cast rim',
     enabled:()=>S.cast&&S.rimLoaded&&!S.ringFit,get:()=>S.rail*1.21/1.87,
-    hit:()=>[-7.79+S.rail*1.21/1.87,1.712,-.54,.13],
+    hit:()=>[benchX+.1,benchY+.562,benchZ+1.21-S.rail*1.21/1.87,.13],
     set:v=>{S.rail=cl(v*1.87/1.21,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
@@ -560,7 +602,7 @@
     S.spin=next
     if(S.brakeCam===2&&Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
   }
-  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-6.58,1.14,-.57],name:'Drive rim',
+  lathe([rotor,fly],{id:'spin',station:4,kind:'turn',axis:[1,0,0],origin:[benchX+.052,benchY,benchZ],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
@@ -571,9 +613,18 @@
     },end:()=>{inHand=false}})
   // Withdraw the rim off the mandrel before offering it up to the port flange.
   // Old saves already marked ringTrue have passed this operation.
-  const flange=group(pod,-1.94,1.52,1.14)
+  // The port socket follows the actual hull cheek. Its sleeve penetrates
+  // the curved skin. A broad shoulder captures the outside edge of the ring.
+  const flange=group(mould.shells[1],-2.36,1.63,0)
   flange.name='Drive flange'
-  flange.rotation.y=-.72
+  flange.rotation.y=-pi/2
+  cyl(flange,green,0,0,-.224,.691,.433,'z')
+  ring(flange,titanium,0,0,-.002,.665,.034)
+  for(let i=0;i<8;i++){
+    const clip=group(flange);clip.rotation.z=(i+.5)*pi/4
+    box(clip,steel,0,.66,.039,.066,.097,.108)
+    bolt(clip,0,.67,.092)
+  }
   cyl(flange,carbon,0,0,-.132,.518,.265,'z')
   ring(flange,nickel,0,0,.018,.487,.022)
   const witnesses=[]
@@ -585,35 +636,48 @@
   const liftGrip=group(rotor,0,.564,.093)
   cyl(liftGrip,coral,0,0,0,.049,.32,'x')
 
-  bind(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
+  lathe(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
     enabled:()=>S.raceReady&&!S.rimTaken&&!inHand,get:()=>liftBy,
     set(v){liftBy=cl(v,0,.39)},end(cancelled){
       if(!cancelled&&liftBy>.32){S.rimTaken=true;sfx('keeper',4);announce('Trued ring · carried')}
       liftBy=0
     }})
-  let liftBy=0,carrying=false,travelToFlange=1
-  const offer=V(),destination=flange.position.clone()
-  // Use the plane through the socket so the projected release and the
-  // actual socket coincide at every aspect ratio and inspection zoom.
-  const contact=()=>{
-    if(!inspection?.dockFace)return flange.getWorldPosition(V())
-    const p=V(-.82,-.06,.5).unproject(cam),d=p.sub(cam.position)
-    return cam.position.clone().addScaledVector(d,(destination.z+pod.position.z-cam.position.z)/d.z)
+  let liftBy=0,seatTime=1
+  const portLens=[-5.19,1.63,1,-pi/2,2.53,4.1,-2.36,0,2.7]
+  flange.userData.workLens=portLens
+  // Pocket and socket lie in one touch plane. A missed or cancelled
+  // drop never creates a world object or removes the inventory item.
+  function transfer(target,id,lens,enabled,fit){
+    const contact=()=>{
+      const at=target.getWorldPosition(V())
+      if(inspection?.recess!==lens)return at
+      const ray=V(-.82,-.06,.5).unproject(cam).sub(cam.position)
+      return cam.position.clone().addScaledVector(ray,(at.x-cam.position.x)/ray.x)
+    }
+    let offered=false
+    bind(target,{id,station:4,name:id==='loadRim'?'Casting saddle':'Drive flange',
+      lens,inventory:true,kind:'plane',axis:[1,0,0],enabled,origin:contact,hit:contact,
+      get:()=>Number(!enabled()),
+      start(){offered=false},
+      move(delta){
+        const at=contact().add(delta),screen=project(at)
+        const socket=target.getWorldPosition(V())
+        // Accept the centre of the held part or the finger above it.
+        offered=at.distanceTo(socket)<.29||drag.startPoint.clone().add(delta).distanceTo(socket)<.29
+        const icon=$('rimPocket')
+        icon.style.left=screen.x+'px';icon.style.top=screen.y+'px'
+      },
+      end(cancel){
+        const icon=$('rimPocket')
+        icon.style.left='';icon.style.top=''
+        if(!cancel&&offered&&enabled()){fit();sfx('keeper',4,.8)}
+        offered=false
+      }})
   }
-  const aligned=()=>offer.distanceTo(destination)<.22
-  bind(flange,{id:'raceSeat',station:4,name:'Drive flange',kind:'plane',axis:[0,0,1],
-    enabled:()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue&&!inHand,
-    hit:contact,origin:contact,get:()=>Number(S.ringTrue),
-    start(){carrying=false},
-    move(d){
-      if(!carrying&&d.length()<.04)return
-      carrying=true;offer.copy(contact()).sub(pod.position).add(d)
-    },
-    end(cancelled){
-      if(carrying&&!cancelled&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
-      else if(carrying)sfx('heavy',4,.35)
-      carrying=false
-    }})
+  transfer(saddle,'loadRim',bedLens,()=>S.cast&&S.castCollected&&!S.rimLoaded&&!S.rimTaken&&!S.ringTrue,
+    ()=>{S.rimLoaded=true;seatTime=0})
+  transfer(flange,'raceSeat',portLens,()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue,
+    ()=>{S.ringTrue=true;S.raceReady=false;S.spin=0;seatTime=0})
   const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
   const dial=tex((c,n)=>{
@@ -672,7 +736,7 @@
   const fixedRig=group(pod)
   for(const o of [...pod.children])if(![fixedRig,keel,couch,gantry,...mould.shells].includes(o))fixedRig.add(o)
   const vehicle=group(pod), carrier=group(vehicle,5,0,0), feet=group(vehicle)
-  vehicle.add(flange,keel,couch,gantry,seatTrack,...mould.shells)
+  vehicle.add(keel,couch,gantry,seatTrack,...mould.shells)
   mesh(feet,new T.CylinderGeometry(.858,.586,.217,12),carbon,0,.23,0)
   for(let i=0;i<4;i++){
     const leg=group(feet)
@@ -829,21 +893,24 @@
       pulleyLine.scale.y=3.29-mass.position.y
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
-      // The stand only retracts after physical transfer to the vehicle.
-      standPark=moveTo(standPark,S.ringTrue||S.rimTaken,dt*1.28)
-      flange.visible=!!(S.shellFit||S.ringTrue)
+      // The socket extends from the cheek while the shell interlock runs.
+      const flangeTravel=S.shellFit?ease(cl(podCycle.age('interlock')/1.05,0,1)):0
+      flange.position.x=-1.81-.55*flangeTravel
+      flange.visible=flangeTravel>0
       liftGrip.visible=!!S.raceReady
-      for(const stud of witnesses)stud.material=S.ringTrue?sky:carrying&&aligned()?opal:danger
-      travelToFlange=moveTo(travelToFlange,1,dt*2.3)
-      if(S.ringTrue&&travelToFlange===1&&rotor.parent!==flange)flange.add(rotor)
-      if(S.rimTaken&&!S.ringTrue&&rotor.parent!==pod)pod.add(rotor)
-      $('rimPocket').hidden=!(S.shellFit&&S.rimTaken&&!S.ringTrue&&inspection?.dockFace&&!carrying)
-      axle.visible=standPark<1
-      axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=S.ringTrue||carrying||S.rimLoaded&&!S.rimTaken
+      for(const stud of witnesses)stud.material=S.ringTrue?sky:opal
+      seatTime=moveTo(seatTime,1,dt*2.8)
+      if(S.ringTrue&&rotor.parent!==flange)flange.add(rotor)
+      const pocket=$('rimPocket'),label=$('rimLabel')
+      const carried=S.rimTaken||S.castCollected&&!S.rimLoaded
+      pocket.hidden=!(carried&&!S.ringTrue&&S.era==='now'&&!filmActive())
+      const caption=S.rimTaken?'Trued rim':'Cast rim'
+      if(!pocket.hidden&&label.textContent!==caption)label.textContent=caption
+      rotor.visible=S.ringTrue||S.rimLoaded&&!S.rimTaken
       eccentric.visible=S.brakeCam===2
       eccentric.rotation.z=-S.padR*5
-      bearingCage.visible=S.ringFit
+      // The pad slides stay bolted to the machine after the part is lifted.
+      bearingCage.position.z=-.37*(1-ease(cl((S.rail-1.52)/.35,0,1)))
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
       skid.position.x=(S.rail-1.87)*1.21/1.87
       if(!inHand&&Math.abs(speed)>.019&&!seized()){
@@ -851,21 +918,16 @@
         speed*=Math.exp(-dt*(.91+error()*4))
       }
       clink=Math.max(0,clink-dt)
-      rotor.rotation.z=fly.rotation.z=S.spin
+      rotor.rotation.z=S.spin
+      if(!S.ringTrue)fly.rotation.z=S.spin
       rotor.rotation.y=S.ringFit?cl(error()*.78,0,.386)*sin(S.spin):0
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
       if(S.raceReady||S.ringTrue){
         rotor.rotation.set(0,0,S.ringTrue?S.spin:0)
-        rotor.position.set(0,liftBy,S.ringTrue?.096:.11)
-        if(carrying||travelToFlange<1){
-          const t=carrying?0:ease(travelToFlange)
-          rotor.rotation.y=flange.rotation.y*t
-          rotor.position.copy(offer).lerp(destination,t)
-          rotor.position.z+=.12*(1-t)+.096*cos(.72)*t
-          rotor.position.x-=.096*sin(.72)*t
-        }
+        rotor.position.set(0,liftBy,S.ringTrue?.078:.11)
       }
-      rotorLamp.material=S.ringTrue||S.raceReady?sky:S.ringFit?danger:carbon
+      rotor.position.z+=.23*(1-ease(seatTime))
+      rotorLamp.material=S.rimTaken||S.ringTrue?carbon:S.raceReady?sky:S.ringFit?danger:carbon
       lightIn.intensity=!vehicle.visible?0:S.run?4.1+sin(clock*2.6):S.shellFit?2.04:1.18
     }
   })
