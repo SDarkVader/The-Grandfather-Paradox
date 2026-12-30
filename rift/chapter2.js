@@ -6,6 +6,12 @@
    documented. Existing rift mechanisms untouched. */
 {
 const C=()=>s.ch2
+// Scale the surviving bridge loads over the range where the linkage moves.
+// A witnessed failure leaves a permanent set in that part of the mechanism.
+const loaded=bridgeLoad.active
+const impact=loaded?clamp(2*(bridgeLoad.shock-.6)+.18*bridgeLoad.wet):0
+const heat=loaded?clamp(3.5*(bridgeLoad.heat-.78)+.2*bridgeLoad.hot):0
+const drift=loaded?clamp(12*(bridgeLoad.drift-.92)+.22*bridgeLoad.late):0
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
 const plain=(c,m=.55,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r})
 const darkP=plain(0x232a36,.6,.45),paleP=plain(0x39434f,.55,.4),brassP=plain(0x8a5a2e,.8,.35),
@@ -75,7 +81,7 @@ function coherenceOf(pairs,cross){
  let e=0;for(const[v,t]of pairs)e+=(v-t)*(v-t)
  return clamp(1-Math.sqrt(e+cross*cross)*2.1)
 }
-function releaseMachine(st,ready,onDone,doneAlready){
+function releaseMachine(st,ready,onDone,doneAlready,advance=dt=>dt){
  // Latch springs take up the initial strain, then the lids run free.
  const m={dwell:0,rel:doneAlready?1:0,t:-1,
   get travel(){return this.rel+(1-this.rel)*.18*clamp(this.dwell/3.5)}}
@@ -86,7 +92,7 @@ function releaseMachine(st,ready,onDone,doneAlready){
    if(m.t>=6){m.rel=1;m.t=-1;release.on=false;release.skip=null;onDone();save();pulse(262,.7,.09,1.5)}
    return}
   if(inspect===st&&!release.on&&ready()){
-   m.dwell+=dt
+   m.dwell+=advance(dt)
    if(m.dwell>3.5){
     m.t=0;release.on=true;release.skip=()=>{m.t=6}
     focusStation(st);pulse(164,1.4,.1,1.8)
@@ -124,6 +130,7 @@ updates.push(()=>{
  for(const k of held){
   const b=document.createElement('button')
   b.textContent=names[k]
+  b.setAttribute('aria-pressed',C().sel===k)
   b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(C().sel===k?'border-color:#fff3db;color:#fff3db':'')
   b.onclick=()=>{C().sel=C().sel===k?'':k;s.ron.heldSel='';s.ch3.sel='';traySig2='';save()}
   tray2.appendChild(b)
@@ -158,21 +165,41 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
  for(const k of sides){const b=panel(vaneObj,brassP,k*.22,0,0,.4,.72,.07,.05);b.rotation.z=-k*.5}
  mesh(vaneObj,new T.IcosahedronGeometry(.13,1),cold,0,0,.08)
  const lidL=panel(p,ironP,-.55,2.85,.3,.95,.8,.12,.08),lidR=panel(p,ironP,.55,2.85,.3,.95,.8,.12,.08)
- const coh=()=>coherenceOf([[C().eprA,.68],[C().eprB,.34],[C().eprGate,.57]],
-  .5*(C().eprA-.68)*(C().eprB-.34))
- const m=releaseMachine(epr,()=>C().vane===0&&coh()>.93,()=>{C().vane=1},C().vane>=1)
- witness(p,-2.91,1.76,.21,()=>C().eprA-.68,tealG)
- witness(p,2.91,1.76,.21,()=>C().eprB-.34,amberG)
- witness(p,.72,.72,.32,()=>C().eprGate-.57,seaG)
- const cA=hand(epr,shutters[0],()=>C().vane===0,drag('eprA',d=>{C().eprB=clamp(C().eprB-d*.38)}),.2)
- const cB=hand(epr,shutters[1],()=>C().vane===0,drag('eprB',d=>{C().eprGate=clamp(C().eprGate+d*.3)}),.2)
- const cG=hand(epr,gateWheel,()=>C().vane===0,drag('eprGate',d=>{C().eprA=clamp(C().eprA-d*.16)}),.18)
+ // The spokes take the hand's motion immediately. The heavy discs follow
+ // through their clutches. A seized reversing gear counter-rotates the pair.
+ const seized=loaded&&bridgeLoad.wet
+ const gears=loaded?shutters.map(disc=>{
+  const hub=group(disc.parent,0,1.75,.32)
+  pin(hub,brassP,0,0,0,.24,.11)
+  for(const k of sides)bar(hub,k<0?copperP:boneP,[0,0,.07],[k*.65,0,.07],.055)
+  return hub
+ }):[]
+ const a=loaded ? .48+.32*impact : .68,b=loaded ? .51-.29*impact : .34
+ const gate=loaded ? .37+.22*impact+.15*drift : .57
+ const ratio=loaded?(seized?1:-1)*(.23+.36*impact):-.38
+ const transfer=loaded ? .2+.22*impact : .3
+ let left=C().eprA,right=C().eprB
+ const coh=()=>coherenceOf([[left,a],[right,b],[C().eprGate,gate]],.5*(left-a)*(right-b))
+ const settled=()=>abs(left-C().eprA)+abs(right-C().eprB)<.012
+ const m=releaseMachine(epr,()=>C().vane===0&&settled()&&coh()>.93,()=>{C().vane=1},C().vane>=1)
+ witness(p,-2.91,1.76,.21,()=>left-a,tealG)
+ witness(p,2.91,1.76,.21,()=>right-b,amberG)
+ witness(p,.72,.72,.32,()=>C().eprGate-gate,seaG)
+ const cA=hand(epr,shutters[0],()=>C().vane===0,drag('eprA',d=>{C().eprB=clamp(C().eprB+d*ratio)}),.2)
+ const cB=hand(epr,shutters[1],()=>C().vane===0,drag('eprB',d=>{C().eprGate=clamp(C().eprGate+d*transfer)}),.2)
+ hand(epr,gateWheel,()=>C().vane===0,drag('eprGate',d=>{C().eprA=clamp(C().eprA-d*.16)}),.18)
  cA.view={camera:[-2.6,2.2,3.4],aim:[-1.9,1.6,0],angle:44}
  cB.view={camera:[2.6,2.2,3.4],aim:[1.9,1.6,0],angle:44}
  earnHand(epr,vaneObj,'vane',2)
  updates.push(dt=>{
-  const c=C(),k=coh()
-  shutters[0].rotation.y=c.eprA*PI*2.4;shutters[1].rotation.y=-c.eprB*PI*2.4
+  const c=C(),follow=loaded?1-Math.exp(-dt/(.08+.26*impact)):1
+  left+=(c.eprA-left)*follow;right+=(c.eprB-right)*follow
+  const k=coh()
+  shutters[0].rotation.y=left*PI*2.4;shutters[1].rotation.y=-right*PI*2.4
+  if(loaded){
+   gears[0].rotation.z=c.eprA*PI*2.4
+   gears[1].rotation.z=-c.eprB*PI*2.4
+  }
   gateWheel.rotation.z=c.eprGate*PI*3
   orbs[0].position.y=.62+sin(clock*(1.5+k*2))*.05*(1-k+.2)
   orbs[1].position.y=.62-sin(clock*(1.5+k*2))*.05*(1-k+.2)
@@ -210,23 +237,36 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
  for(const k of sides)bar(tineObj,steel,[k*.16,-.05,0],[k*.16,.5,0],.04)
  mesh(tineObj,new T.IcosahedronGeometry(.11,1),cold,0,-.48,0)
  const lidL=panel(p,ironP,-2.9,3.0,.32,.85,.95,.12,.08),lidR=panel(p,ironP,-1.8,3.0,.32,.85,.95,.12,.08)
- const coh=()=>coherenceOf([[C().fold,.62],[C().res,.41]],
-  .65*(C().fold-.62)*(C().res-.41))
- const m=releaseMachine(tesla,()=>C().tine===0&&coh()>.93,()=>{C().tine=1},C().tine>=1)
- witness(p,-3,.99,.37,()=>C().fold-.62,tealG)
- witness(p,3,1.98,.58,()=>C().res-.41,amberG)
- const cF=hand(tesla,bank,()=>C().tine===0,drag('fold',d=>{C().res=clamp(C().res+d*.42)}),.22)
- const cR=hand(tesla,coil,()=>C().tine===0,drag('res',d=>{C().fold=clamp(C().fold-d*.18)}),.22)
+ // Working the bellows heats the winding. Its temporary extension changes
+ // the effective resonant length. A buckled return strip pulls in reverse.
+ const buckled=loaded&&bridgeLoad.hot
+ const fold=loaded ? .72-.34*heat : .62,res=loaded ? .28+.4*heat : .41
+ const winding=loaded ? .24+.32*heat : .42
+ const spring=loaded?(buckled?1:-1)*(.12+.2*heat):-.18
+ let expansion=0
+ function warm(d){if(loaded)expansion=min(.19,expansion+abs(d)*(.26+.48*heat))}
+ const length=()=>C().res+expansion
+ const coh=()=>coherenceOf([[C().fold,fold],[length(),res]],.65*(C().fold-fold)*(length()-res))
+ const m=releaseMachine(tesla,()=>C().tine===0&&coh()>.93&&expansion<.018,()=>{C().tine=1},C().tine>=1)
+ witness(p,-3,.99,.37,()=>C().fold-fold,tealG)
+ witness(p,3,1.98,.58,()=>length()-res,amberG)
+ const cF=hand(tesla,bank,()=>C().tine===0,drag('fold',d=>{warm(d);C().res=clamp(C().res+d*winding)}),.22)
+ const cR=hand(tesla,coil,()=>C().tine===0,drag('res',d=>{warm(d);C().fold=clamp(C().fold+d*spring)}),.22)
  cF.anchor=()=>tesla.point(-.61,1.5,.1)
  cR.anchor=()=>tesla.point(2.35,1.5,.15)
  cF.view={camera:[-1.4,2.1,3.6],aim:[-.4,1.3,0],angle:44}
  cR.view={camera:[3.4,2.3,3.4],aim:[2.35,1.7,0],angle:44}
  earnHand(tesla,tineObj,'tine',2)
  updates.push(dt=>{
+  if(expansion>0)expansion*=Math.exp(-dt/(.32+.42*heat))
   const c=C(),k=coh()
   folds.forEach((g,i)=>{g.rotation.y=(c.fold-.5)*(1.6+i*.35)+sin(clock*2+i)*(1-k)*.05
    g.scale.y=.72+c.fold*.55})
   coil.rotation.y=c.res*PI*4
+  if(loaded){
+   coil.scale.y=.74+.16*c.res+.81*expansion
+   coil.rotation.z=(buckled?1:-1)*expansion*.2
+  }
   coil.position.y=sin(clock*(2+k*5))*.03*k
   lidL.position.x=-2.9-m.travel*.75;lidR.position.x=-1.8+m.travel*.75
   tineObj.visible=c.tine<2;tineObj.rotation.y=m.rel*.36
@@ -264,12 +304,16 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
   panel(g,darkP,0,0,-.18,1.05,1.5,.34,.12)
   const rim=mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='vane'?brassP:steel,0,.25,.12)
   let refused=-1
-  updates.push(()=>{rim.position.z=.12+.12*sin(PI*clamp((clock-refused)/.34))})
+  updates.push(()=>{
+   const recoil=sin(PI*clamp((clock-refused)/.48))
+   rim.position.z=.12+.22*recoil
+   g.position.x=x+Math.sign(x)*.25*recoil
+  })
   box(g,key==='vane'?amberG:seaG,0,-.45,.05,.5,.06,.05)
   insert(g,key,.25,.69,()=>C()[key]===3)
-  hand(dil,g,()=>C()[key]===2,(h)=>{
+  hand(dil,g,()=>C()[key]!==3,(h)=>{
    if(h.used)return;h.used=true
-   if(C().sel===key){C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
+   if(C()[key]===2&&C().sel===key){refused=-1;C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
    else{refused=clock;pulse(82,.3,.07)}
    save()
   },.18)
@@ -283,30 +327,46 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
  mesh(ringObj,new T.IcosahedronGeometry(.16,1),cold,0,0,.06)
  const lidL=panel(p,darkP,-.62,3.55,.38,1.05,.95,.12,.08),lidR=panel(p,darkP,.62,3.55,.38,1.05,.95,.12,.08)
  const seated=()=>C().vane===3&&C().tine===3
- const coh=()=>coherenceOf([[C().dil,.57],[C().obs,.38]],
-  .55*(C().dil-.57)*(C().obs-.38))
- const m=releaseMachine(dil,()=>C().ring===0&&seated()&&coh()>.93,()=>{C().ring=1},C().ring>=1)
- witness(p,-1.16,2.11,.18,()=>C().dil-.57,tealG,seated)
- witness(p,1.16,2.11,.18,()=>C().obs-.38,amberG,seated)
+ // The escapements count teeth, not elapsed seconds. A delayed crossing
+ // moves the observation cam to the trailing edge of the driven hand.
+ const late=loaded&&bridgeLoad.late
+ const rate=loaded ? .42+.34*drift : .57,offset=loaded ? .54-.29*drift : .38
+ const ratio=loaded ? .18+.3*drift : .3,camRatio=loaded?(late?-1:1)*(.12+.18*drift):.22
+ const period=loaded ? .84+.24*drift : 1
+ let phase=0,power=seated()?1:0
+ const tooth=t=>Math.floor(t/period)
+ const escapement=t=>tooth(t)+smooth((t/period-tooth(t))/.26)
+ const advance=dt=>loaded?tooth(phase+dt*power)-tooth(phase):dt
+ const coh=()=>coherenceOf([[C().dil,rate],[C().obs,offset]],.55*(C().dil-rate)*(C().obs-offset))
+ const m=releaseMachine(dil,()=>C().ring===0&&seated()&&coh()>.93,()=>{C().ring=1},C().ring>=1,advance)
+ witness(p,-1.16,2.11,.18,()=>C().dil-rate,tealG,seated)
+ witness(p,1.16,2.11,.18,()=>C().obs-offset,amberG,seated)
  const live=()=>seated()&&C().ring===0
- const cD=hand(dil,ratePad,live,drag('dil',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
- const cO=hand(dil,obsPad,live,drag('obs',d=>{C().dil=clamp(C().dil+d*.22)}),.19)
+ const cD=hand(dil,ratePad,live,drag('dil',d=>{C().obs=clamp(C().obs-d*ratio)}),.19)
+ const cO=hand(dil,obsPad,live,drag('obs',d=>{C().dil=clamp(C().dil+d*camRatio)}),.19)
  cD.view={camera:[-2.8,1.8,3.6],aim:[-1.7,.8,0],angle:44}
  cO.view={camera:[2.8,1.8,3.6],aim:[1.7,.8,0],angle:44}
  earnHand(dil,ringObj,'ring',2)
- let phase=0,power=seated()?1:0
  updates.push(dt=>{
   const c=C(),k=coh()
   if(seated())power=min(1,power+dt*1.8)
   phase+=dt*power
   for(const cl of clocks){
-   const rate=cl.k<0?1:(0.35+c.dil*1.15)
-   cl.hand1.rotation.z=-phase*rate*.9
-   cl.hand2.rotation.z=-phase*rate*.14+c.obs*2
+   if(loaded){
+    const driven=cl.k>0,lag=driven?(c.obs-offset)*(late?-1:1)*power:0
+    const tick=escapement(phase-lag*period)
+    cl.hand1.rotation.z=-tick*PI/6+(driven?(c.dil-rate)*PI*power:0)
+    cl.hand2.rotation.z=PI/2-phase*.14-lag*PI
+   }else{
+    const speed=cl.k<0?1:(.35+c.dil*1.15)
+    cl.hand1.rotation.z=-phase*speed*.9
+    cl.hand2.rotation.z=-phase*speed*.14+c.obs*2
+   }
   }
   rateLight.material=live()?tealG:ironP
   obsLight.material=live()?amberG:ironP
-  catLid.position.x=power*1.12*(c.ring>=1?1:smooth((c.obs-.46)/.22))
+  // Run the shutter up the empty centre rail so neither pad is obscured.
+  catLid.position.y=power*1.12*(c.ring>=1?1:smooth((c.obs-.46)/.22))
   catOrb.visible=seated()
   catOrb.scale.setScalar(.8+k*.45)
   ratePad.position.y=.12+power*(.44-c.dil*.28)
@@ -344,8 +404,8 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
  bar(ashObj,brassP,[0,-.55,0],[0,.3,0],.06)
  for(const k of sides)bar(ashObj,brassP,[k*.18,-.62,0],[k*.18,-.35,0],.045)
  const sockDefs=[
-  {key:'lockRing',x:-2.6,mat:bronze,glowM:tealG,test:()=>C().sel==='ring',seat:()=>{C().ring=3;C().lockRing=1;C().sel=''}},
-  {key:'lockPart',x:2.6,mat:steel,glowM:amberG,test:()=>s.ron.heldSel==='ronPart',seat:()=>{s.ron.part=3;s.ron.heldSel='';C().lockPart=1}},
+  {key:'lockRing',x:-2.6,mat:bronze,glowM:tealG,test:()=>C().ring===2&&C().sel==='ring',seat:()=>{C().ring=3;C().lockRing=1;C().sel=''}},
+  {key:'lockPart',x:2.6,mat:steel,glowM:amberG,test:()=>s.ron.part===2&&s.ron.heldSel==='ronPart',seat:()=>{s.ron.part=3;s.ron.heldSel='';C().lockPart=1}},
   {key:'decoyL',x:-4.1,mat:ironP,glowM:seaG,decoy:true},
   {key:'decoyR',x:4.1,mat:ironP,glowM:seaG,decoy:true},
  ]

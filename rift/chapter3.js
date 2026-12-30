@@ -1,6 +1,6 @@
 'use strict'
 /* Chapter III entirety (2026-12-26): the causeway beyond the terrace.
-   A glimpse of now that cannot be touched. 1916 coast wave-field /
+   A passage back to the station. 1916 coast wave-field /
    1947 fracture workshop / 2280 observation archive / platform lock.
    Mini-games nested inside puzzles, mechanically connected to their
    host: lamp-signal repeat, cast-ring timing lock, observation track.
@@ -16,6 +16,16 @@ const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
 if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
 else s.ch3={...def3,...s.ch3}
 const C=()=>s.ch3
+// The three bearing loads travel with this crossing. Old and direct-entry
+// worlds have no measured load, so their gears keep the original ratios.
+const load=typeof causewayLoad==='undefined'?{}:causewayLoad
+const scored=!!load.active,wet=scored&&load.wet,hot=scored&&load.hot,late=scored&&load.late
+const bearing=(v,low,span,scar)=>scored?.68*clamp((v-low)/span)+(scar?.32:0):0
+const surge=bearing(load.shock,.62,.30,wet),heat=bearing(load.heat,.79,.19,hot),lag=bearing(load.drift,.92,.07,late)
+const drive=window.causewayDrive=Object.freeze({
+ coast:.18+.23*surge,bench:.16+.20*heat,arch:.18+.21*lag,
+ ring:Object.freeze([0,1,2].map(i=>(.68+i*.29)*(1+(i===1?.28:-.23)*heat)*(hot&&i===1?-1:1)))
+})
 // Keep the earned geometry for the station sockets, without the pickup controls.
 const mounts={}
 const mounted=(g,key,part,y,z,scale,engaged)=>{
@@ -152,9 +162,16 @@ updates.push(dt=>{
 })
 
 /* state notes: story and place, never instructions or solutions */
-let noteT=0
-function note3(txt,secs=7){const n=$('shNote');if(!n)return;n.textContent=txt;noteT=clock+secs}
-updates.push(()=>{const n=$('shNote');if(n&&noteT&&clock>noteT){n.textContent='';noteT=0}})
+let noteT=0,noteValid=null
+function note3(txt,secs=7,valid=null){
+ const n=$('shNote');if(!n)return
+ n.textContent=txt;noteT=clock+secs;noteValid=valid
+}
+updates.push(()=>{
+ if(noteT&&(clock>noteT||(noteValid&&!noteValid()))){
+  $('shNote').textContent='';noteT=0;noteValid=null
+ }
+})
 /* tagged static decor, merged at the end for draw calls */
 const S3=o=>{o.userData.st3=1;o.castShadow=false;return o}
 const S3all=o=>{o.traverse(x=>{if(x.isMesh)S3(x)});return o}
@@ -437,9 +454,9 @@ function coherenceOf(pairs,cross){
    station's own mini-game reference, so a host solved before its
    mini-game is solved against the wrong reference and must be
    re-read. All offsets bounded: a coherent state always exists. */
-const coastT=()=>({phase:.63,amp:.38+(C().obs-.4)*.18+(C().sig===2?C().sigRef:0),clear:.57})
-const benchT=()=>({a:.58+C().ringRef0,b:.36+(C().phase-.63)*.16+C().ringRef1,c:.66+C().ringRef2})
-const archT=()=>({rate:.56+(C().bendB-.36)*.18,obs:.4+(C().track===2?C().trackRef:0)})
+const coastT=()=>({phase:.63,amp:.38+(C().obs-.4)*drive.coast+(C().sig===2?C().sigRef:0),clear:.57})
+const benchT=()=>({a:.58+C().ringRef0,b:.36+(C().phase-.63)*drive.bench+C().ringRef1,c:.66+C().ringRef2})
+const archT=()=>({rate:.56+(C().bendB-.36)*drive.arch,obs:.4+(C().track===2?C().trackRef:0)})
 /* coherence registry: beacons, guide and the platform chain read
    the same truth the gauges show */
 const cohReg={}
@@ -707,7 +724,7 @@ function pressureLine(p,x,y,z,era,year,from){
 
 /* ================= gate at terrace rail — ash key seated by choice ================= */
 const gateSt=station(0,0,47.6,7,4.4,PI)
-gateSt.camera=[3.9,2.07,2.15];gateSt.aim=[2.5,1.3,0];gateSt.angle=60
+gateSt.camera=[3.9,2.07,2.4];gateSt.aim=[2.5,1.57,0];gateSt.angle=60
 if(C().gate)C().gateT=-3
 let gateL,gateR
 {
@@ -737,7 +754,34 @@ let gateL,gateR
   S3(box(scene,i%2?tealG:amberG,-8.2+i*1.05,.02,45.5+i*.42,.62,.025,.1)).rotation.y=-.38}
  const sock=group(p,3.3,1.1,.25)
  S3(panel(sock,darkP,0,0,-.18,.95,1.6,.34,.12))
- const sockRing2=mesh(sock,new T.TorusGeometry(.33,.07,8,28),boneP,0,.28,.1)
+ const barrel=group(sock,0,.28,.1)
+ const sockRing2=mesh(barrel,new T.TorusGeometry(.33,.07,8,28),boneP)
+ const dogs=sides.map(k=>box(barrel,brassP,k*.31,0,.06,.14,.105,.105))
+ const bolt=box(sock,steel,-.57,-.14,.12,.6,.09,.12)
+ box(sock,brassP,-.4,-.14,.16,.13,.23,.14)
+ // The viaduct in relief. The key drives three telltales into the
+ // bearings. They stop where this engine left its marks on the span.
+ const telltales=[]
+ if(scored){
+  const span=group(p,3.3,2.22,.25)
+  span.name='Viaduct bearings'
+  S3(panel(span,darkP,0,0,-.14,1.52,.69,.24,.055))
+  S3(box(span,brassP,0,.22,.055,1.53,.06,.1))
+  for(const k of sides)S3(bar(span,copperP,[k*.37,-.26,.035],[k*.35,-.8,.035],.039))
+  ;[surge,heat,lag].forEach((force,i)=>{
+   const x=(i-1)*.47
+   const metal=i===1&&hot?copperP:brassP
+   S3(mesh(span,new T.TorusGeometry(.204,.035,7,18,PI),metal,x,.006,.05))
+   for(const k of sides)S3(box(span,metal,x+k*.203,-.114,.05,.066,.25,.062))
+   S3(box(span,steel,x,-.13,.045,.056,.33,.055))
+   S3(box(span,[tealG,amberG,seaG][i],x,-.15+.22*force,.06,.28,.026,.025))
+   const shoe=box(span,boneP,x,-.22,.103,.19,.065,.063)
+   telltales.push({shoe,force})
+  })
+  if(wet)S3(box(span,tealG,-.47,-.2,.087,.46,.036,.038))
+  if(hot)S3(mesh(span,new T.TorusGeometry(.19,.028,7,18,PI),ironP,.018,.006,.08))
+  if(late)S3(mesh(span,new T.TorusGeometry(.2,.017,7,18,PI),seaG,.535,.045,.085))
+ }
  const ash=window.ch2Stations.lockSt.ashKey.clone()
  sock.add(ash)
  cradle(sock,0,.28,.1,brassP)
@@ -745,11 +789,10 @@ let gateL,gateR
  let sockFlash=-9
  const gateHand=hand(gateSt,sock,()=>!C().gate,(h)=>{
   if(h.used)return;h.used=true
-  if(s.ch2.sel==='ash'&&s.ch2.ash===2){C().gate=1;C().gateT=clock;s.ch2.sel='';phys('slide',.09,[0,47.6])
+  if(s.ch2.sel==='ash'&&s.ch2.ash===2){sockFlash=-9;C().gate=1;C().gateT=clock;s.ch2.sel='';phys('slide',.09,[0,47.6])
    $('caption').textContent='2361　/　THE CAUSEWAY'
    note3('The causeway. Three eras lean on each other along it, and the platform waits at the end.')}
-  else if(s.ch2.sel||C().sel){phys('reject',.1,[0,47.6]);sockFlash=clock} /* wrong part: ring answers amber */
-  else phys('hollow',.09,[0,47.6]) /* empty hands: hollow */
+  else{sockFlash=clock;phys(s.ch2.sel||C().sel?'reject':'hollow',.1,[0,47.6])}
   save()
  },.18)
  gateHand.view={camera:[5.8,1.9,2.8],aim:[3.3,1.1,0],angle:44}
@@ -769,11 +812,23 @@ let gateL,gateR
    if(lastTurn<1.32&&t>=1.32)phys('detent',.1,[0,47.6])
   }
   lastTurn=t
-  const open=smooth((t-.65)/1.35)
+  // A bare push closes the dogs against each other. The barrel kicks
+  // back and the bolt stays put, even when the game is muted.
+  const failed=clamp((clock-sockFlash)/.72)
+  const jam=smooth(failed/.21)-smooth((failed-.45)/.55)
+  const turn=smooth((t-.53)/.28)
+  barrel.position.z=.1-.083*jam
+  barrel.rotation.z=-.3*jam-1.35*(turn-smooth((t-1.06)/.26))
+  dogs.forEach((d,i)=>d.position.x=sides[i]*(.31-.235*jam))
+  bolt.position.x=-.57+.44*turn
+  telltales.forEach(({shoe,force},i)=>{
+   shoe.position.y=-.22+.055*jam+(.07+.22*force)*smooth((t-.53-i*.12)/.38)
+  })
+  const open=smooth((t-.81)/1.19)
   gateL.position.x=-1.05-open*1.9;gateR.position.x=1.05+open*1.9
   sockRing.visible=!C().gate
   if(sockRing.visible){const pu=1+sin(clock*2.6)*.07;sockRing.scale.set(pu,pu,1)}
-  sockRing2.material=clock-sockFlash<.7?amberG:boneP
+  sockRing2.material=jam>.02?amberG:boneP
  })
 }
 
@@ -838,6 +893,17 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  const gateBar=group(p,0,2.95,.25)
  bar(gateBar,brassP,[-2.8,0,0],[2.8,0,0],.055)
  for(let i=0;i<7;i++)box(gateBar,i%2?tealG:amberG,-2.4+i*.8,.14,0,.1,.22,.06)
+ // Flood water has lifted the bypass into mesh with the wheel. Its
+ // float and the real clearance beam share a rigid stem and stroke.
+ if(wet){
+  const stem=group(gateBar,-2.23,0,0)
+  bar(stem,copperP,[0,0,0],[0,0,.86],.046)
+  bar(stem,brassP,[0,0,.86],[0,-2.29,.86],.046)
+  mesh(stem,new T.CylinderGeometry(.21,.24,.22,12),copperP,0,-2.36,.86)
+  mesh(stem,new T.CylinderGeometry(.22,.22,.052,12),boneP,0,-2.31,.86)
+  S3(box(p,harbourDark,-2.23,1.58,.63,.25,.16,1.08))
+  S3(bar(p,copperP,[-3.1,2.35,.16],[-2.24,1.58,.36],.075))
+ }
  /* lamp-signal mini-game: three harbour lamps on the panel */
  const lamps=[],lampMats=[glow(0xffd9a0),glow(0x9fe8ff),glow(0xa8ffc8)]
  /* signal pattern: shown, then repeated. A fresh pattern every
@@ -896,11 +962,14 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
  cohReg.coast=coh
  const m=releaseMachine(coast,()=>C().tide===0&&C().sig===2&&coh()>releaseThreshold,()=>{
   C().tide=1;if(!C().relOrder.includes('c'))C().relOrder+='c'
-  C().bendA=clamp(C().bendA-.045) /* the harbour's release knocks the bench */
+  C().bendA=clamp(C().bendA-(.045+.065*surge)) /* the harbour's release knocks the bench */
   recoils.bench=clock+1
  },C().tide>=1,[-11,56])
  /* controls stay live after release: coupling drift is re-tuned here */
- const cP=hand(coast,wheel,()=>m.t<0,drag('phase',d=>{C().amp=clamp(C().amp-d*.34)},null,()=>coastT().phase,'tickWet'),.19)
+ const cP=hand(coast,wheel,()=>m.t<0,drag('phase',d=>{
+  C().amp=clamp(C().amp-d*(.34+.15*surge))
+  if(wet)C().clear=clamp(C().clear-d*.31)
+ },null,()=>coastT().phase,'tickWet'),.19)
  const cA=hand(coast,lever,()=>m.t<0,drag('amp',d=>{C().clear=clamp(C().clear+d*.28)},null,()=>coastT().amp,'tickWet'),.19)
  const cC=hand(coast,gateBar,()=>m.t<0,drag('clear',d=>{C().phase=clamp(C().phase-d*.2)},null,()=>coastT().clear,'tickWet'),.18)
  cP.view={camera:[-3.4,2.6,3.6],aim:[-3.1,2.2,0],angle:44}
@@ -922,7 +991,8 @@ coast.camera=[0,2.7,8.6];coast.aim=[0,1.4,0];coast.angle=52
    n.cap.position.y=.45+hgt*.55
    n.g.position.y=.35+n.j*.12+sin(clock*1.3+n.i+n.j)*(1-k)*.03
   }
-  sheet.position.y=.26+sin(clock*1.7)*.02;sheet.children.forEach((ch,i)=>ch.position.y=sin(clock*2.2+i*1.3)*.015)
+  sheet.position.y=(wet?gateBar.position.y-2.38:.26)+sin(clock*1.7)*.02
+  sheet.children.forEach((ch,i)=>ch.position.y=sin(clock*2.2+i*1.3)*.015)
   /* lamp display: showing sequence, or progress, or solved */
   lamps.forEach((L,i)=>{
    let lit=false
@@ -1006,10 +1076,25 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  // Keep the individual catches across reloads, including non-sequential ones.
  if(C().caught==null)C().caught=(1<<C().rings)-1
  const rings=[],ringPhase=[0,2.1,4.2],ringCool=[0,0,0]
- const ringAngle=i=>(clock*(0.68+i*.29)+ringPhase[i])%(PI*2)
+ const ringAngle=i=>((clock*drive.ring[i]+ringPhase[i])%(PI*2)+PI*2)%(PI*2)
  for(let i=0;i<3;i++){
   const g=group(p,-1.6+i*1.6,1.34,1.32)
   const ringM=mesh(g,new T.TorusGeometry(.38,.07,8,36),i%2?steel:bronze)
+  // Heat-blued steel and a small meshed reversing pinion distinguish
+  // the middle shaft. Both stop on the very same catch.
+  if(i===1&&hot){
+   const pinion=group(g,.65,0,-.07)
+   pin(pinion,ironP,0,0,0,.36,.11)
+   pin(pinion,brassP,0,0,.07,.12,.065)
+   box(pinion,boneP,0,.115,.064,.038,.13,.035)
+   for(const [shaft,n,r] of [[ringM,16,.447],[pinion,8,.201]]){
+    for(let tooth=0;tooth<n;tooth++){
+     const a=(tooth+(shaft===pinion?.5:0))*2*PI/n
+     box(shaft,tooth%3?copperP:ironP,sin(a)*r,cos(a)*r,shaft===pinion?0:-.07,.084,.091,.08).rotation.z=-a
+    }
+   }
+   updates.push(()=>{pinion.rotation.z=-2*ringM.rotation.z})
+  }
   const notch=box(ringM,amberG,0,.38,0,.12,.16,.1)
   const post=S3(bar(g,ironP,[0,-.56,-.1],[0,-.3,-.1],.05))
   const marker=box(g,amberG,0,.56,-.02,.07,.16,.06);marker.castShadow=false /* fixed marker the notch must meet */
@@ -1057,14 +1142,14 @@ bench.camera=[0,2.7,8.6];bench.aim=[0,1.4,0];bench.angle=52
  let breakT=-9,stressT=0
  const m=releaseMachine(bench,()=>C().cast===0&&coh()>releaseThreshold&&C().rings>=3,()=>{
   C().cast=1;if(!C().relOrder.includes('b'))C().relOrder+='b'
-  C().phase=clamp(C().phase+.05) /* the casting knocks the harbour field */
+  C().phase=clamp(C().phase+.05+.057*heat) /* the casting knocks the harbour field */
   recoils.coast=clock+1
  },C().cast>=1,[11,56])
  const stressCheck=d=>{
   /* stress from drag rate, integrated over real elapsed time so
      pointer-event rate cannot change the outcome either way */
   const now=clock,dt=min(.25,max(0,now-stressT));stressT=now
-  C().stress=clamp(C().stress+max(0,abs(d)-.55*dt)*1.9)
+  C().stress=clamp(C().stress+max(0,abs(d)-.55*dt)*(1.9+heat))
   if(C().stress>=1&&C().cast===0){ /* chain breaks: episode retry */
    C().stress=0;C().broke++;C().bendA=.25;C().bendB=.7;C().bendC=.4;C().caught=0;C().rings=0
    C().ringRef0=C().ringRef1=C().ringRef2=0
@@ -1130,6 +1215,7 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
   S3(box(p,i%2?seaG:tealG,fx+.55,fh/2,-1.32,.05,fh-.5,.05))
  }
  const sockets={},sockFlash={tide:-9,cast:-9}
+ let trial=null,trialSocket=''
  for(const[key,x]of[['tide',-3.8],['cast',3.8]]){
   const g=group(p,x,1.0,.2)
   S3(panel(g,archiveDark,0,0,-.18,1.05,1.5,.34,.12))
@@ -1147,14 +1233,19 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
   const strip=box(g,key==='tide'?tealG:amberG,0,-.45,.05,.5,.06,.05);strip.castShadow=false
   mounted(g,key,mounts[key],.25,key==='tide'?.24:.65,.88,c=>c[key]===3)
   sockets[key]={g,strip}
-  const sh=hand(archSt,g,()=>C()[key]===2||!!C().sel,(h)=>{
+  const sh=hand(archSt,g,()=>C()[key]!==3&&(C()[key]===2||!!C().sel||!!s.ch2.sel),(h)=>{
    if(h.used)return;h.used=true
-   if(C().sel===key){C()[key]=3;C().sel='';phys('clunk',.12,[0,68.5])}
-   else if(C().sel==='spare'&&key==='tide'){ /* near-fit: it shudders, teeth wrong by one */
-    C().spareFit|=1;sockFlash[key]=clock;phys('fitNear',.13,[0,68.5])
-    note3('Nearly. It shudders in the teeth and will not seat. Wrong by one.')}
-   else if(C().sel==='spare'){C().spareFit|=2;sockFlash[key]=clock;phys('fitDead',.12,[0,68.5])
-    note3('Dead against the rings. Whatever it was made for, it was not this.')}
+   if(C().sel===key&&C()[key]===2){sockFlash[key]=-9;C()[key]=3;C().sel='';phys('clunk',.12,[0,68.5])}
+   else if(C().sel==='spare'){
+    const near=key==='tide'
+    C().spareFit|=near?1:2;sockFlash[key]=clock
+    trialSocket=key
+    if(!trial){trial=mounts.spare.clone();trial.scale.setScalar(.9);p.add(trial)}
+    trial.position.x=x
+    phys(near?'fitNear':'fitDead',.12,[0,68.5])
+    note3(near?'Nearly. It shudders in the teeth and will not seat. Wrong by one.':
+     'Dead against the rings. Whatever it was made for, it was not this.',7,()=>inspect===archSt&&C().sel==='spare')
+   }
    else if(C().sel||s.ch2.sel){phys('reject',.1,[0,68.5]);sockFlash[key]=clock}
    else phys('hollow',.09,[0,68.5])
    save()
@@ -1170,6 +1261,14 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
  /* sliding observation panels + tracked orb */
  const panels3=[],orb=mesh(p,new T.IcosahedronGeometry(.26,1),amber,0,2.5,.28)
  orb.name="observation sphere"
+ // A late crossing left the archive with two rails. The lower carriage
+ // repeats the journey out of phase. It has no sphere to conceal.
+ const echo=late?group(p,0,2.02,.92):null
+ if(echo){
+  for(const y of [1.91,2.13])S3(bar(p,steel,[-2.42,y,.83],[2.42,y,.83],.028))
+  mesh(echo,new T.TorusGeometry(.155,.029,7,24),seaG)
+  for(const k of sides)box(echo,archiveP,k*.18,0,-.03,.075,.31,.078)
+ }
  let trackPhase=0,trackTarget=C().track===2?1+Math.round(C().trackRef/.16):1,shuffling=0
  if(C().track===1)C().track=0 /* reload mid-shuffle: watch it again, no free guess */
  for(let i=0;i<3;i++){
@@ -1226,12 +1325,12 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
  cohReg.arch=coh
  const m=releaseMachine(archSt,()=>C().arch===0&&seated()&&C().track===2&&coh()>releaseThreshold,()=>{
   C().arch=1;if(!C().relOrder.includes('a'))C().relOrder+='a'
-  C().bendB=clamp(C().bendB+.045) /* the archive's release knocks the bench */
+  C().bendB=clamp(C().bendB+.045+.061*lag) /* the archive's release knocks the bench */
   recoils.bench=clock+1
  },C().arch>=1,[0,68.5])
  /* pads answer only once the past is seated in them */
  const cR=hand(archSt,ratePad,()=>seated()&&m.t<0,drag('rate',d=>{C().obs=clamp(C().obs-d*.3)},null,()=>archT().rate,'tickSoft'),.19)
- const cO=hand(archSt,obsPad,()=>seated()&&m.t<0,drag('obs',d=>{C().rate=clamp(C().rate+d*.22)},null,()=>archT().obs,'tickSoft'),.19)
+ const cO=hand(archSt,obsPad,()=>seated()&&m.t<0,drag('obs',d=>{C().rate=clamp(C().rate+d*(.22+.19*lag))},null,()=>archT().obs,'tickSoft'),.19)
  cR.view={camera:[-2.8,1.8,3.8],aim:[-1.7,.8,0],angle:44}
  cO.view={camera:[2.8,1.8,3.8],aim:[1.7,.8,0],angle:44}
  earnHand(archSt,archObj,'arch',2)
@@ -1244,21 +1343,36 @@ archSt.camera=[0,2.7,6.8];archSt.aim=[0,1.32,0];archSt.angle=69
   rateStrip.material=armed?tealG:dormantG;obsStrip.material=armed?amberG:dormantG
   sockets.tide.strip.material=clock-sockFlash.tide<.7?amberG:tealG
   sockets.cast.strip.material=clock-sockFlash.cast<.7?tealG:amberG
+  if(trial){
+   const t=clock-sockFlash[trialSocket]
+   trial.visible=t<.82&&inspect===archSt&&c.sel==='spare'
+   if(trial.visible){
+    const near=trialSocket==='tide',seat=smooth(t/.2)-smooth((t-.47)/.35)
+    trial.position.y=1.26-.3*(1-seat)
+    trial.position.z=1.26-seat*(near?.79:.48)
+    trial.rotation.z=near?.095*sin(48*t)*seat:0
+   }
+  }
   /* orb path: visible before shuffle, hidden during, target fixed by phase */
   if(c.track===1&&clock-shuffling<5.0){
    trackPhase=(clock-shuffling)/5.0
    let sd3=7919+C().trackTry*104729;const rr3=()=>((sd3=Math.imul(sd3,1664525)+1013904223>>>0)/4294967296)
    const stops=[1];for(let q=0;q<4;q++){let nx=Math.floor(rr3()*3);if(nx===stops[q])nx=(nx+1+Math.floor(rr3()*2))%3;stops.push(nx)}
    trackTarget=stops[stops.length-1]
-   const seg=min(3,Math.floor(trackPhase*4)),fr=trackPhase*4-seg
+   const along=phase=>{
+    const seg=min(3,Math.floor(phase*4)),fr=phase*4-seg
+    return -1.7+(stops[seg]+(stops[seg+1]-stops[seg])*smooth(fr))*1.7
+   }
    // The last transfer must be observable before the shutter conceals it.
    orb.visible=true
    orb.position.z=1.02-.82*smooth((trackPhase-.94)/.06)
-   orb.position.x=-1.7+(stops[seg]+(stops[seg+1]-stops[seg])*smooth(fr))*1.7
+   orb.position.x=along(trackPhase)
+   if(echo)echo.position.x=along(max(0,trackPhase-.08-.15*lag))
   }else{
    orb.visible=c.track!==1||c.arch>=1
    orb.position.z=c.track===2?1.4:.98
    orb.position.x=-1.7+(c.track===2?trackTarget:1)*1.7
+   if(echo)echo.position.x=0
   }
   orb.position.y=2.5+sin(clock*2.4)*.07
   orb.scale.setScalar(.85+k*.4)
@@ -1407,7 +1521,7 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  const sH=hand(spareSt,spareObj,()=>C().niche&&C().spare===0,(h)=>{
   if(h.used)return;h.used=true
   C().spare=2;select3('spare');phys('clunk',.12,[-3.6,61])
-  note3('A spare interlock. Nearly the harbour shape. Nearly is a kind of information.')
+  note3('A spare interlock. Nearly the harbour shape. Nearly is a kind of information.',7,()=>C().spare===2)
   save()
  },.18);sH.view={camera:[0,1.6,3.8],aim:[0,1.05,0],angle:44}
  let dripT=0
@@ -1428,10 +1542,10 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
    clock at 03:17, no train. Seat the archive part and the ash key,
    then tension the mechanical chain in the order the eras taught.
    Wrong order breaks the chain; retry. Completion rebuilds a
-   section of platform — and the glimpse changes, unresolved. */
+   section of platform. Its clock is still a minute behind. */
 const platSt=station(0,0,74.5,11,6.2,PI)
 platSt.camera=[0,2.72,4.6];platSt.aim=[0,1.54,0];platSt.angle=66
-let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figArmR,figScarf,benchCard,figLegL,figLegR,figHead,figScarfTail,figBag
+let trainLights,veilMat,veilTex,secondHand,boardMesh,benchCard
 {
  const p=platSt.p
  /* platform glimpse behind veil */
@@ -1463,48 +1577,77 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  S3(mesh(clockG,new T.TorusGeometry(.55,.07,8,40),brassP))
  S3(mesh(clockG,new T.CircleGeometry(.5,32),boneP,0,0,.02)).castShadow=false
  for(let i=0;i<12;i++){const a=i/12*PI*2;S3(box(clockG,ironP,sin(a)*.42,cos(a)*.42,.05,.035,.09,.02)).rotation.z=-a}
- for(const [angle,length,width] of [[(3+17/60)*PI/6,.27,.055],[17*PI/30,.42,.035]]){
-  S3(bar(clockG,ironP,[0,0,.06],[sin(angle)*length,cos(angle)*length,.06],width))
+ const minuteHand=group(clockG),hourHand=group(clockG)
+ for(const [pivot,angle,length,width] of [[hourHand,(3+17/60)*PI/6,.27,.055],[minuteHand,17*PI/30,.42,.035]]){
+  bar(pivot,ironP,[0,0,.06],[sin(angle)*length,cos(angle)*length,.06],width)
  }
  secondHand=group(clockG,0,0,.1);bar(secondHand,amberG,[0,-.12,0],[0,.44,0],.016)
- /* figure at platform edge, far and still — appears only after lock */
- figure=group(p,1.9,.6,-1.5)
- const fMat=plain(0x2a3a52,.2,.82,texBrush),skinMat=plain(0x9a7c66,.1,.7,texSmooth),
-  hairMat=plain(0x2c2118,.15,.85,texBrush),scarfMat=plain(0x9a4038,.25,.75,texBrush)
- figMats=[fMat,skinMat,hairMat,scarfMat]
- for(const m of figMats){m.transparent=true;m.opacity=.16}
- mesh(figure,new T.CylinderGeometry(.16,.3,1.05,12),fMat,0,.78,0) /* coat, flared */
- mesh(figure,new T.CylinderGeometry(.15,.17,.42,12),fMat,0,1.42,0) /* shoulders */
- figHead=group(figure,0,1.62,0)
- mesh(figHead,new T.SphereGeometry(.145,16,12),skinMat,0,.16,0)
- const hair=mesh(figHead,new T.SphereGeometry(.155,16,12),hairMat,0,.21,-.03);hair.scale.set(1,1.08,1)
- mesh(figHead,new T.CylinderGeometry(.1,.14,.5,10),hairMat,0,-.12,-.13) /* hair down her back */
- figScarf=mesh(figure,new T.TorusGeometry(.17,.055,8,20),scarfMat,0,1.6,0);figScarf.rotation.x=PI/2.3
- figScarfTail=box(figure,scarfMat,.14,1.32,.14,.11,.42,.04);figScarfTail.rotation.z=.14
- figArmL=group(figure,-.21,1.52,0);bar(figArmL,fMat,[0,0,0],[-.07,-.62,.05],.055)
- mesh(figArmL,new T.SphereGeometry(.06,10,8),skinMat,-.07,-.66,.05)
- figArmR=group(figure,.21,1.52,0);bar(figArmR,fMat,[0,0,0],[.09,-.58,.1],.055)
- mesh(figArmR,new T.SphereGeometry(.06,10,8),skinMat,.09,-.62,.1)
- // The paper boat travels with her hand. The shared builder loads after
- // this scene and before the first simulation step.
- const palm=group(figArmR,.09,-.65,.12)
- let boatReady=false
- updates.push(()=>{
-  if(boatReady)return
-  boatReady=true
-  window.meridianBoat?.(palm,.33)
+ // Wait until the platform is visible to build the passenger and her ticket.
+ let traveller,blink
+ function platformPose(walk,beat,lit){
+  if(!traveller){
+   traveller=passenger(p)
+   blink=passengerPortrait(traveller.head)
+   window.meridianBoat?.(traveller.palm,.27)
+  }
+  const {root,head,pose}=traveller
+  pose(walk,beat,lit,clock)
+  root.position.set(1.9-walk*3.4,.6,-1.82+.32*walk-.43*lit)
+  root.rotation.y=-PI*.5+beat*(PI*.5+.17)+lit*.09
+  // She sees her father before her shoulders follow, then offers the ticket.
+  const glance=smooth((walk-.52)/.4)
+  const recognition=passage(5.38,6.9)
+  const nod=sin(PI*passage(5.45,6.76))
+  head.rotation.set(.21*(1-glance)-.07*beat+.115*lit+.13*nod+.012*sin(clock*1.92),
+    .85*(glance-beat)+.10*beat+.076*lit+.018*sin(clock*.68),.09*beat-.20*lit+.021*sin(clock*.84))
+  blink(clock,recognition)
+ }
+ // The same eight-window coastal unit from the viaduct, seen from the
+ // platform side. Its dark sixth window is empty. She is on the platform.
+ const coach=group(p,-7.5,.2,-5.1)
+ const paint=plain(0x074750,.35,.46,texSmooth)
+ // Amber cabin lighting behind wet, divided panes. Keep it below the
+ // luminance of the folded paper in the foreground.
+ const glazing=tile(256,192,(ctx,w,h)=>{
+  const g=ctx.createLinearGradient(0,0,0,h)
+  for(const [t,col]of [[0,'#514133'],[.1,'#ffda9b'],[.17,'#a47a4a'],[.44,'#78553a'],[1,'#202431']])g.addColorStop(t,col)
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
+  ctx.fillStyle='#202c32';ctx.fillRect(0,26,w,6)
+  ctx.fillRect(39,0,6,h);ctx.fillRect(209,0,6,h)
+  for(let i=0;i<320;i++){
+   ctx.fillStyle=i%3?'#271f2038':'#ffc67c47'
+   ctx.fillRect(i*37%253,i*i*31%191,1+i%2,1+i%14)
+  }
  })
- figLegL=group(figure,-.09,.34,0);figLegR=group(figure,.09,.34,0)
- for(const[leg,k]of[[figLegL,-1],[figLegR,1]]){
-  bar(leg,fMat,[0,0,0],[k*.01,-.32,.02],.06)
-  box(leg,hairMat,k*.01,-.37,.07,.11,.07,.26)} /* legs and shoes, pivoted at the hip */
- figBag=box(figure,scarfMat,.34,.92,.1,.3,.55,.17) /* bag at her side */
- bar(figure,hairMat,[.24,1.5,.05],[.34,1.2,.1],.03) /* bag strap */
- /* train lights in the cutting, approach on completion, never arrive */
- trainLights=group(p,-7.5,1.5,-4.6)
+ const windowLight=new T.MeshBasicMaterial({map:glazing,toneMapped:false})
+ const enamel=plain(0x94a9af,.38,.47,texSmooth)
+ panel(coach,enamel,-3.91,1.52,0,7.82,2.09,2.08,.18)
+ box(coach,paint,-3.91,.75,0,7.78,.32,2.13)
+ box(coach,darkP,-3.91,2.64,0,6.74,.17,1.58)
+ box(coach,paint,-4.12,2.365,1.048,7.03,.147,.02)
+ box(coach,darkP,-4.12,1.82,1.048,7.03,.71,.02)
+ for(const y of [1.3,2.218])box(coach,brassP,-4.12,y,1.078,7.03,.028,.034)
+ for(let i=0;i<8;i++){
+  const x=-7.43+(i+.5)*6.41/8
+  if(i===1||i===6){
+   for(const k of sides){
+    box(coach,paint,x+k*.2,1.56,1.08,.385,1.71,.04)
+    box(coach,archiveDark,x+k*.2,1.83,1.11,.246,.49,.03)
+   }
+  }else{
+   box(coach,ironP,x,1.85,1.06,.69,.61,.02)
+   box(coach,i===5||!i?archiveDark:windowLight,x,1.85,1.07,.62,.52,.026)
+   box(coach,darkP,x,1.68,1.09,.58,.15,.025)
+  }
+ }
+ for(const x of [-6.6,-1.2]){
+  box(coach,darkP,x,.32,0,1.47,.37,1.75)
+  for(const k of sides)mesh(coach,new T.CylinderGeometry(.23,.23,.15,16),steel,x+k*.46,.23,.56).rotation.x=PI/2
+ }
+ panel(coach,archiveDark,-.43,1.85,1.055,.64,.58,.05,.07)
+ trainLights=group(coach,.02,1.19,0)
  const lampMat=glow(0xfff3db);trainLights.userData.lampMat=lampMat
- for(const k of sides)mesh(trainLights,new T.IcosahedronGeometry(.17,1),lampMat,k*.55,0,0)
- box(trainLights,darkP,0,.5,-.4,2.2,1.7,.8)
+ for(const k of sides)mesh(trainLights,new T.IcosahedronGeometry(.12,1),lampMat,0,0,k*.62)
  /* tracks in the cutting: rails, sleepers, signal, catenary posts */
  for(const rz of[-5.15,-4.35])S3(bar(p,steel,[-6.5,.18,rz],[6.5,.18,rz],.045))
  for(let i=0;i<17;i++)S3(box(p,ironP,-6.4+i*.8,.08,-4.75,.5,.09,1.25))
@@ -1514,8 +1657,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  S3(mesh(sig,new T.IcosahedronGeometry(.11,1),seaG,0,2.66,.16))
  for(const cx of[-5.5,5.5]){S3(bar(p,ironP,[cx,.2,-5.6],[cx,5.2,-5.6],.06));S3(bar(p,ironP,[cx,5.2,-5.6],[cx*.72,5.2,-4.75],.04))}
  S3(bar(p,steel,[-5.5,5.2,-4.75],[5.5,5.2,-4.75],.018))
- for(let r=0;r<3;r++)for(let i=0;i<6;i++)
-  S3(box(p,r===0?amberG:dimG,-1.9+i*.76,3.98-r*.28,-3.44,.55,.09,.03))
+ for(const k of sides)S3(box(p,amberG,0,3.7+k*.41,-3.44,4.34,.027,.03))
  /* veil */
  veilTex=tile(256,256,(c,w,h)=>{
   c.clearRect(0,0,w,h)
@@ -1561,9 +1703,9 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
    if(d.decoy){rejectT=clock;rejectX=d.x
     C().scratch|=d.x<0?1:2;if(d.scratchMark)d.scratchMark.visible=true
     phys('hollow',.13,[0,74.5])} /* dead metal, and now it is marked */
-   else if(d.test()){d.seat();phys('clunk',.13,[0,74.5])}
+   else if(d.test()){d.flash=-9;d.seat();phys('clunk',.13,[0,74.5])}
    else if(C().sel==='spare'){phys('fitDead',.11,[0,74.5]);d.flash=clock
-    note3('No. The spare knows its own shape, and this is not it.')}
+    note3('No. The spare knows its own shape, and this is not it.',7,()=>inspect===platSt&&C().sel==='spare')}
    else if(C().sel||s.ch2.sel){phys('reject',.1,[0,74.5]);d.flash=clock}
    else phys('hollow',.09,[0,74.5])
    save()
@@ -1591,7 +1733,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
    if(C().sel==='weight'&&C().weight===2){C().weight=3;C().lockWeight=1;C().shield=1;C().sel='';phys('clunk',.14,[0,74.5])}
    else if(C().sel==='spare'&&C().spare===2){C().spare=3;C().lockWeight=1;C().shield=1;C().sel=''
     phys('fitNear',.12,[0,74.5]);setTimeout(()=>phys('clunk',.14,[0,74.5]),180)
-    note3('The spare seats, grudgingly. It will hold once, and only once.')}
+    note3('The spare seats, grudgingly. It will hold once, and only once.',7,()=>C().shield)}
    else if(C().sel||s.ch2.sel)phys(C().sel==='spare'?'fitDead':'reject',.1,[0,74.5])
    else phys('hollow',.09,[0,74.5])
    save()
@@ -1629,7 +1771,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
    if(h.used||C().chain>=3)return;h.used=true
    if(!allCoherent()){
     phys('reject',.11,[0,74.5])
-    note3('The chain will not take the strain. Something along the causeway is out of tune.')
+    note3('The chain will not take the strain. Something along the causeway is out of tune.',7,()=>!allCoherent())
    }
    else if(i===chainOrder()[C().chain]){C().chain++;phys('chain',.12,[0,74.5])}
    else if(C().shield){C().shield=0;phys('clunk',.16,[0,74.5])}
@@ -1665,11 +1807,9 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   C().done=1;C().carry=1
   $('caption').textContent='2361　/　THE PLATFORM'
   $('saveInfo').textContent='03:17　/　THE PLATFORM'
-  note3(palm.children.length?'She heard me. She held up the little paper boat. She’d kept it.':'She turned when I called. For one second my daughter could hear me.',12)
+  note3(traveller?.palm.children.length?'She heard me. She held up the little paper boat. She’d kept it.':'She turned when I called. For one second my daughter could hear me.',12)
  },C().done>=1,[0,74.5],true)
- earnHand(platSt,carryObj,'carry',2,()=>{
-  $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
- })
+ earnHand(platSt,carryObj,'carry',2)
  const cardHand=hand(platSt,benchCard,()=>!!C().done&&!C().envelope,(h)=>{
   if(h.used||C().envelope)return;h.used=true
   C().envelope=1;save();phys('paper',.07,[0,74.5])
@@ -1699,37 +1839,92 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   boardMesh.material.opacity=(clock%(m.rel>.9?3.1:7))>(m.rel>.9?2.86:6.82)?.3:.92
   benchCard.visible=m.rel>.82&&!c.envelope
   seenLetter.visible=m.rel>.82&&!!c.envelope
-  const figO=m.rel>.45?.96:.13+.07*sin(clock*.5)
-  for(const fm of figMats)fm.opacity=figO
-  figure.visible=true
-  if(m.rel>.45){ /* she walks a little way, stops, turns, raises a hand */
-   const walk=smooth(clamp((m.rel-.45)/.5))
-   figure.position.x=1.9-walk*3.4 /* ends clear of the spindle, by the bench */
-   const stride=sin(clock*3.4)*(walk<1?.5:.06)
-   const beat=smooth((m.rel-.83)/.145)
-   figure.rotation.y=beat*.3
-   figure.rotation.x=walk<1?.045:0 /* walking lean, settles when she stops */
-   figArmL.rotation.x=stride;figArmR.rotation.x=-stride-beat*2.13
-   figLegL.rotation.x=-stride*.85;figLegR.rotation.x=stride*.85
-   figHead.rotation.y=smooth((m.rel-.78)/.12)*.18+sin(clock*.7)*.05
-   figHead.rotation.z=beat*.12
-   figScarfTail.rotation.x=sin(clock*2.6)*.16*(walk<1?1:.4)
-   figBag.rotation.x=sin(clock*3.4)*.09*(walk<1?1:.25)
-   figure.position.y=.6+abs(sin(clock*3.4))*.035*(walk<1?1:.2)
-  }else{
-   figArmL.rotation.x=sin(clock*.6)*.05;figArmR.rotation.x=-sin(clock*.6)*.05
-   figLegL.rotation.x=figLegR.rotation.x=0;figHead.rotation.y=sin(clock*.4)*.08
-   figScarfTail.rotation.x=sin(clock*1.9)*.07
-  }
-  figScarf.rotation.z=sin(clock*1.8)*.06
-  palm.visible=m.rel>.45
-  palm.rotation.x=-figArmR.rotation.x
+  if(m.rel>.42&&c.carry!==3)platformPose(smooth((m.rel-.42)/.54),smooth((m.rel-.86)/.135),0)
   trainLights.visible=true
-  trainLights.position.x=-7.5+m.rel*3.4 /* approaches, stops short */
+  coach.position.x=-7.5+m.rel*3.4 /* approaches, stops short */
   trainLights.userData.lampMat.color.setScalar(m.rel>.25?(m.rel>.93?.55:1):.35+.3*sin(clock*2.2))
   covers.forEach((door,i)=>door.rotation.y=sides[i]*PI*.52*smooth((m.rel-.48)/.31))
   cradleKey.position.z=.04+.33*smooth((m.rel-.79)/.21)
   carryObj.visible=c.carry<2
+ })
+ // A through-shaft connects the winding barrel to the stopped station clock.
+ // The key is the one released from the safe. Handing it over is deliberate.
+ const barrel=group(p,2.9,2.82,.13)
+ bar(barrel,ironP,[0,-.86,-.15],[0,0,-.15],.13)
+ bar(barrel,brassP,[0,0,-.15],[1.24,.58,-3.71],.075)
+ mesh(barrel,new T.CircleGeometry(.56,40),darkP)
+ mesh(barrel,new T.TorusGeometry(.53,.065,8,40),brassP)
+ const slotGlow=mesh(barrel,new T.TorusGeometry(.44,.024,6,36),dimG,0,0,.025)
+ const winding=group(barrel,0,0,.04)
+ for(let i=0;i<12;i++){
+  const a=i*PI/6
+  box(winding,boneP,.376*sin(a),.376*cos(a),0,.019,.056,.024).rotation.z=-a
+ }
+ const keyway=carryObj.clone()
+ winding.add(keyway);keyway.position.y=.01;keyway.scale.set(.64,.64,.09)
+ keyway.traverse(o=>{if(o.isMesh)o.material=steel})
+ const keyIn=carryObj.clone()
+ keyIn.scale.setScalar(.64);winding.add(keyIn)
+ const nowBoard=label(p,0,3.7,-3.42,4.2,.62,'03:18')
+ const lamp=add(p,new T.PointLight(0xffd2a1,0,7),-.95,3.32,-.95)
+ const duration=7.2
+ let transit=0,knock=-2
+ const passage=(start,end)=>smooth((transit-start)/(end-start))
+ function stationView(){
+  const turn=passage(0,1.6),cross=passage(1.6,4.8),step=passage(4.25,7.2)
+  // Leave the illuminated sign in view for the clock strike. As the
+  // camera passes through the veil, trade the inspection lamp for daylight.
+  cam.fov=max(63-11*step,(89-12*step)/cam.aspect)
+  taskLight.intensity=16-15.5*cross
+  renderer.toneMappingExposure=1.21-.29*step
+  cam.position.copy(platSt.point(1.97*turn-2.48*cross-.60*step,2.72+.55*turn-.24*cross-1.13*step,4.6-1.74*turn-2.05*cross-1.82*step))
+  cam.lookAt(platSt.point(2.98*turn-3.51*cross-.82*step,1.54+1.32*turn+.22*cross-1.24*step,-2.85*cross+.90*step))
+ }
+ function returnToPlatform(){
+  window.stationView=stationView
+  wide3=false
+  note3('',0)
+  transit=C().now?duration:0
+  if(!C().now){
+   window.ronLock.on=true
+   window.ronLock.skip=()=>{transit=duration}
+  }
+ }
+ hand(platSt,barrel,()=>C().done&&C().carry!==3,h=>{
+  if(h.used)return
+  h.used=true
+  if(C().carry!==2||C().sel!=='carry'){knock=clock;phys('detent',.09);return}
+  C().carry=3;C().sel='';phys('clunk',.11);save()
+  returnToPlatform()
+ },.25)
+ // Reopening mid-crossing replays the crossing only. No reward is issued twice.
+ if(C().done&&C().carry===3)returnToPlatform()
+ updates.push(dt=>{
+  const c=C()
+  slotGlow.material=c.carry===2?tealG:dimG
+  keyIn.visible=c.carry===3
+  nowBoard.visible=false
+  if(!keyIn.visible){winding.rotation.z=sin((clock-knock)*21)*.15*clamp(1-(clock-knock)*2);return}
+  const last=transit
+  transit=min(duration,transit+dt)
+  const inserted=passage(.13,1.18),turn=passage(1.18,3.45),lit=passage(2.5,4.95)
+  keyIn.position.z=.68-.58*inserted
+  winding.rotation.z=-PI*2*turn
+  minuteHand.rotation.z=-turn*PI/30
+  hourHand.rotation.z=-turn*PI/360
+  veilMat.opacity*=1-lit
+  boardMesh.visible=turn<.94;nowBoard.visible=!boardMesh.visible
+  lamp.intensity=lit*1.86
+  coach.position.x+=8.04*passage(2.52,6.76)
+  platformPose(1,1,lit)
+  if(last<2.52&&transit>=2.52)phys('slide',.078)
+  for(const mark of [1.18,1.94,2.34,2.78])if(last<mark&&transit>=mark)phys('detent',.08)
+  for(const mark of [3.38,5.56])if(last<mark&&transit>=mark)phys('bell',.13)
+  if(!c.now&&transit>=duration){
+   c.now=1
+   window.ronLock.skip=null;window.ronLock.on=false
+   focusStation(null);save()
+  }
  })
 }
 /* merge tagged static decor by material within each root: every

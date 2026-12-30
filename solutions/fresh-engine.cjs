@@ -2,7 +2,7 @@
 // Spoilers. Called only from the live workshop after the shell has been assembled.
 // Every change to game state is caused by a gesture or by the game's own clock.
 module.exports=async ({m,tick,E,back,walk,check,log})=>{
-  const [radius,seat,path]=[[0,1,0],[0,2,1],[2,0,2]][Number(process.env.ROUTE_INDEX||0)]
+  const [radius,seat,path]=process.env.REFIT?Array.from(process.env.REFIT,Number):[[0,1,0],[0,2,1],[2,0,2]][Number(process.env.ROUTE_INDEX||0)]
   const reach=.648-.18*radius
   await tick(3.25)
   await check(()=>assemblyOpen()&&driven()&&!S.cycle&&!S.records.length,'Expected a new, powered workshop')
@@ -52,6 +52,6 @@ module.exports=async ({m,tick,E,back,walk,check,log})=>{
     await check(()=>!S.burst,'Pressure seal')
   }
   await tick(2.3)
-  await check(()=>!jump&&S.era==='future'&&!S.boarded&&S.incident?.outcome==='saved'&&!S.evidence&&!S.witnessed,'First departure to unexamined 2140')
+  await check(()=>!jump&&S.era==='future'&&!S.boarded&&S.incident?.outcome===predictBuild(S.massRadius,S.springSeat,S.coolingPath).outcome&&!S.evidence&&!S.witnessed,'First departure to unexamined 2140')
   log('Chapter I · first departure and arrival')
 }

@@ -39,15 +39,28 @@ function notify(message){
  if(panel.open)panel.append(n);else document.body.append(n)
  noticeTimer=setTimeout(()=>n.hidden=true,3700)
 }
+// Read this slot's checkpoint, including saves that have not yet been
+// reopened since 0.11.5. The new ending is reached only after the crossing.
+function laterProgress(slot){
+ if(!chapterII.ready(slot))return null
+ const saved=chapterII.checkpoint(slot),c=saved?.ch3
+ const demo=!!(c?.now&&c.done&&c.carry===3)
+ const legacy=!!(c?.done&&c.carry===2&&(c.legacyComplete||saved.transmission==null))
+ const third=!!(c?.introSeen||demo||legacy)
+ const title=demo?'Chapter III · 03:18 · End of demo':legacy?'Chapter III · Complete':
+  third?'Chapter III · The Causeway':'Chapter II · The Fold'
+ return {title,third,demo,complete:legacy||demo}
+}
 function render(){
  directControls()
- const p=current(),slot=playing()
+ const p=current(),slot=playing(),later=laterProgress(slot)
  lights(true)
 
  el('player').textContent=p.name
- el('play').lastElementChild.textContent=slot?'Continue story':'New game'
+ // On short landscape screens the line with the save name is hidden.
+ el('play').lastElementChild.textContent=later?.demo?'End of demo':later?.third?'Chapter III':later?'Chapter II':slot?'Continue story':'New game'
  el('resumeNote').hidden=el('new').hidden=!slot
- el('resumeNote').textContent=chapterII.ready(slot)?chapterII.label(slot)+'  /  '+slot.name:slot?'Passage '+((slot.state?.cycle||0)+1)+'  /  '+slot.name:''
+ el('resumeNote').textContent=slot?(later?.title||'Passage '+((slot.state?.cycle||0)+1))+'  /  '+slot.name:''
  el('upgrade').hidden=!waiting||!!frame
  showWarning()
 }
@@ -159,16 +172,18 @@ function saves(){
  menuScreen('Save games',p.name)
  if(!p.slots.length)note('Your first save begins when you start a game.')
  for(const s of [...p.slots].sort((a,b)=>b.time-a.time)){
-  row(s.mode==='core'?'tool':s.mode==='pod'?'pod':'book',s.name,describe(s.state)+' · '+date(s.time),()=>details(s),s===playing())
+  const place=laterProgress(s)?.title||describe(s.state)
+  row(s.mode==='core'?'tool':s.mode==='pod'?'pod':'book',s.name,place+' · '+date(s.time),()=>details(s),s===playing())
  }
  button('New game',newGame,'primary')
 
 }
 function details(s){
- menuScreen(s.name,describe(s.state),'save')
- note(date(s.time)+(savedTrain(s.state)?' · Chapter cleared':''))
- if(chapterII.ready(s))button(chapterII.label(s),()=>chapterII.cross(s),'primary')
- button(chapterII.ready(s)?'Revisit Chapter I':'Continue story',()=>start(s),'primary')
+ const later=laterProgress(s)
+ menuScreen(s.name,later?.title||describe(s.state),'save')
+ note(date(s.time))
+ if(later)button(later.title,()=>chapterII.cross(s),'primary')
+ button(later?'Revisit Chapter I':'Continue story',()=>start(s),'primary')
  button('Story map',()=>storyMap(s))
  button('Branch from this save',()=>ask('New timeline','Name','Branch '+(current().slots.length+1),'Open branch',name=>{
   const branch=cloneSlot(s,name,true)
@@ -194,9 +209,9 @@ function details(s){
  button('All saves',saves)
 }
 function storyMap(slot){
- const s=slot?.state||{}
+ const s=slot?.state||{},later=laterProgress(slot)
  menuScreen('Story map',slot?.name||'Chapter I · The Last Crossing','chart')
- if(slot)note(describe(s)+' · Passage '+((s.cycle||0)+1))
+ if(slot)note(later?.title||describe(s)+' · Passage '+((s.cycle||0)+1))
  else note('Four machines supply the carriage. The order you explore them is yours. Each engine changes the next journey.')
  const route=add(node('div','map'))
  const attempt=s.records?.find(r=>r.cycle===(s.cycle||0))
@@ -222,10 +237,10 @@ function storyMap(slot){
  if(s.era==='future'&&s.evidence)step('Return field',true,route,true)
  step('Now  /  Meridian Viaduct',attempt?.witnessed||s.era==='home',route,s.era==='home'&&!s.witnessed)
  if(s.era==='past')step('1847  /  Foundation well',true,route,true)
- step('Meridian Viaduct clear',chapterII.ready(slot))
- const later=chapterII.checkpoint(slot)
- step('2361  /  The Fold',!!later?.ch3?.introSeen,route,chapterII.ready(slot)&&!later?.ch3?.introSeen)
- step('The Causeway',later?.ch3?.carry===2,route,!!later?.ch3?.introSeen&&later.ch3.carry!==2)
+ step('Meridian Viaduct clear',!!later)
+ step('2361  /  The Fold',later?.third,route,!!later&&!later.third)
+ step('The Causeway',later?.complete,route,later?.third&&!later.complete)
+ if(later?.demo)step('03:18  /  End of demo',true,route,true)
  if(slot?.marks.length){
   label('Revisit a build')
   note('Return to the moment before the press closed. Each choice below opens a new timeline and keeps this one intact.')
@@ -235,7 +250,7 @@ function storyMap(slot){
    row('branch',title,desc,()=>start(makeSlot('Branch '+(current().slots.length+1),slot.mode,copy(point))))
   }
  }
- button(slot?'Continue story':'New game',()=>chapterII.ready(slot)?chapterII.cross(slot):slot?start(slot):newGame(),'primary')
+ button(later?.demo?'View ending':slot?'Continue story':'New game',()=>later?chapterII.cross(slot):slot?start(slot):newGame(),'primary')
 }
 function directControls(){
  for(const [id,on,path,tip] of [
@@ -257,7 +272,8 @@ function pauseMenu(){
  note(describe(playing().state))
  note(storageWarning||'Saved on this device at '+date(playing().time))
  button('Resume',()=>panel.close(),'primary')
- if(chapterII.ready(playing()))button(chapterII.label(playing()),()=>{leave();chapterII.cross(playing())},'primary')
+ const later=laterProgress(playing())
+ if(later)button(later.title,()=>{leave();chapterII.cross(playing())},'primary')
  if(frame.contentWindow.canRefit?.())button('Reopen spring bed',()=>{
   frame.contentWindow.refit();panel.close()
  })
@@ -324,7 +340,7 @@ function launch(){
   pause:pauseGame,
   crossing(){
    if(session?.id!==id||!chapterII.ready(slot)||document.getElementById('nextChapter'))return
-   const next=node('button','primary',chapterII.label(slot)+'  ›')
+   const next=node('button','primary',laterProgress(slot).title+'  ›')
    next.id='nextChapter'
    next.style.cssText='position:absolute;bottom:clamp(78px,22%,112px);right:4%;z-index:1000;padding:12px 20px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
    const cross=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}

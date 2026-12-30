@@ -360,9 +360,11 @@
   }
   // Air arriving from the pickup breaks the siphon. The intake
   // pinches first. The outlet pinches only after the final slug crosses.
-  let purge=S.futureDry?1:0
+  // A dry checkpoint can still be partway through opening the jaws.
+  // Older dry saves already showed the recorder fully released.
+  S.siphonPurge=S.futureDry?(Number.isFinite(S.siphonPurge)?cl(S.siphonPurge,0,1):1):0
   const phase=(at,span)=>{
-    const k=cl((purge-at)/span,0,1)
+    const k=cl((S.siphonPurge-at)/span,0,1)
     return k*k*(3-2*k)
   }
   const deliveredAngle=s=>S[s<0?'fieldL':'fieldR']*(1-phase(s<0?.034:.588,.319))
@@ -517,8 +519,9 @@
       const flow=cl(dt*a*.33*Math.sign(head)*Math.sqrt(Math.abs(head)),-S.pastWater,1-S.pastWater)
       S.pastWater+=flow;flowA+=flow;flowB+=flow;dry()
     }
-    const before=purge
-    purge=S.futureDry?Math.min(1,purge+dt*.63):0
+    const before=S.siphonPurge
+    const purge=S.futureDry?Math.min(1,before+dt*.63):0
+    S.siphonPurge=purge
     if(before<.353&&purge>=.353)sfx('latch',0,.41)
     if(before<.907&&purge>=.907)sfx('pour',0,.44)
     const [u,v,w]=offsets()
@@ -814,12 +817,13 @@
   for(let j=-2;j<=2;j++)cyl(spool,j%2?flowLine:nickel,0,j*.082,0,.133,.041)
   const lift=ring(spool,copper,0,.287,0,.093,.029)
   let stroke=0
+  const released=()=>tomorrow()&&waterReturned()&&S.siphonPurge===1&&!S.datumPlug
   part(spool,future,{id:'takeDatum',kind:'pull',axis:[0,1,0],name:'Pressure recorder',
     hit:()=>lift.getWorldPosition(V()).toArray(),get:()=>stroke,
-    enabled:()=>tomorrow()&&S.futureDry&&!S.datumPlug,
+    enabled:released,
     set:v=>{stroke=cl(v,0,.48)},
     end:cancel=>{
-      if(!cancel&&stroke>.36){S.datumPlug=1;sfx('keeper',0);announce('Pressure recorder · carried');window.datumChase?.()}
+      if(!cancel&&released()&&stroke>.36){S.datumPlug=1;sfx('keeper',0);announce('Pressure recorder · carried');window.datumChase?.()}
       stroke=0
     }})
   batch(frameF,true);batch(frameP,true)
@@ -827,7 +831,7 @@
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
   p.visible=sea.visible=false
   station(id,{views:[{name:'Tide works',at:()=>world(tomorrow()?.23:0,tomorrow()?1.79:.41,.134),el:.404,az:0,d:3.86,span:4.73,width:5.53}],
-    rewind(){clearFlow();purge=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
+    rewind(){clearFlow();S.siphonPurge=stroke=blocked=flowA=flowB=settled=bump=crumble=0;grasp=false;initial=true},
     status:()=>'',note:'The old foundation well and the survey station appear at the same point on two maps, centuries apart.',
     tick(dt){
       const glimpse=previewing&&inFlood()
@@ -840,6 +844,7 @@
       bump=Math.max(0,bump-dt)
       if(tomorrow()||glimpse){
         softTick(dt)
+        const purge=S.siphonPurge
         spool.visible=!S.datumPlug
         spool.position.y=1.08+stroke+.19*purge
         jaws.forEach((jaw,i)=>jaw.position.x=-1.76+(i?1:-1)*(.15+.195*purge))

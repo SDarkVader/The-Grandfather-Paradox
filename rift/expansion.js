@@ -38,7 +38,8 @@ function refreshTray(){
  for(const k of held){
   const b=document.createElement('button')
   b.textContent=itemNames[k];b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(R().heldSel===k?'border-color:#fff3db;color:#fff3db':'')
-  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;s.ch2.sel='';s.ch3.sel='';traySig='';refreshTray();save()}
+  b.setAttribute('aria-pressed',R().heldSel===k)
+  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;s.ch2.sel='';s.ch3.sel='';traySig='';save()}
   tray.appendChild(b)
  }
  tray.style.display=held.length?'flex':'none'

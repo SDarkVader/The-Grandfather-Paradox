@@ -2,11 +2,11 @@
 
 **[Download Meridian Works for Android (.apk)](https://raw.githubusercontent.com/SDarkVader/The-Grandfather-Paradox/main/Meridian.apk)**
 
-Android 8.0+ · Landscape · Single player · All three chapters playable offline
+Android 8.0+ · Landscape · Single player · Three-chapter demo · Play offline
 
 > My daughter called from the 03:17. I heard the crossing bell twice. Then the line went dead.
 
-You have three seconds to save a train and centuries to build the machine that might do it. Explore on foot, find missing components and operate the machinery by hand. What you build in one century changes what you find in the next.
+You have three seconds to save a train and centuries to build the machine that might do it. Explore on foot, find missing components and operate the machinery by hand. Your engine changes how later machines move. Even a failed crossing can leave a trace after you go back and rebuild.
 
 ## Install and play
 
@@ -21,6 +21,8 @@ Use the left thumbstick to walk and drag the view to look around. Tap a mechanis
 Open the game online to check for game updates automatically, or choose **App updates → Check for updates** on the title screen. If **Update ready** appears during play, save and reopen the app.
 
 **Coming from v0.11.0 or earlier?** Install the APK above once to switch to the current update channel. For future Android app upgrades, open the new APK and tap **Update**. Keep the existing app installed. Saves live on your device, and uninstalling or clearing app data can erase them. Browser saves are separate.
+
+The demo covers Chapters I to III. At the end of the demo, your timeline stays on the device. You can return to that moment from the title screen. To explore a different outcome, use **Story map → Revisit a build** to open a separate timeline and keep the original.
 
 ## Chapter I · Meridian Works
 

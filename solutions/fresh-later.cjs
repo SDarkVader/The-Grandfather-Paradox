@@ -13,7 +13,7 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  await tick()
  let touches=0,focuses=0
  async function shot(name){
-  if(!process.env.PICS||process.env.KEYSHOTS&&!['start','platform','complete','mounted'].includes(name))return
+  if(!process.env.PICS||process.env.KEYSHOTS&&!['start','platform','complete','mounted','bridge-bearings','harbour-stroke','ring-drive','observation-rails','loaded','return','clock'].includes(name))return
   await E(()=>{
    draw(scene,cam)
    if(renderer.getContext().isContextLost())throw Error('WebGL context lost')
@@ -101,10 +101,38 @@ module.exports=async function later({p,c,w,h,log=console.log}){
   await tick();assert.equal((await state())[group].sel,key)
  }
  async function road(...points){for(const pt of points)await walk(...pt)}
- const A='ch2',B='ch3'
+ const A='ch2',B='ch3',mistakes=process.env.REFIT==='020'||process.env.MISTAKES
 
  assert(await E(()=>!restored&&opening<1&&s.z===14&&s.ron.part===0&&!s.ch2.done&&!s.ch3.done))
  assert(await p.evaluate(()=>playing().state.witnessed&&chapterII.ready(playing())&&chapterII.keyFor(playing())===foldHost.key))
+ const load=await E(()=>bridgeLoad)
+ const records=await p.evaluate(()=>playing().state.records),record=records.at(-1)
+ assert.equal(load.active,true)
+ for(const key of ['shock','heat','drift'])assert.equal(load[key],record[key],key+' carried into II')
+ for(const key of ['wet','hot','late'])assert.equal(load[key],records.some(r=>r.witnessed&&r[key]),key+' carried into II')
+ log('Chapter II · bridge load '+JSON.stringify(load))
+ function settings(b){
+  const q=v=>Math.max(0,Math.min(1,v))
+  const I=q(2*(b.shock-.6)+.18*b.wet),H=q(3.5*(b.heat-.78)+.2*b.hot),D=q(12*(b.drift-.92)+.22*b.late)
+  return {vane:{eprA:.48+.32*I,eprB:.51-.29*I,eprGate:.37+.22*I+.15*D},
+   tine:{fold:.72-.34*H,res:.28+.4*H},ring:{dil:.42+.34*D,obs:.54-.29*D}}
+ }
+ // Independent readings of the first fresh engine [0,1,0]. Only touch
+ // controls on the present timeline. Never replace its witnessed record.
+ const baseline=settings({shock:.6284695533822086,heat:.9764977228924907,drift:.968023967078171,wet:false,hot:false,late:false})
+ const current=settings(load)
+ async function verifyStation(key,start){
+  const other=baseline[key],target=current[key]
+  if(Object.keys(other).some(k=>Math.abs(other[k]-target[k])>.06)){
+   await tune(A,start,other)
+   const rejected=(await state()).ch2
+   for(const k of Object.keys(other))assert(Math.abs(rejected[k]-other[k])<.015,'reference setting reached '+k)
+   assert.equal(rejected[key],0,'foreign load released '+key)
+   assert(await E(()=>!window.ronLock.on))
+   log('Chapter II · first engine rejected at '+key)
+  }
+  await tune(A,start,target)
+ }
  await tap(w/2,h/2);await tick(2);assert(await E(()=>opening<1))
  await tick(66)
  assert(await E(()=>opening===1&&s.ron.part===0))
@@ -114,19 +142,29 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  await tune('ron',0,{ap:.63,vn:.38,br:.55})
  await take('ron','part',3);await tick(19);await back()
  await walk(0,30)
- for(const side of [-1,1]){
+ for(const side of process.env.REVERSE?[1,-1]:[-1,1]){
   if((await state()).z<32)await walk(side*5,30)
   await walk(side*5,37)
   if(side<0){
-   await enter('epr');await tune(A,0,{eprA:.68,eprB:.34,eprGate:.57});await take(A,'vane',3)
+   await enter('epr');await verifyStation('vane',0);await shot('loaded');await take(A,'vane',3)
   }else{
-   await enter('tesla');await tune(A,0,{fold:.62,res:.41});await take(A,'tine',2)
+   await enter('tesla');await verifyStation('tine',0);await take(A,'tine',2)
   }
   await back()
  }
  await walk(0,39);await enter('dil')
- await select(A,'vane','Paired vane');await hit(0);await select(A,'tine','Tuning tine');await hit(1)
- await tune(A,2,{dil:.57,obs:.38});await take(A,'ring',4);await back()
+ await select(A,'vane','Paired vane')
+ if(mistakes){
+  const rim=()=>E(()=>inspect.parts[1].o.children[1].position.z)
+  const rest=await rim()
+  await hit(1)
+  assert(await rim()>rest+.06)
+  assert(await E(()=>s.ch2.vane===2&&s.ch2.tine===2&&s.ch2.sel==='vane'))
+  await tick(6);assert.equal(await rim(),rest)
+  log('Chapter II · wrong fit recoils and preserves inventory')
+ }
+ await hit(0);await select(A,'tine','Tuning tine');await hit(1)
+ await verifyStation('ring',2);await take(A,'ring',4);await back()
  await road([-5,37],[-5,30],[0,30]);await enter('lockSt')
  await hit(0);await button(surface.locator('#ronTray button').first());await tick();await hit(1);await tick(105)
  await take(A,'ash',4)
@@ -140,7 +178,32 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  await tick(40);assert((await state()).ch3.introSeen&&!(await state()).ch3.gate)
  assert.equal(await E(()=>window.ronLock.on),false)
  log('Chapter III · arrival')
- await walk(-5.2,46.35);await enter('gateSt',[3.3,1.1,.25]);await hit(0);assert((await state()).ch3.gate);await tick(30);await back()
+ const [history3,drive3]=await E(()=>[causewayLoad,window.causewayDrive])
+ assert.deepEqual(load,history3)
+ const load3=(value,low,span,scar)=>history3.active?.68*Math.min(1,Math.max(0,(value-low)/span))+(scar?.32:0):0
+ const surge3=load3(history3.shock,.62,.30,history3.wet)
+ const heat3=load3(history3.heat,.79,.19,history3.hot)
+ const lag3=load3(history3.drift,.92,.07,history3.late)
+ assert.deepEqual(drive3,{
+  coast:.18+.23*surge3,bench:.16+.20*heat3,arch:.18+.21*lag3,
+  ring:[0,1,2].map(i=>(.68+i*.29)*(1+(i===1?.28:-.23)*heat3)*(history3.active&&history3.hot&&i===1?-1:1))
+ })
+ log('Chapter III · crossing loads '+JSON.stringify({history3,drive3}))
+ await walk(-5.2,46.35);await enter('gateSt',[3.3,1.1,.25])
+ assert.equal(await E(()=>!!inspect.p.getObjectByName('Viaduct bearings')),history3.active)
+ if(mistakes){
+  await button(surface.getByRole('button',{name:'Ash key',exact:true}));await tick()
+  assert(!(await state()).ch2.sel)
+  const gauge=()=>E(()=>inspect.parts[0].o.children.map(o=>o.position.z))
+  const shut=await gauge()
+  await hit(0);assert(!(await state()).ch3.gate)
+  assert.notDeepEqual(await gauge(),shut)
+  await tick(10);assert.deepEqual(await gauge(),shut)
+  await select(A,'ash','Ash key')
+  log('Chapter III · empty gate reacts and remains locked')
+ }
+ await hit(0);assert((await state()).ch3.gate);await tick(11)
+ await shot('bridge-bearings');await tick(19);await back()
  await road([-3.9,46.6],[-1.25,46.6],[-1.25,48],[0,53],[0,56])
  await walk(-6,56);await enter('coast')
  await hit(0)
@@ -151,9 +214,23 @@ module.exports=async function later({p,c,w,h,log=console.log}){
   await tick()
  }
  assert.equal(seq.length,8);await tick(10)
+ if(mistakes){
+  await hit(seq[0]);await hit(seq[1]);assert.equal((await state()).ch3.sigStep,2)
+  await hit((seq[2]+1)%3);assert.equal((await state()).ch3.sigStep,0)
+  await tick(68)
+  log('Chapter III · signal fault clears partial progress')
+ }
  for(const v of seq)await hit(v)
  assert.equal((await state()).ch3.sig,2)
- const coastTune=async()=>{const t=(await state()).ch3;await tune(B,3,{phase:.63,amp:.38+(t.obs-.4)*.18+t.sigRef,clear:.57})}
+ // Measure the real transmitted stroke, including a flooded bypass.
+ const start3=(await state()).ch3
+ await hit(3,.12)
+ const moved3=(await state()).ch3,stroke=moved3.phase-start3.phase
+ assert(stroke>.08)
+ assert(Math.abs(moved3.amp-start3.amp+stroke*(.34+.15*surge3))<1e-5)
+ assert(Math.abs(moved3.clear-start3.clear+stroke*(history3.active&&history3.wet?.31:0))<1e-5)
+ await shot('harbour-stroke')
+ const coastTune=async()=>{const t=(await state()).ch3;await tune(B,3,{phase:.63,amp:.38+(t.obs-.4)*drive3.coast+t.sigRef,clear:.57})}
  // Stay just outside the release band for longer than the dwell time.
  // The last division must agree with the catch, even after a long wait.
  const gauge=()=>E(()=>{
@@ -161,20 +238,21 @@ module.exports=async function later({p,c,w,h,log=console.log}){
   return [cells.length,cells.filter(o=>o.material===cells[0].material).length,s.ch3.tide]
  })
  const near=(await state()).ch3
- await tune(B,3,{phase:.63,amp:.38+(near.obs-.4)*.18+near.sigRef,clear:.61})
+ await tune(B,3,{phase:.63,amp:.38+(near.obs-.4)*drive3.coast+near.sigRef,clear:.61})
  assert.deepEqual(await gauge(),[9,8,0])
  await shot('test-gauge')
  await coastTune()
  assert.deepEqual(await gauge(),[9,9,1])
  await select(A,'ash','Ash key');await take(B,'tide',6)
  assert.equal((await state()).ch2.sel,'');await back()
- await walk(6,56);await enter('bench')
+ await walk(6,56);await enter('bench');await shot('ring-drive')
  for(let i=0;i<3;i++){
  const angle=await E(i=>inspect.parts[i].o.children[0].rotation.z,i)
- await tick(Math.round((2*Math.PI-angle)/(.68+i*.29)*10))
+ const speed=drive3.ring[i]
+ await tick(Math.round((speed<0?angle:2*Math.PI-angle)/Math.abs(speed)*10))
  await hit(i);assert.equal((await state()).ch3.rings,i+1)
  }
- const benchTune=async()=>{const t=(await state()).ch3;await tune(B,3,{bendA:.58+t.ringRef0,bendB:.36+(t.phase-.63)*.16+t.ringRef1,bendC:.66+t.ringRef2})}
+ const benchTune=async()=>{const t=(await state()).ch3;await tune(B,3,{bendA:.58+t.ringRef0,bendB:.36+(t.phase-.63)*drive3.bench+t.ringRef1,bendC:.66+t.ringRef2})}
  await benchTune();await take(B,'cast',6);await back()
  await road([0,56],[0,61])
  await enter('weightSt');await tune(B,0,{bal:.62})
@@ -183,17 +261,37 @@ module.exports=async function later({p,c,w,h,log=console.log}){
   await hit(1)
  }
  await tick(105);await take(B,'weight',2);await back()
+ if(mistakes){
+  await enter('spareSt');await hit(0);await tick(10);await hit(1)
+  assert.equal((await state()).ch3.spare,2);await back()
+ }
  await walk(0,63.7);await enter('archSt')
+ if(mistakes){
+  await hit(0);await hit(1)
+  assert(await E(()=>s.ch3.spareFit===3&&s.ch3.spare===2&&!inspect.parts[5].enabled()&&!!$('shNote').textContent))
+ }
  await select(B,'tide','Tide tooth');await hit(0);await select(B,'cast','Cast interlock');await hit(1)
  assert(await E(()=>['tide','cast'].every(k=>inspect.p.getObjectByName('mounted-'+k)?.visible)))
+ if(mistakes){
+  assert(await E(()=>!$('shNote').textContent&&inspect.parts[5].enabled()))
+  log('Chapter III · correction clears rejection and engages the drive')
+ }
  await shot('mounted')
- await hit(2);await tick(46)
+ await hit(2);await tick(23);await shot('observation-rails');await tick(23)
  const pos=await E(()=>Math.round(inspect.p.getObjectByName('observation sphere').position.x/1.7)+1)
  await tick(6);await hit(2+pos);assert.equal((await state()).ch3.track,2)
- const t=(await state()).ch3
- await tune(B,5,{rate:.56+(t.bendB-.36)*.18,obs:.4+t.trackRef});await take(B,'arch',7);await back()
+ const archTune=async()=>{const t=(await state()).ch3;await tune(B,5,{rate:.56+(t.bendB-.36)*drive3.arch,obs:.4+t.trackRef})}
+ await archTune();await take(B,'arch',7);await back()
+ const read3=()=>E(()=>Object.fromEntries(Object.entries(ch3Coh).map(([k,f])=>[k,f()])))
+ const released3=await read3()
  await road([0,56],[-6,56]);await enter('coast');await coastTune();await back()
  await walk(6,56);await enter('bench');await benchTune();await back()
+ if((await read3()).arch<=.9){
+  await road([0,56],[0,63.7]);await enter('archSt');await archTune();await back()
+ }
+ const settled3=await read3()
+ log('Chapter III · remote gauges '+JSON.stringify({released3,settled3}))
+ assert(Object.values(settled3).every(v=>v>.9))
  await road([0,56],[0,64.2],[6.6,65],[6.6,71.9],[0,72.2]);await enter('platSt')
  await select(B,'arch','Archive spindle');await hit(0);await select(A,'ash','Ash key');await hit(1)
  await select(B,'weight','Counterweight')
@@ -204,18 +302,46 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  assert(await E(()=>inspect.parts.slice(5,8).every(part=>!part.enabled())))
  const midway=(await state()).ch3
  assert(!midway.done&&midway.chain===3&&Object.values(midway.releases).some(t=>t>1&&t<3))
- await tick(58);await shot('platform');await take(B,'carry',8);await hit(9)
+ await tick(58);await shot('platform')
+ if(mistakes){
+  await hit(10)
+  assert(await E(()=>!s.ch3.now&&s.ch3.carry===1&&!window.stationView))
+ }
+ await take(B,'carry',8);await hit(9)
  assert(await E(()=>!inspect.parts[9].enabled()&&!inspect.parts[9].o.visible))
+ assert(await E(()=>!thirdComplete()&&$('shComplete').hidden))
+ await shot('clock')
+ await hit(10)
+ assert(await E(()=>!!window.ronLock.skip&&!s.ch3.now&&s.ch3.carry===3))
+ await tap(w/2,h/2);await tick(22)
+ assert(await E(()=>!!window.ronLock.skip&&!thirdComplete()))
+ await shot('return')
+ await tick(55)
  const end=(await state()).ch3
- assert(end.done&&end.carry===2&&end.envelope)
- assert(await E(()=>!volatile&&!restored&&$('shComplete').getClientRects().length>0&&$('shComplete').textContent==='Chapter III complete'))
+ assert(end.done&&end.carry===3&&end.now&&end.envelope)
+ assert(await E(()=>!volatile&&!restored&&$('shComplete').getClientRects().length>0&&$('shComplete').textContent==='03:18　·　End of demo'))
  assert(await p.evaluate(()=>{
   const slot=playing(),saved=chapterII.checkpoint(slot)
   return slot.state.witnessed&&chapterII.keyFor(slot)===foldHost.key&&saved?.ch2?.done&&
-    saved.ch3.done&&saved.ch3.carry===2&&saved.ch3.envelope&&chapterII.label(slot).startsWith('Chapter III')
+    saved.ch3.done&&saved.ch3.now&&saved.ch3.carry===3&&saved.ch3.envelope&&chapterII.label(slot).startsWith('Chapter III')
+ }))
+ assert(await E(()=>{
+  const g=window.ch3Stations.platSt.p,head=g.getObjectByName('Eye line'),boat=g.getObjectByName('Folded ticket')
+  return !!head&&!!boat&&[head,boat].every(o=>{
+   const [x,y,z]=screenPoint(o.getWorldPosition(V()))
+   return x>60&&x<W-60&&y>60&&y<H-26&&z<1
+  })
  }))
  await shot('complete')
  const stats={chapter2:split,chapter3:touches-split,focuses}
- log('Chapter III complete · ending and same timeline verified')
+ log('Chapter III complete · return and same timeline verified')
+ await surface.locator('#shExit').tap()
+ await surface.locator('#titleBack').tap()
+ await p.locator('#story').tap()
+ const here=p.locator('.map .node[aria-current="step"]')
+ await here.waitFor({state:'visible',timeout:6000})
+ assert.match(await here.innerText(),/end of demo/i)
+ assert(await p.evaluate(()=>laterProgress(playing()).demo&&chapterII.checkpoint(playing()).ch3.now))
+ log('Story Map · saved at the demo boundary')
  return stats
 }

@@ -152,7 +152,8 @@ function legal(x,z){
  return false
 }
 function view(){
- if(opening<1)arriving(opening)
+ if(window.stationView)window.stationView()
+ else if(opening<1)arriving(opening)
  else if(cut){
  const {curve,g}=loads[cut.kind],t=cut.t,k=cut.kind
  g.visible=true
@@ -208,12 +209,12 @@ toPost.onclick=()=>{
  $('resume').click();focusStation(null)
 }
 // Keep the final award visible in the world and in the pause menu, including on resume.
-const thirdComplete=()=>s.ch3.done&&s.ch3.carry===2
+const thirdComplete=()=>s.ch3.done&&(s.ch3.now&&s.ch3.carry===3||s.ch3.legacyComplete&&s.ch3.carry===2)
 function setPause(v){
  toPost.hidden=connected||!s.passed||s.x<=15
  if(v){
   menu.querySelector('h1').textContent=s.ch3.introSeen?'THE CAUSEWAY':s.z>=13.8?'THE FOLD':'THE FRACTURE'
-  $('caption').textContent=thirdComplete()?'2361　/　CHAPTER THREE COMPLETE':s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
+  $('caption').textContent=s.ch3.now?'NOW　/　03:18':thirdComplete()?'2361　/　CHAPTER THREE COMPLETE':s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
  }
  $('cityGate').hidden=connected||!s.passed
 
@@ -231,12 +232,14 @@ $('shBook').onclick=()=>{
  pages.querySelector('h2').textContent=s.ch3.introSeen?'The Causeway':'The Fold'
  const entries=['The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.',
   'At 03:18 she told me she still had the boat. How did it end up behind the glass of a memorial to the 03:17?']
+ if(bridgeLoad.active)entries.push('The same uneven beat that shook the carriage on the bridge. I can feel it in the floor here, centuries later.')
  if(s.ch2.ring)entries.push('I used to set my watch by the train. Tonight I watched two clocks part company without either of them stopping.')
- if(s.ch3.introSeen)entries.push('I heard her voice on the causeway. She sounded cross with me. I had forgotten what that sounded like.')
+ if(s.ch3.introSeen)entries.push('I heard her voice through the metal in my hand. She sounded cross with me. I had forgotten what that sounded like.')
  if(s.ch3.tide)entries.push('At low tide the station steps come out of the water. We used to sit on the bottom one and get our shoes wet.')
  if(s.ch3.arch)entries.push('In the archive I caught my own reflection. I have grown older since the crash. She hasn’t.')
- if(s.ch3.done)entries.push('She turned and raised her hand. The glass between us never moved.')
+ if(s.ch3.done)entries.push('She turned and raised her hand. I put mine against the glass.')
  if(s.ch3.envelope)entries.push('The envelope is still on the bench. She tied the string twice, just as she always did.')
+ if(s.ch3.now)entries.push('03:18. No glass. She’s standing in front of me with the little boat. The clock struck twice. It never used to do that.')
  pages.querySelector('div').replaceChildren(...entries.map(text=>{const p=document.createElement('p');p.textContent=text;return p}))
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
@@ -276,6 +279,7 @@ function legalBody(x,z){
  return legal(x,z)&&legal(x+r,z)&&legal(x-r,z)&&legal(x,z+r)&&legal(x,z-r)
 }
 function travel(dt){
+ if(window.stationView)return
  if(opening<1||cut||crossingValley()||window.ronLock?.on)return
  let a=Number(!!keys.KeyD)-Number(!!keys.KeyA),b=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  for(const h of hands.values())if(h.pad){a=h.a;b=h.b}
@@ -360,7 +364,7 @@ function choose(x,y){
 for(const f of stations)for(const c of f.parts)if(c.gesture&&f.camera)c.tapAction=!c.gesture.continuous
 function down(e){
  if(opening<1){wake();return}
- if(paused||cut||crossingValley()||window.ronLock?.on)return
+ if(window.stationView||paused||cut||crossingValley()||window.ronLock?.on)return
  wake()
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
  // One walking thumb and one looking finger can run independently.
@@ -542,7 +546,12 @@ function frame(now){
  }
  const filming=opening<1||!!cut||!!window.ronLock?.skip||crossingValley()
  $('skip').hidden=!filming
- pad.hidden=filming;travel(dt);view();simulate(dt);direction()
+ pad.hidden=filming||!!window.stationView;travel(dt);view();simulate(dt);direction()
+ if(window.stationView){
+  for(const id of ['shGuide','ronTray','ch2Tray','ch3Tray','ronSky','ronWide'])$(id).style.visibility='hidden'
+  arrow.hidden=true
+  if($('shComplete')&&!$('shComplete').dataset.now){$('shComplete').textContent='03:18　·　End of demo';$('shComplete').dataset.now='1'}
+ }
  if(air){air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
  if(airGain)airGain.gain.setTargetAtTime(s.z>40?.012:.025,soundCtx.currentTime,.4)}
  renderer.render(scene,cam)
@@ -553,8 +562,11 @@ frame(last)
 if(!connected&&s.done&&s.x>15&&!s.passed)requestAnswer()
 if(!connected&&s.passed&&s.x>15&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
 
-// Touch browsers can suppress the compatibility click after a captured drag.
+// Trays rebuild on inventory changes. Use the same native click path for
+// restored and newly created buttons, even when a tray exists at startup.
+// Fixed buttons also handle pointerup after a captured drag.
 for(const button of document.querySelectorAll('button')){
+ if(button.closest('#ronTray,#ch2Tray,#ch3Tray'))continue
  const action=button.onclick
  if(!action)continue
  button.onclick=e=>{if(!e.pointerType||e.pointerType!=='touch')action(e)}

@@ -1,0 +1,93 @@
+{
+  "version": "0.11.6",
+  "build": "5ce9e3fa93f8",
+  "sha256": "c4dce1e03099b991860d439c7428478589c7394049e3313503cc3b71ad760e20",
+  "apkSha256": "97d1d2d5466e40943a0ca6ae43c838ddbb1cdf6659de8fa0d16bea21318551f1",
+  "viewport": [
+    844,
+    390
+  ],
+  "chromium": "156.0.8078.79",
+  "runs": [
+    {
+      "route": "Direct A",
+      "elapsedSeconds": 80.514,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 58,
+        "chapter3": 120,
+        "focuses": 13
+      },
+      "touchDown": 376,
+      "touchUp": 376,
+      "errors": []
+    },
+    {
+      "route": "Direct B",
+      "elapsedSeconds": 97.219,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 69,
+        "chapter3": 121,
+        "focuses": 13
+      },
+      "touchDown": 387,
+      "touchUp": 387,
+      "errors": []
+    },
+    {
+      "route": "Direct C",
+      "elapsedSeconds": 104.275,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 68,
+        "chapter3": 121,
+        "focuses": 13
+      },
+      "touchDown": 386,
+      "touchUp": 386,
+      "errors": []
+    },
+    {
+      "route": "Single repair",
+      "elapsedSeconds": 103.328,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 71,
+        "chapter3": 136,
+        "focuses": 14
+      },
+      "touchDown": 453,
+      "touchUp": 453,
+      "errors": []
+    },
+    {
+      "route": "Two repairs",
+      "elapsedSeconds": 157.573,
+      "initialSlots": 0,
+      "finalSlots": 1,
+      "sameSlot": true,
+      "navigations": 1,
+      "stats": {
+        "chapter2": 70,
+        "chapter3": 122,
+        "focuses": 13
+      },
+      "touchDown": 466,
+      "touchUp": 466,
+      "errors": []
+    }
+  ]
+}

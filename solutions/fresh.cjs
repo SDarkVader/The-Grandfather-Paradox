@@ -43,7 +43,7 @@ async function main(){
  const f=p.frames()[1],E=(fn,arg)=>f.evaluate(fn,arg)
  await E(()=>{window.drawFrame=renderer.render.bind(renderer);renderer.render=()=>scene.updateMatrixWorld()})
  async function shot(name){
-   if(!shots||process.env.KEYSHOTS&&name.startsWith('inspect-')&&name!=='inspect-enter')return
+   if(!shots||process.env.KEYSHOTS&&!['workshop','carried','recorder-open','crossing'].includes(name))return
    await E(()=>{
      drawFrame(scene,cam)
      if(renderer.getContext().isContextLost())throw Error('WebGL context lost')
@@ -153,12 +153,12 @@ async function main(){
    }finally{await finger('End');await tick(.045)}
    if(process.env.TRACE)console.log('touch',id,await E(id=>controls.find(c=>c.id===id).get?.(),id))
  }
- const api={m,tick,E,focus,back,walk,check,log,shot,tap,button,swipe,point,aim}
+ const api={m,tick,E,focus,back,walk,check,log,shot,tap,button,swipe,point,aim,finger,ready}
  await require('./fresh-works.cjs')(api)
  await shot('assembled')
  await require('./fresh-engine.cjs')(api)
  await shot('arrival')
- await require('./fresh-crossing.cjs')(api)
+ await require(process.env.REFIT?'./fresh-refit.cjs':'./fresh-crossing.cjs')(api)
  await shot('crossing')
  assert(await p.evaluate(id=>playing().id===id&&current().slots.length===1&&playing().state.witnessed,slot))
  await p.locator('#nextChapter').tap()

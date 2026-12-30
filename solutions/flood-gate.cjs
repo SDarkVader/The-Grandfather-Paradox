@@ -12,7 +12,7 @@ function boot(state){
   THREE:{...require('../three.min.js'),WebGLRenderer:class {setPixelRatio(){}setSize(){}}},
   document:{body:{prepend(){}},createElement:()=>createCanvas(512,512)},
   innerWidth:844,innerHeight:390,devicePixelRatio:1,window:{},
-  WorksSound:{play(){}},previewing:false,console,
+  WorksSound:{play(){}},announce(){},previewing:false,console,
   localStorage:{getItem:()=>data,setItem:(k,v)=>data=v}
  })
  for(const name of ['hall','engine','chronology','tide'])vm.runInContext(source(name),env,{filename:name})
@@ -73,17 +73,39 @@ const mid=loaded.snapshot()
 assert(mid.pastWater>.48&&mid.pastWater<1)
 const resumed=boot(mid)
 blocked(resumed)
-resumed.wait(5)
+const recorder=room=>room.controls.find(c=>c.id==='takeDatum')
+for(let i=0;i<150&&!resumed.S.futureDry;i++)resumed.tick(1/30)
 assert.equal(resumed.S.futureDry,true)
 assert.equal(resumed.surfaceLevel(),0)
 assert(resumed.salvaged()&&!resumed.restored())
+assert(!recorder(resumed).enabled())
+resumed.move('takeDatum',.48)
+assert.equal(resumed.S.datumPlug,0)
+resumed.wait(.6)
+const opening=resumed.snapshot(),again=boot(opening)
+again.tick(0)
+assert.equal(recorder(again).objs[0].position.y,recorder(resumed).objs[0].position.y)
+again.wait(.9)
+assert(!recorder(again).enabled())
+again.wait(.1)
+assert(recorder(again).enabled())
+const legacyDry={...opening}
+delete legacyDry.siphonPurge
+assert(recorder(boot(legacyDry)).enabled())
+resumed.wait(1)
+assert(recorder(resumed).enabled())
+resumed.move('takeDatum',.18)
+assert.equal(resumed.S.datumPlug,0)
+resumed.move('takeDatum',.48)
+assert.equal(resumed.S.datumPlug,1)
+assert(!recorder(boot(resumed.snapshot())).enabled())
 resumed.recordEvidence()
 assert(!resumed.restored())
 resumed.S.datumPlug=2
 resumed.recordEvidence()
 assert(resumed.restored())
 assert(boot(resumed.snapshot()).restored())
-console.log('PASS incomplete stroke, backflow, live transfer reload, dry archive reload')
+console.log('PASS incomplete stroke, backflow, transfer, jaw release and recorder reloads')
 const stale=boot({...wetOnly,futureDry:true})
 blocked(stale)
 stale.move('fieldR',0);stale.move('throat',.755)

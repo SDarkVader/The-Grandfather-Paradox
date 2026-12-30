@@ -74,7 +74,7 @@ function annotations(){
        return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader below the glass is empty.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'That’s her bridge in the survey glass. It still bears the imprint of the engine I built in 1890.')
      }
      if(a[0]==='Fracture archive')return say('recorder','The pressure recorder is cold in my hand. The glass is still dark.')
-     if(a[0]==='Siphon'&&S.futureDry)return say('dry','The water’s gone. I heard the jaws around the recorder spring apart.')
+     if(a[0]==='Siphon'&&S.futureDry)return say('dry','The last of the water ran out. I heard a click inside the pump.')
      if(a[0]==='Sun shield'&&S.shadeFit)return say('seam','The last slit of daylight has gone. The little brass grip came loose with a click.')
      if(a[0]==='Thermal cell'&&S.wick===1)return say('comb','Three little teeth. The comb is still warm from the sun.')
      return say(a[0],({

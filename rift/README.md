@@ -1,6 +1,6 @@
 # Chapters II and III · Connected playtest
 
-Open `/rift/index.html` in landscape. The test begins facing the outpost and ends at the platform. Tap a machine to inspect it, drag adjustable parts and tap individual actions. Wide restores the view. The journal contains recollections. There is no next chapter or automatic departure in this build.
+Open `/rift/index.html` in landscape. The test begins facing the outpost and ends at the saved demo checkpoint. Tap a machine to inspect it, drag adjustable parts and tap individual actions. Wide restores the view. The journal contains recollections. There is no next chapter or automatic departure in this build.
 
 The playtest stores progress under `meridian.story.ii-iii` on this origin. The separate `chapter3.html` fixture supplies prerequisites in a sandbox slot. Neither is a migration of the installed game. The legacy Fracture and Habitat route remains separately accessible via `/rift/#arrival`.
 
@@ -11,7 +11,7 @@ From the repository root with Playwright installed, serve the directory with `py
     node rift/connected.cjs
     ALT=1 node rift/connected.cjs 1024 768
 
-The runner drives Chromium touch input with a controlled clock. It reads state for calibration and asserts control targeting and earned progress. It samples the lamp materials, ring angle and sphere path. No save is seeded. ALT changes the order in II, uses the other transition and optional component and interrupts two III stations. Both reload at the chapter boundary and after the last collection, then check sandbox isolation. Set PICS=1 to draw WebGL checkpoints in /tmp. This is an interaction regression, not a frame rate or human difficulty measurement.
+The runner drives Chromium touch input with a controlled clock. It reads state for calibration and asserts control targeting and earned progress. It samples the lamp materials, ring angle and sphere path. No save is seeded. ALT changes the order in II, uses the other transition and optional component and interrupts two III stations. Both reload at the chapter boundary and after the return, then check sandbox isolation. ALT also reloads during the return and presses Skip. Set PICS=1 to draw WebGL checkpoints in /tmp. This is an interaction regression, not a frame rate or human difficulty measurement.
 
 ## Chapter I integration note
 

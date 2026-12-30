@@ -10,10 +10,12 @@ const chapterII=(()=>{
  }
  function label(slot){
   const data=checkpoint(slot)
+  if(data?.ch3?.now)return 'Chapter III · 03:18 · End of demo'
   return data?.ch3?.introSeen?'Chapter III · The Causeway':'Chapter II · The Fold'
  }
  function cross(slot){
-  if(!ready(slot)||!current().slots.includes(slot)||frame||window.foldHost)return
+  const journey=plan(slot?.state)
+  if(!journey||!current().slots.includes(slot)||frame||window.foldHost)return
   if(playing()!==slot){current().active=slot.id;persist()}
   const win=node('iframe')
   win.title=label(slot)
@@ -21,13 +23,15 @@ const chapterII=(()=>{
   const key=keyFor(slot)
   let audio
   try{if(library.sound){audio=new AudioContext();audio.resume().catch(()=>{})}}catch{}
-  // Only events the player actually witnessed can weather the later scene.
-  // Pass the material consequences, never settings or the full save.
+  // The trace on the engine drum is the actual load carried across. Only
+  // damage witnessed on this timeline can leave a permanent change.
   const scars={wet:false,hot:false,late:false}
   for(const r of slot.state.records)if(r.witnessed&&r.outcome!=='saved'){
    for(const k of Object.keys(scars))scars[k] ||= !!r[k]
   }
-  window.foldHost={key,audio,scars,sound:library.sound,exit:isApk?exitApp:null,
+  const {shock,heat,drift}=journey.sourceBuild
+  const trace=Object.freeze({shock,heat,drift,...scars})
+  window.foldHost={key,audio,scars,trace,sound:library.sound,exit:isApk?exitApp:null,
    flush(){return win.contentWindow.flushStory?.()===true},
    pause(){win.contentWindow.pauseStory?.()},
    setSound(on){library.sound=on;persist()},

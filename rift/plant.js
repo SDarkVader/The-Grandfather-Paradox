@@ -2,7 +2,7 @@
 const host=window.frameElement?.hasAttribute('srcdoc')?parent.foldHost:null
 const connected=!!host||(location.search==='?story'||!location.hash.match(/^#(bank|arrival)$/))&&!location.pathname.endsWith('chapter3.html')
 const slot=host?.key||(connected?'meridian.story.ii-iii':location.pathname.endsWith('chapter3.html')?'meridian.sandbox.iii':'meridian.rift.level1.fold')
-function fresh(){return {braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:connected?0:-1.81,z:connected?14:13.83,yaw:connected?Math.PI:-.045,pitch:connected?0:.09,seenTwist:false,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''},ch2:{eprA:.22,eprB:.71,eprGate:.4,vane:0,fold:.15,res:.78,tine:0,dil:.3,obs:.62,ring:0,lockRing:0,lockPart:0,done:0,ash:0,sel:''},ch3:{}}}
+function fresh(){return {transmission:3,braid:0,fin:0,clip:0,cover:0,weave:365,bearing:0,peel:0,ax:1,ay:2,az:3,clasp:0,asked:false,answered:false,passed:false,trace:0,throw:0,run:0,done:false,x:connected?0:-1.81,z:connected?14:13.83,yaw:connected?Math.PI:-.045,pitch:connected?0:.09,seenTwist:false,ron:{ap:.18,vn:.82,br:.24,stress:0,refractory:0,part:0,secondary:0,heldSel:''},ch2:{eprA:.22,eprB:.71,eprGate:.4,vane:0,fold:.15,res:.78,tine:0,dil:.3,obs:.62,ring:0,lockRing:0,lockPart:0,done:0,ash:0,sel:''},ch3:{}}}
 let s=fresh(),volatile=false,restored=false
 try{
  const raw=JSON.parse(localStorage.getItem(slot))
@@ -14,9 +14,19 @@ try{
    else if(typeof v==='boolean'){if(typeof raw[k]==='boolean')s[k]=raw[k]}
    else if(Number.isFinite(raw[k]))s[k]=raw[k]
   }
+  // Pin each chapter's tuning at its first use. A partially solved older
+  // machine must not jump under the player's hand after an update.
+  if(![0,2,3].includes(raw.transmission)){
+   if(s.ch3.done&&s.ch3.carry===2)s.ch3.legacyComplete=1
+   s.transmission=s.ch3.gate||s.ch3.done?0:s.ron.part>=2||s.ch2.done?2:3
+  }
   restored=true
  }
 }catch{volatile=true}
+// The parent validates the witnessed crossing. Never take a load or
+// damage history from a different timeline, or from a copied child flag.
+const loadFor=bit=>Object.freeze({...host?.trace,active:!!(host?.trace&&(s.transmission&bit))})
+const bridgeLoad=loadFor(1),causewayLoad=loadFor(2)
 function save(){try{localStorage.setItem(slot,JSON.stringify(s))}catch{volatile=true}}
 // The old valley shared the landing with the Fold. A save on its far
 // bank (even mid-crossing) must return with its own later chapters intact.

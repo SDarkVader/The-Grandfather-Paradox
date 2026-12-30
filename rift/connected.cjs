@@ -145,6 +145,14 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
   console.log('PASS witnessed crossing → II, exit and reload')
  }
  await tick(2);await shot('start')
+ const load=await E(()=>bridgeLoad)
+ assert.equal(load.active,apk)
+ console.log('Chapter II · bridge load',JSON.stringify(load))
+ const q=v=>Math.max(0,Math.min(1,v))
+ const I=q(2*(load.shock-.6)+.18*load.wet),H=q(3.5*(load.heat-.78)+.2*load.hot),D=q(12*(load.drift-.92)+.22*load.late)
+ const shutters=load.active?{eprA:.48+.32*I,eprB:.51-.29*I,eprGate:.37+.22*I+.15*D}:{eprA:.68,eprB:.34,eprGate:.57}
+ const resonator=load.active?{fold:.72-.34*H,res:.28+.4*H}:{fold:.62,res:.41}
+ const clocks=load.active?{dil:.42+.34*D,obs:.54-.29*D}:{dil:.57,obs:.38}
  // The original northern valley meets the landing here. A player backing up
  // must stay on the connected deck, even though a separate playtest uses it.
  const landingPad=await surface.locator('#shPad').boundingBox()
@@ -159,9 +167,9 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
   if((await state()).z<32)await walk(side*5,30)
   await walk(side*5,37)
   if(side<0){
-   await enter('epr');await tune(A,0,{eprA:.68,eprB:.34,eprGate:.57});await take(A,'vane',3)
+   await enter('epr');await tune(A,0,shutters);await take(A,'vane',3)
   }else{
-   await enter('tesla');await tune(A,0,{fold:.62,res:.41});await take(A,'tine',2)
+   await enter('tesla');await tune(A,0,resonator);await take(A,'tine',2)
   }
   await back()
  }
@@ -169,7 +177,7 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  assert(await E(()=>!inspect.parts[2].enabled()&&!inspect.parts[3].enabled()))
  await select(A,'vane','Paired vane');await hit(0);await select(A,'tine','Tuning tine');await hit(1)
  assert(await E(()=>inspect.parts[2].enabled()&&inspect.parts[3].enabled()))
- await tune(A,2,{dil:.57,obs:.38});await take(A,'ring',4);await back()
+ await tune(A,2,clocks);await take(A,'ring',4);await back()
  await road([-5,37],[-5,30],[0,30]);await enter('lockSt')
  await hit(0);await surface.locator('#ronTray button').first().tap({timeout:2000});await tick();await hit(1);await tick(105)
  await take(A,'ash',4)
@@ -183,7 +191,20 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  }
  await tick(40);assert((await state()).ch3.introSeen&&!(await state()).ch3.gate)
  assert.equal(await E(()=>window.ronLock.on),false)
- await walk(-5.2,46.35);await enter('gateSt',[3.3,1.1,.25]);await hit(0);assert((await state()).ch3.gate);await tick(30);await back()
+ const [history3,drive3]=await E(()=>[causewayLoad,window.causewayDrive])
+ const load3=(value,low,span,scar)=>history3.active?.68*Math.min(1,Math.max(0,(value-low)/span))+(scar?.32:0):0
+ const surge3=load3(history3.shock,.62,.30,history3.wet)
+ const heat3=load3(history3.heat,.79,.19,history3.hot)
+ const lag3=load3(history3.drift,.92,.07,history3.late)
+ assert.deepEqual(drive3,{
+  coast:.18+.23*surge3,bench:.16+.20*heat3,arch:.18+.21*lag3,
+  ring:[0,1,2].map(i=>(.68+i*.29)*(1+(i===1?.28:-.23)*heat3)*(history3.active&&history3.hot&&i===1?-1:1))
+ })
+ console.log('Chapter III · crossing loads '+JSON.stringify({history3,drive3}))
+ await walk(-5.2,46.35);await enter('gateSt',[3.3,1.1,.25])
+ assert.equal(await E(()=>!!inspect.p.getObjectByName('Viaduct bearings')),history3.active)
+ await hit(0);assert((await state()).ch3.gate);await tick(11)
+ await shot('bridge-bearings');await tick(19);await back()
  await road([-3.9,46.6],[-1.25,46.6],[-1.25,48],[0,53],[0,56])
  await walk(-6,56);await enter('coast')
  if(process.env.ALT){
@@ -200,17 +221,26 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  assert.equal(seq.length,8);await tick(10)
  for(const v of seq)await hit(v)
  assert.equal((await state()).ch3.sig,2)
- const coastTune=async()=>{const t=(await state()).ch3;await tune(B,3,{phase:.63,amp:.38+(t.obs-.4)*.18+t.sigRef,clear:.57})}
+ // Measure the real transmitted stroke, including a flooded bypass.
+ const start3=(await state()).ch3
+ await hit(3,.12)
+ const moved3=(await state()).ch3,stroke=moved3.phase-start3.phase
+ assert(stroke>.08)
+ assert(Math.abs(moved3.amp-start3.amp+stroke*(.34+.15*surge3))<1e-5)
+ assert(Math.abs(moved3.clear-start3.clear+stroke*(history3.active&&history3.wet?.31:0))<1e-5)
+ await shot('harbour-stroke')
+ const coastTune=async()=>{const t=(await state()).ch3;await tune(B,3,{phase:.63,amp:.38+(t.obs-.4)*drive3.coast+t.sigRef,clear:.57})}
  await coastTune();await select(A,'ash','Ash key');await take(B,'tide',6)
  assert.equal((await state()).ch2.sel,'');await back()
- await walk(6,56);await enter('bench')
+ await walk(6,56);await enter('bench');await shot('ring-drive')
  for(let i=0;i<3;i++){
  const angle=await E(i=>inspect.parts[i].o.children[0].rotation.z,i)
- await tick(Math.round((2*Math.PI-angle)/(.68+i*.29)*10))
+ const speed=drive3.ring[i]
+ await tick(Math.round((speed<0?angle:2*Math.PI-angle)/Math.abs(speed)*10))
  await hit(i);assert.equal((await state()).ch3.rings,i+1)
  if(i===0&&process.env.ALT){await go();await enter('bench');assert.equal((await state()).ch3.rings,1)}
  }
- const benchTune=async()=>{const t=(await state()).ch3;await tune(B,3,{bendA:.58+t.ringRef0,bendB:.36+(t.phase-.63)*.16+t.ringRef1,bendC:.66+t.ringRef2})}
+ const benchTune=async()=>{const t=(await state()).ch3;await tune(B,3,{bendA:.58+t.ringRef0,bendB:.36+(t.phase-.63)*drive3.bench+t.ringRef1,bendC:.66+t.ringRef2})}
  await benchTune();await take(B,'cast',6);await back()
  await road([0,56],[0,61])
  if(process.env.ALT){
@@ -225,16 +255,21 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  }
  await walk(0,63.7);await enter('archSt')
  await select(B,'tide','Tide tooth');await hit(0);await select(B,'cast','Cast interlock');await hit(1)
- await hit(2);await tick(46)
+ await hit(2);await tick(23);await shot('observation-rails');await tick(23)
  const pos=await E(()=>Math.round(inspect.p.getObjectByName('observation sphere').position.x/1.7)+1)
  await tick(6);await hit(2+pos);assert.equal((await state()).ch3.track,2)
- const t=(await state()).ch3
- await tune(B,5,{rate:.56+(t.bendB-.36)*.18,obs:.4+t.trackRef});await take(B,'arch',7);await back()
- const gauges=()=>E(()=>Object.fromEntries(Object.entries(ch3Coh).map(([k,f])=>[k,f()])))
- console.log(await gauges())
+ const archTune=async()=>{const t=(await state()).ch3;await tune(B,5,{rate:.56+(t.bendB-.36)*drive3.arch,obs:.4+t.trackRef})}
+ await archTune();await take(B,'arch',7);await back()
+ const read3=()=>E(()=>Object.fromEntries(Object.entries(ch3Coh).map(([k,f])=>[k,f()])))
+ const released3=await read3()
  await road([0,56],[-6,56]);await enter('coast');await coastTune();await back()
  await walk(6,56);await enter('bench');await benchTune();await back()
- console.log(await gauges())
+ if((await read3()).arch<=.9){
+  await road([0,56],[0,63.7]);await enter('archSt');await archTune();await back()
+ }
+ const settled3=await read3()
+ console.log('Chapter III · remote gauges '+JSON.stringify({released3,settled3}))
+ assert(Object.values(settled3).every(v=>v>.9))
  await road([0,56],[0,64.2],[6.6,65],[6.6,71.9],[0,72.2]);await enter('platSt')
  await select(B,'arch','Archive spindle');await hit(0);await select(A,'ash','Ash key');await hit(1)
  if(process.env.ALT)await select(B,'weight','Counterweight')
@@ -252,9 +287,17 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
  }
  await tick(58);await shot('platform');await take(B,'carry',8);await hit(9)
  assert(await E(()=>!inspect.parts[9].enabled()&&!inspect.parts[9].o.visible))
+ assert(await E(()=>!thirdComplete()&&$('shComplete').hidden))
+ await hit(10)
+ assert(await E(()=>!!window.ronLock.skip&&!s.ch3.now))
+ if(process.env.ALT){
+  await go()
+  assert(await E(()=>!!window.ronLock.skip&&!s.ch3.now&&s.ch3.carry===3))
+  await surface.locator('#skip').tap();await tick(3)
+ }else await tick(76)
  await go()
  const end=(await state()).ch3
- assert(end.done&&end.carry===2&&end.envelope)
+ assert(end.done&&end.carry===3&&end.now&&end.envelope)
  assert(await E(()=>!!$('shComplete').getClientRects().length))
  assert(await E(alt=>{
   const mounted=k=>ch3Stations.platSt.p.getObjectByName('mounted-'+k)?.visible
