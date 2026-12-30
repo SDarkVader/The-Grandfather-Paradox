@@ -34,12 +34,30 @@ const figure=n=>(n*100).toFixed(1)+'%'
 const futureInitial=()=>({
  evidence:false,witnessed:false,pastWater:0,returnWater:0,futureDry:false,primed:false,receiver:0,throat:0,fieldL:1.14,fieldR:1.14,
  beamPower:false,mirrorSeat:[0,4,5],mirrorTilt:[-pi/6,pi/2,-pi/4],
- shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
+ wick:0,datumPlug:0,shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
 })
 init({cycle:0,records:[],incident:null,outcome:null,fabricated:false,calibrated:{},...futureInitial()})
 // Recover saves made with an open hatch behind a completed press.
 if(S.era==='now'&&S.fabricated&&!S.coreFit){S.visor=0;S.hubTravel=Math.max(0,S.hubTravel||0)}
-window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||S.futureDry)&&(!inSolar()||S.cellFit)
+// Only a witnessed, flooded crossing on this timeline can carry a pump
+// calibration forward. A loose flag from a legacy checkpoint is insufficient.
+const pumpRecorded=()=>!!S.calibrated?.pump&&S.records.some(r=>r.wet&&r.witnessed&&r.cycle<S.cycle)
+if(S.cellFit)S.wick=2
+if(S.evidence||pumpRecorded()||S.negative?.stage>=2)S.datumPlug=2
+const archiveReady=()=>window.salvaged()&&(!inFlood()||S.datumPlug===2)
+const waterReturned=()=>S.futureDry&&S.pastWater===1&&S.throat===0
+if(S.incident?.wet&&['now','future'].includes(S.era)){
+ const recorded=S.evidence&&S.records.some(r=>r.wet&&r.cycle===S.cycle)
+ if(recorded){
+   S.futureDry=true;S.pastWater=1;S.throat=0
+ }else{
+   // Old saves may contain a latched switch without a matching transfer.
+   // A primed column can flow back to equilibrium (.39) but never below it.
+   if(!waterReturned())S.futureDry=false
+   if(!pumpRecorded()&&S.primed&&S.pastWater<.38){S.primed=false;S.receiver=0}
+ }
+}
+window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||waterReturned())&&(!inSolar()||S.cellFit)
 window.finishAssembly=()=>{
  if(!assemblyOpen()||![S.massRadius,S.springSeat,S.coolingPath].every(n=>Number.isInteger(n)&&n>=0&&n<=2))return
  S.fabricated=true
@@ -74,9 +92,9 @@ function commitBuild(){
  const cal=S.calibrated,a=S.incident
  S.beamPower=!a.late||!!cal.signal
  if(cal.signal){S.mirrorSeat=[0,1,2];S.mirrorTilt=[pi/6,pi/6,pi/6]}
- if(cal.pump&&a.wet){S.primed=true;S.receiver=1}
+ if(a.wet&&pumpRecorded()){S.datumPlug=2;S.primed=true;S.receiver=1}
  if(cal.heat&&a.hot){
-   S.stitch=6;S.shadeFit=true;S.cellFit=true
+   S.wick=2;S.stitch=6;S.shadeFit=true;S.cellFit=true
    S.pleats=Array.from({length:7},(_,i)=>[(i-3)*.78,0])
  }
  sfx('heavy',4)
@@ -85,7 +103,7 @@ function commitBuild(){
 function coveredPassage(){
  const a=S.incident,c=S.calibrated
  return S.era==='now'&&S.coreFit&&a&&investigation(S)==='known'&&
-   (!a.wet||c.pump)&&(!a.hot||c.heat)&&(!a.late||c.signal)
+   (!a.wet||pumpRecorded())&&(!a.hot||c.heat)&&(!a.late||c.signal)
 }
 function recoverClear(){
  const last=S.records.at(-1)
@@ -95,7 +113,7 @@ function recoverClear(){
    witnessed:true,evidence:true,coreFit:true,fabricated:true,visor:0,pose:null})
 }
 window.recordEvidence=()=>{
- if(!window.salvaged()||S.evidence)return
+ if(!archiveReady()||S.evidence)return
  archiveRecord(S.negative?.instrument||"survey")
  save()
 }

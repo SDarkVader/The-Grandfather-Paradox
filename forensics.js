@@ -194,7 +194,7 @@
  // Two opposed gimbals project a direct similarity onto the negative. The
  // camera is free. The baseline rather than the viewing angle determines fit.
  const B=1.59
- const live=()=>S.era==='future'&&!!S.incident&&window.salvaged()&&!S.evidence
+ const live=()=>S.era==='future'&&!!S.incident&&archiveReady()&&!S.evidence
  const N=()=>S.negative
  const place=(x,y,z)=>[X+x,Y+y,Z+z]
  const redress=()=>Math.max(...N().arms.map(([x,y],i)=>Math.hypot(x-(i?B:-B),y)))
@@ -640,6 +640,25 @@
      }
    }})
  batch(body,true)
+ const datumReader=group(p,0,-1.21,.28)
+ shell(datumReader,blue,0,0,-.21,.65,.47,.19,.096)
+ for(const s of [-1,1])box(datumReader,silver,.201*s,0,0,.063,.48,.135)
+ const datumSlot=group(datumReader)
+ cyl(datumSlot,ink,0,-.13,.034,.157,.17)
+ ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
+ const datumDrum=group(datumReader)
+ cyl(datumDrum,opal,0,0,0,.109,.46)
+ for(let j=-2;j<=2;j++)cyl(datumDrum,j%2?iceLight:silver,0,j*.082,0,.133,.041)
+ ring(datumDrum,amber,0,.287,0,.093,.029)
+ let seating=0
+ bind(datumSlot,{station:id,id:'fitDatum',name:'Pressure reader',kind:'pull',axis:[0,-1,0],
+   enabled:()=>inFlood()&&S.datumPlug===1&&!S.evidence,
+   hit:()=>datumSlot.getWorldPosition(V()).toArray(),get:()=>seating,
+   set:v=>{seating=cl(v,0,.32)},
+   end:cancel=>{
+     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0)}
+     seating=0
+   }})
  const flash=group(probe)
  glow(flash,0,0,.108,.817,0xffc062)
  station(id,{
@@ -651,7 +670,10 @@
      lightWell.intensity=0
      if(!p.visible)return
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
-     const n=N(),ready=window.salvaged()
+     datumReader.visible=inFlood()&&!S.evidence
+     datumDrum.visible=S.datumPlug===2||seating>0
+     datumDrum.position.y=S.datumPlug===2?.08:.4-seating
+     const n=N(),ready=archiveReady()
      if(!n.instrument){
        if(n.stage===1&&S.cycle)prepare(n)
        else n.instrument=n.plates?'plates':'survey'

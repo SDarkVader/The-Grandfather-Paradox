@@ -57,6 +57,8 @@ function installPage(){
 }
 function offer(worker){
  waiting=worker;render()
+ // Re-send activation for a fully cached update left waiting across tabs.
+ if(worker.state==="installed")worker.postMessage("activate")
  statusText('Update ready',true)
 }
 function watchUpdate(worker){

@@ -348,7 +348,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  const pull=handle(door,...gate(.905,.492,.138),true,.429)
  const insidePull=handle(door,...gate(.905,.492,-.12),true,.429)
  insidePull.rotation.y=pi
- const hatchGrip=()=>inspection?.face==='Pilot'?insidePull:pull
+ pull.rotation.y=.32
+ const hatchGrip=()=>pull
  const crown=group(roof)
  // Continuous roof mould, matching the shoulders at its spring line.
  // Latitude parametrisation gives a smooth horizontal tangent at the crown.
@@ -626,10 +627,10 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    hit:()=>hatchGrip().getWorldPosition(V()).toArray(),origin:()=>hatchGrip().getWorldPosition(V()).toArray(),
    enabled:()=>S.canopyFit&&!S.coreFit&&!S.fabricated,get:()=>-S.visor,
    set:v=>{
-     const seated=inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue
+     const seated=S.seatFit&&S.ringTrue
      S.visor=cl(-v,seated?0:Math.min(S.visor,.41),1.72)
    },
-   end:()=>{if(inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue&&S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
+   end:()=>{if(S.seatFit&&S.ringTrue&&S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
  // Mounts under the two shoulder sections. Short service trays leave the
  // reference plane as the delivery carriage clears the floor.
  const pawls=[]
@@ -756,7 +757,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    const takeUp=S.canopyFit?.046*(1-smooth((podCycle.age('gasket')-.18)/1.34)):0
    roof.position.y=top-.33+1.08-S.roofDrop+(S.canopyFit?takeUp:.046*smooth((S.roofDrop-.94)/.14))
    yoke.visible=!!S.weight&&mast<.57;yoke.position.z=1.311-.214*mast
-   door.visible=true
+   // The instrument camera looks through this shell from outside.
+   door.visible=!S.boarded
    door.position.y=roof.position.y-top
    track.rotation.y=-S.visor*.56
    tracePane.visible=S.era==='now'&&S.cycle>0

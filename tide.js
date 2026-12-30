@@ -394,7 +394,7 @@
       box(clip,porcelain,-.091,-.117,0,.171,.073,.114)
       part(unit,future,{id:'receiver',kind:'pull',axis:[.54,-.976,.237],name:'Suspended receiver',
         hit:()=>world(1.874+.674*S.receiver,2.59-1.217*S.receiver,.468+.296*S.receiver),get:()=>S.receiver*1.247,
-        set:v=>{if(!S.primed){pulseFailure();return}S.receiver=cl(v/1.247,0,1)},
+        set:v=>{if(!S.beamPower||!S.primed){pulseFailure();return}S.receiver=cl(v/1.247,0,1)},
         end(){S.receiver=S.receiver>.81?1:0;sfx('latch',0,.74)}})
       box(frameF,pearl,1.643,2.011,.289,.35,.034,.059)
     }
@@ -510,7 +510,8 @@
     // The first displacement wets the high bend. Now it is an open
     // siphon. With both jaws clear the head, including the receiver's
     // elevation and the pressure on the pickup, determines the flow direction.
-    if(S.primed&&!S.futureDry){
+    // A remembered setup still needs a live field on this crossing.
+    if(S.beamPower&&!previewing&&S.primed&&!S.futureDry){
       const a=aperture(S.fieldL)*aperture(S.fieldR)
       const head=1-2*S.pastWater+1.37*S.receiver-.22
       const flow=cl(dt*a*.33*Math.sign(head)*Math.sqrt(Math.abs(head)),-S.pastWater,1-S.pastWater)
@@ -804,6 +805,23 @@
     halo.visible=landed;halo.children[0].material.opacity=(.21+.29*opening)*firelight
     wick.material=landed?lit:cream
   }
+  // A pressure recorder on the discharge manifold comes out of its jaws
+  // when the bellows finish returning water to the other side.
+  const spool=group(future,-1.76,1.08,.89)
+  line(future,nickel,[[-1.76,1.19,.15],[-1.76,.77,.15],[-1.76,.77,.88]],.068)
+  const jaws=[-1,1].map(s=>box(future,navy,-1.76+s*.15,1.08,.87,.11,.52,.23))
+  cyl(spool,white,0,0,0,.109,.46)
+  for(let j=-2;j<=2;j++)cyl(spool,j%2?flowLine:nickel,0,j*.082,0,.133,.041)
+  const lift=ring(spool,copper,0,.287,0,.093,.029)
+  let stroke=0
+  part(spool,future,{id:'takeDatum',kind:'pull',axis:[0,1,0],name:'Pressure recorder',
+    hit:()=>lift.getWorldPosition(V()).toArray(),get:()=>stroke,
+    enabled:()=>tomorrow()&&S.futureDry&&!S.datumPlug,
+    set:v=>{stroke=cl(v,0,.48)},
+    end:cancel=>{
+      if(!cancel&&stroke>.36){S.datumPlug=1;sfx('keeper',0);announce('Pressure recorder · carried');window.datumChase?.()}
+      stroke=0
+    }})
   batch(frameF,true);batch(frameP,true)
   let time=0,crumble=S.iceSplit?1:0
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
@@ -822,6 +840,9 @@
       bump=Math.max(0,bump-dt)
       if(tomorrow()||glimpse){
         softTick(dt)
+        spool.visible=!S.datumPlug
+        spool.position.y=1.08+stroke+.19*purge
+        jaws.forEach((jaw,i)=>jaw.position.x=-1.76+(i?1:-1)*(.15+.195*purge))
         tideTick(dt)
       }else{
         diverter.rotation.z=S.sluice

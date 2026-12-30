@@ -108,6 +108,27 @@ function start(slot){
  if(!p.slots.includes(slot))p.slots.unshift(slot)
  p.active=slot.id;persist();render();launch()
 }
+function cloneSlot(source,name,activate){
+ const p=current(),active=p.active,slot={...copy(source),name,id:uid(),time:Date.now()}
+ // Later chapters live outside the ledger. Copy them before publishing the
+ // new timeline, so a storage failure cannot leave a half-finished branch.
+ let key
+ try{
+  if(chapterII.ready(source)){
+   const raw=localStorage.getItem(chapterII.keyFor(source))
+   if(raw!==null){
+    key=chapterII.keyFor(slot)
+    localStorage.setItem(key,raw)
+   }
+  }
+ }catch{notify('Could not copy the chapter checkpoint. Check available storage.');return}
+ p.slots.unshift(slot)
+ if(activate)p.active=slot.id
+ if(persist())return slot
+ p.slots.shift();p.active=active
+ if(key)try{localStorage.removeItem(key)}catch{}
+ notify(storageWarning)
+}
 function podCheckpoint(){
  // Keep the foundry ring, counterweight and keel from the workshop run.
  // The first unfinished operation is raising the docked rear bulkhead.
@@ -150,7 +171,11 @@ function details(s){
  button(chapterII.ready(s)?'Revisit Chapter I':'Continue story',()=>start(s),'primary')
  button('Story map',()=>storyMap(s))
  button('Branch from this save',()=>ask('New timeline','Name','Branch '+(current().slots.length+1),'Open branch',name=>{
-  start({...copy(s),name,id:uid(),time:Date.now()})
+  const branch=cloneSlot(s,name,true)
+  if(!branch)return
+  render()
+  if(chapterII.ready(branch))chapterII.cross(branch)
+  else launch()
  },()=>details(s)))
  button('Rename',()=>ask('Rename save','Name',s.name,'Save name',name=>{
   s.name=name;persist();render();details(s)
@@ -189,7 +214,7 @@ function storyMap(slot){
  const signals=[['Siphon','pump','wet'],['Solar shield','heat','hot'],['Beam relay','signal','late']].filter(([n,k,key])=>s.incident?.[key])
  if(signals.length){
   const forks=node('div','fork');route.append(forks)
-  for(const [title,k,key] of signals)step(title,s.calibrated?.[k]||({wet:s.futureDry,hot:s.cellFit,late:s.beamPower})[key],forks)
+  for(const [title,k,key] of signals)step(title,(s.era!=='future'&&s.calibrated?.[k])||({wet:s.futureDry,hot:s.cellFit,late:s.beamPower})[key],forks)
  }
  step('Recover the crossing record',attempt)
  if(s.era==='future'&&s.evidence)step('Return field',true,route,true)
@@ -237,9 +262,8 @@ function pauseMenu(){
  if(isApk)button('Exit game',exitApp)
  else displayOption()
  button('Save a copy',()=>ask('Save a copy','Save name','Checkpoint '+(current().slots.length+1),'Save game',name=>{
-  const duplicate={...copy(playing()),id:uid(),name,time:Date.now()}
-  current().slots.unshift(duplicate)
-  persist();pauseMenu();notify(storageWarning||'Saved '+name)
+  if(!cloneSlot(playing(),name,false))return
+  pauseMenu();notify('Saved '+name)
  },pauseMenu))
 
  if(waiting)button('Save & update',acceptUpdate)

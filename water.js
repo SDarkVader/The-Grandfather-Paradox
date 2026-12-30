@@ -371,6 +371,42 @@ function runBelt(turn){
  }
  clips.instanceMatrix.needsUpdate=true
 }
+// Water travels up on the rising paddles, then spills into the return.
+const wet=mat(0x217a98,95),foam=flat(0x9eddde)
+wet.emissive.setHex(0x063945)
+stream.material=wet
+stream.position.y=2.38
+const pockets=[]
+for(let j=0;j<24;j++){
+ const a=j*pi/12,g=group(mill,1.85*cos(a),1.85*sin(a),0)
+ g.rotation.z=a+.19
+ box(g,oak,.167,.041,0,.042,.142,.89)
+ pockets.push(box(g,wet,0,.076,0,.29,.085,.84))
+}
+const spills=new T.InstancedMesh(cube,foam,48),waterPose=new T.Object3D()
+spills.name='Mill / return spray'
+spills.frustumCulled=false
+water.add(spills)
+function liftWater(){
+ const flow=cl(S.inlet/6,0,1)
+ stream.visible=flow>0;stream.scale.x=.24+.24*flow
+ pockets.forEach((o,j)=>{
+   const a=(angle+j*pi/12)%tau
+   o.visible=flow>0&&(a>4.66||a<1.6)
+   o.scale.y=.134*flow*(a>4.66?1:cl((1.6-a)/.65,0,1))
+ })
+ spills.visible=flow>0
+ if(!flow)return
+ for(let i=0;i<48;i++){
+   const t=(clock*(.72+.091*(i%6))+i*.38197)%1
+   const h=waterPose
+   h.position.set(.93+.48*t+.093*sin(i*7.1),3.41+.29*sin(i*3.2)-3.32*t*t,.46*cos(i*2.36))
+   h.scale.set(.015+.027*flow,.059+.34*t,.035)
+   h.rotation.z=.084/(.15+t)
+   h.updateMatrix();spills.setMatrixAt(i,h.matrix)
+ }
+ spills.instanceMatrix.needsUpdate=true
+}
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
@@ -394,8 +430,8 @@ tick(dt){
  const turn=dt*S.inlet*.102
  angle+=turn
  mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(turn)
- stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
- drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
+ liftWater()
+ drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.12+.21*sin(i*1.41),4.38-4*((clock*(.92+.043*(i%5))+i*.069)%1)**2,.352*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
  forkTip.material=pressureOK()&&speedOK()&&!S.trip&&!S.feed?mint:brass
  lever.rotation.z=throwAngle

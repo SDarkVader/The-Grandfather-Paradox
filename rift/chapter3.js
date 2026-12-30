@@ -16,6 +16,8 @@ const def3={gate:0,phase:.2,amp:.75,clear:.45,sig:0,sigStep:0,tide:0,
 if(!s.ch3||typeof s.ch3!=='object')s.ch3={...def3}
 else s.ch3={...def3,...s.ch3}
 const C=()=>s.ch3
+if(C().sel)s.ch2.sel='' // reconcile saves that highlighted two items
+function select3(key){C().sel=key;s.ch2.sel='';s.ron.heldSel=''}
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
 /* procedural surface language: riveted plate (1916 harbour), brushed
    and scratched metal (1947 bench), smooth seamed panels (2280
@@ -84,6 +86,7 @@ updates.push(()=>{
  if(!s.ch2.done||s.ch2.ash!==2||s.ch3.gate||s.ch3.introSeen||$('ch3Intro'))return
  if(typeof focusStation==='function')focusStation(null)
  showCauseway()
+ if(C().glide!=null)startGlide()
 })
 function showCauseway(){
  const intro=document.createElement('div');intro.id='ch3Intro'
@@ -97,28 +100,44 @@ function showCauseway(){
   +'<button id="ch3Skip" style="position:static;min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button></div>'
  $('shView').appendChild(intro)
  if(window.ronLock)window.ronLock.on=true /* world holds still behind the title */
- let glide=0
- const doneIntro=begin=>{removeEventListener('keydown',introKey,true)
-  s.ch3.introSeen=1;s.ch3.entered=1;intro.remove()
-  if(window.ronLock)window.ronLock.on=false
-  if(typeof focusStation==='function')focusStation(null) /* intro lock may have drawn focus elsewhere */
-  if(typeof wake==='function')wake()
-  if(begin){glide=1;s.x=-10.6;s.z=43.9;s.yaw=-2.2;s.pitch=.04}
-  else spawn3()
-  save();note3('Across the water I heard the station bell. Three minutes early, just as I remembered it.')}
- intro.querySelector('#ch3Begin').onclick=()=>doneIntro(true)
- intro.querySelector('#ch3Skip').onclick=()=>doneIntro(false)
- const introKey=e=>{if(e.code==='Escape'||e.code==='Enter'){removeEventListener('keydown',introKey,true);doneIntro(e.code==='Enter')}}
- addEventListener('keydown',introKey,true)
- updates.push(dt=>{
-  if(!glide)return
-  if(typeof keys!=='undefined'&&Object.values(keys).some(Boolean)){glide=0;return}
-  glide+=dt/4.5;const k=smooth(clamp(glide-1))
-  s.x=-10.6+2*k;s.z=43.9+1.3*k;s.yaw=-2.2+.2*k;s.pitch=.04-.06*k
-  if(glide>=2)glide=0
- })
- for(const el of[$('shPad'),canvas])el.addEventListener('pointerdown',()=>{glide=0})
+ const begin=intro.querySelector('#ch3Begin')
+ begin.onclick=()=>{C().glide=0;startGlide();save()}
+ intro.querySelector('#ch3Skip').onclick=finishIntro
+ addEventListener('keydown',holdIntro,true)
+ begin.focus({preventScroll:true})
 }
+function holdIntro(e){
+ if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation()}
+}
+function finishIntro(){
+ removeEventListener('keydown',holdIntro,true)
+ const c=C()
+ c.introSeen=1;c.entered=1;delete c.glide
+ $('ch3Intro')?.remove()
+ if(window.ronLock)window.ronLock.on=false
+ spawn3()
+ if(typeof focusStation==='function')focusStation(null)
+ if(typeof wake==='function')wake()
+ save();note3('Across the water I heard the station bell. Three minutes early, just as I remembered it.')
+}
+function startGlide(){
+ const intro=$('ch3Intro')
+ intro.style.cssText='position:absolute;inset:0;z-index:40;touch-action:none'
+ intro.innerHTML='<button id="ch3Skip" style="position:absolute;right:var(--r);bottom:var(--b);min-height:48px;padding:0 20px;font:14px space;letter-spacing:.09em">SKIP</button>'
+ intro.querySelector('button').onclick=finishIntro
+ if(typeof wake==='function')wake()
+ placeGlide()
+}
+function placeGlide(){
+ const k=smooth(C().glide/4.5)
+ s.x=-10.6+2*k;s.z=43.9+1.3*k;s.yaw=-2.2+.2*k;s.pitch=.04-.06*k
+}
+updates.push(dt=>{
+ if(C().glide==null||!$('ch3Intro'))return
+ C().glide+=dt
+ if(C().glide>=4.5)finishIntro()
+ else placeGlide()
+})
 
 /* state notes: story and place, never instructions or solutions */
 let noteT=0
@@ -414,17 +433,22 @@ const cohReg={}
 const allCoherent=()=>['coast','bench','arch'].every(k=>cohReg[k]&&cohReg[k]()>.9)
 const driftedEra=()=>['coast','bench','arch'].find(k=>cohReg[k]&&cohReg[k]()<=.9)
 function releaseMachine(st,ready,onDone,doneAlready,stPos){
- const m={dwell:0,dwellFrac:0,rel:doneAlready?1:0,t:doneAlready?-2:-1}
+ // Once the catch trips, the release is irreversible. Replay only
+ // its remaining travel after a save, without needing to refocus.
+ const timers=C().releases??={}
+ const key=stPos.join(',')
+ const t=doneAlready?-2:Number.isFinite(timers[key])?clamp(timers[key],0,6):-1
+ const m={dwell:0,dwellFrac:0,rel:doneAlready?1:smooth(t/6),t}
  updates.push(dt=>{
   if(m.rel>=1&&m.t<0){m.dwellFrac=0;return}
-  if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6);m.dwellFrac=1
+  if(m.t>=0){m.t+=dt;timers[key]=m.t;m.rel=smooth(m.t/6);m.dwellFrac=1
    /* the mechanism works whether watched or not; focus is never
       stolen and the player may walk away mid-release */
-   if(m.t>=6){m.rel=1;m.t=-2;m.dwellFrac=0;onDone();save();phys('release',.15,stPos)}
+   if(m.t>=6){delete timers[key];m.rel=1;m.t=-2;m.dwellFrac=0;onDone();save();phys('release',.15,stPos)}
    return}
   const present=typeof inspect!=='undefined'&&inspect===st||
    (stPos&&Math.hypot(s.x-stPos[0],s.z-stPos[1])<7)
-  if(ready()&&present){m.dwell+=dt;if(m.dwell>3.5){m.t=0;phys('slide',.13,stPos)}}
+  if(ready()&&present){m.dwell+=dt;if(m.dwell>3.5){timers[key]=m.t=0;save();phys('slide',.13,stPos)}}
   else m.dwell=max(0,m.dwell-dt*1.5)
   m.dwellFrac=clamp(m.dwell/3.5)
  })
@@ -450,7 +474,7 @@ function beacon(p,x,y,z,mat){
 function earnHand(st,obj,stateKey,next,onTake){
  return hand(st,obj,()=>C()[stateKey]===1,(h)=>{
   if(h.used)return;h.used=true
-  C()[stateKey]=next;C().sel=stateKey;if(onTake)onTake()
+  C()[stateKey]=next;select3(stateKey);if(onTake)onTake()
   phys('clunk',.12);save()
  },.17)
 }
@@ -499,7 +523,7 @@ updates.push(()=>{
   b.textContent=names3[k]
   b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(C().sel===k?'border-color:#fff3db;color:#fff3db':'')
   b.setAttribute('aria-pressed',C().sel===k)
-  b.onclick=()=>{C().sel=C().sel===k?'':k;s.ch2.sel='';traySig3=''
+  b.onclick=()=>{select3(C().sel===k?'':k);traySig3=''
    phys(C().sel?'detent':'reject',.05);save()}
   tray3.appendChild(b)
  }
@@ -1204,8 +1228,8 @@ weightSt.camera=[0,2.2,6.2];weightSt.aim=[0,1.5,0];weightSt.angle=50
  const latchObj=group(p,1.35,.95,.35)
  S3(panel(latchObj,darkP,0,0,-.15,.7,.9,.3,.1))
  S3(mesh(latchObj,new T.TorusGeometry(.2,.05,8,24),brassP,0,.12,.08))
- const cL=hand(weightSt,latchObj,()=>C().weight===0&&open3(),(h)=>{
-  if(h.used)return;h.used=true
+ const cL=hand(weightSt,latchObj,()=>C().weight===0&&open3()&&m.t<0&&C().latch<3,(h)=>{
+  if(h.used||m.t>=0||C().latch>=3)return;h.used=true
   if(clock<latchCool){phys('hollow',.07,[3.6,61]);return}
   /* judged on the arm's true angle, the thing the eye sees */
   if(abs(swingAngle())<.035&&balCoh()>.9){C().latch++;phys('detent',.13,[3.6,61]);if(C().latch>=3)phys('ring',.11,[3.6,61])}
@@ -1280,7 +1304,7 @@ spareSt.camera=[0,2.2,6.2];spareSt.aim=[0,1.5,0];spareSt.angle=50
  },.2);dH.view={camera:[0,2.0,4.4],aim:[0,1.6,0],angle:46}
  const sH=hand(spareSt,spareObj,()=>C().niche&&C().spare===0,(h)=>{
   if(h.used)return;h.used=true
-  C().spare=2;C().sel='spare';phys('clunk',.12,[-3.6,61])
+  C().spare=2;select3('spare');phys('clunk',.12,[-3.6,61])
   note3('A spare interlock. Nearly the harbour shape. Nearly is a kind of information.')
   save()
  },.18);sH.view={camera:[0,1.6,3.8],aim:[0,1.05,0],angle:44}
@@ -1473,8 +1497,8 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
    mesh(knob,new T.IcosahedronGeometry(.07,1),seaG,0,.26,.04)}
   const link=mesh(g,new T.TorusGeometry(.2,.05,8,24),bronze,0,-.62,.12)
   levers.push({g,arm,link,i})
-  const lh=hand(platSt,g,()=>!C().done&&C().lockArch&&C().lockAsh,(h)=>{
-   if(h.used)return;h.used=true
+  const lh=hand(platSt,g,()=>!C().done&&C().lockArch&&C().lockAsh&&C().chain<3,(h)=>{
+   if(h.used||C().chain>=3)return;h.used=true
    if(!allCoherent()){
     phys('reject',.11,[0,74.5])
     note3('The chain will not take the strain. Something along the causeway is out of tune.')
@@ -1496,17 +1520,17 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
  bar(carryObj,brassP,[0,-.6,0],[0,.3,0],.06)
  for(const k of sides)bar(carryObj,brassP,[k*.2,-.68,0],[k*.2,-.4,0],.045)
  mesh(carryObj,new T.TorusGeometry(.22,.05,8,28),tealG,0,.48,0)
- const m=releaseMachine(platSt,()=>!C().done&&C().lockArch&&C().lockAsh&&C().chain>=3,()=>{
+ const m=releaseMachine(platSt,()=>!C().done&&C().lockArch&&C().lockAsh&&C().chain>=3&&allCoherent(),()=>{
   C().done=1;C().carry=1
-  $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
+  $('caption').textContent='2361　/　THE PLATFORM'
   $('saveInfo').textContent='03:17　/　THE PLATFORM'
   note3('She turned when I called. For one second my daughter could hear me.',12)
  },C().done>=1,[0,74.5])
  earnHand(platSt,carryObj,'carry',2,()=>{
-  $('caption').textContent='2361　/　PLATFORM KEY CARRIED'
+  $('caption').textContent='2361　/　CHAPTER THREE COMPLETE'
  })
- const cardHand=hand(platSt,benchCard,()=>!!C().done,(h)=>{
-  if(h.used)return;h.used=true
+ const cardHand=hand(platSt,benchCard,()=>!!C().done&&!C().envelope,(h)=>{
+  if(h.used||C().envelope)return;h.used=true
   C().envelope=1;save();phys('paper',.07,[0,74.5])
   note3('An envelope, tied with string, left where she sat. The veil will not let it be opened here.',9)
  },.2);cardHand.view={camera:[-1.6,2.2,3.6],aim:[-2.4,1.5,-1.5],angle:46}
@@ -1532,7 +1556,7 @@ let trainLights,figure,veilMat,veilTex,figMats,secondHand,boardMesh,figArmL,figA
   veilMat.opacity=.42-m.rel*.2+sin(clock*1.4)*.05
   secondHand.rotation.z=-clock*PI/30
   boardMesh.material.opacity=(clock%(m.rel>.9?3.1:7))>(m.rel>.9?2.86:6.82)?.3:.92
-  benchCard.visible=m.rel>.82
+  benchCard.visible=m.rel>.82&&!c.envelope
   const figO=m.rel>.45?.96:.13+.07*sin(clock*.5)
   for(const fm of figMats)fm.opacity=figO
   figure.visible=true

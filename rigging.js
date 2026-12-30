@@ -29,7 +29,7 @@
     m.specular.setHex(0xddeafa)
   }
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
-    raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
+    rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
   // Upgrade the original parked height only before the hoist becomes usable.
   if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
@@ -44,7 +44,7 @@
   // Reconstruct a parked shop immediately when loading a completed save.
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
-  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue),keelPark=Number(S.keelFit)
+  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue||S.rimTaken),keelPark=Number(S.keelFit)
   let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
@@ -130,6 +130,7 @@
   // A pre-existing rig that has already moved retains its working dogs.
   const oldRig=S.dock||S.travel!==10||S.used.hoistLine||S.used.brakeLine||S.cable!==1.84
   init({haulDog:oldRig?2:0,brakeCam:oldRig?2:0,haulCover:0,brakeCover:0})
+  let eccentric
   function pendantPart(sign,dx,material,pawl){
     const haul=sign===1,key=haul?'haulDog':'brakeCam',cover=haul?'haulCover':'brakeCover'
     const name=haul?'Ratchet pawl':'Brake eccentric'
@@ -174,15 +175,54 @@
     cyl(casework,nickel,0,0,.155,.032,.089,'z')
     const spare=component(casework,material)
     spare.position.z=.172;spare.scale.setScalar(1.65)
-    bindCase(spare,key,spare,{name,kind:'tap',enabled:()=>S[key]===0&&S[cover]>.64,
+    // Differential rack. Opposite tooth hands on the eccentric case.
+    // Each lever moves its rack twice as far as the coupled follower.
+    const rack=key+'Rack',hand=haul?1:-1
+    init({[rack]:[0,0]})
+    const stops=haul?[1,-1]:[1,1]
+    const keepers=[],gap=.06
+    const released=()=>S[rack].every((n,i)=>n===stops[i])
+    for(const i of [0,1]){
+      const side=i?1:-1,g=group(casework,0,side*.239,.242)
+      keepers.push(g)
+      const tab=cyl(g,material,0,0,.019,.055,.04,'z')
+      for(const d of [-1,1]){
+        box(g,brass,.071*d,0,.012,.016,.103,.026)
+        box(casework,nickel,gap*stops[i]+d*.071,side*.323,.213,.021,.049,.026)
+      }
+      for(let j=-6;j<=6;j++)box(casework,j===stops[i]?mint:iron,j*gap,side*.304,.209,.024,.019,.021)
+      box(g,steel,0,0,-.017,.296,.065,.037)
+      const jaw=box(casework,nickel,0,side*.144,.252,.074,.164,.035)
+      g.userData.jaw=jaw
+      let initial
+      bindCase(g,rack+i,tab,{kind:'pull',axis:[0,0,-sign],name:'Differential keeper',
+        enabled:()=>S[key]===0&&S[cover]>.64,
+        get:()=>S[rack][i]*gap,
+        start(){initial=S[rack].slice()},
+        set(v){
+          const a=initial[i],b=initial[1-i]
+          const n=cl(Math.round((v/gap-a)/2),Math.ceil((-4-a)/2),Math.floor((4-a)/2))
+          if(Math.abs(b+hand*n)>4||S[rack][i]===a+2*n)return
+          S[rack][i]=a+2*n;S[rack][1-i]=b+hand*n
+          sfx(released()?'latch':'click',3,.58)
+        }})
+    }
+    bindCase(spare,key,spare,{name,kind:'tap',enabled:()=>S[key]===0&&S[cover]>.64&&released(),
       tap:()=>{S[key]=1;sfx('click',3);announce(name+' · carried')}})
     const socket=group(tackle,dx,3.63,1.626)
     box(socket,black,0,0,0,.302,.257,.026)
     ring(socket,material,0,0,.017,.068,.012)
     cyl(socket,nickel,0,0,.041,.029,.081,'z')
-    component(pawl,material)
+    if(haul)component(pawl,material)
+    else{
+      // The lowering brake is integral. The removable eccentric belongs
+      // to the journal's right shoe.
+      cyl(pawl,nickel,0,0,.049,.061,.08,'z')
+      box(pawl,brass,0,0,.098,.092,.019,.015)
+      eccentric=component(group(pod),material)
+    }
     plaque(tackle,haul?'I':'II',dx,3.837,1.655,.19)
-    bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
+    if(haul)bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
       enabled:()=>free()&&swung===1&&S[key]!==2,
       tap:()=>{
         if(S[key]===0){announce(name+' · empty spindle');sfx('grind',3,.32);return}
@@ -191,8 +231,12 @@
     return {key,sync(){
       if(haul)lid.position.y=-S[cover]
       else lid.position.x=-S[cover]
+      keepers.forEach((g,i)=>{
+        g.position.x=S[rack][i]*gap
+        g.userData.jaw.position.y=(i?1:-1)*(S[key]||S[rack][i]===stops[i]?.236:.144)
+      })
       spare.visible=S[key]===0
-      pawl.visible=S[key]===2
+      pawl.visible=!haul||S[key]===2
     }}
   }
   for(const sign of [1,-1]){
@@ -230,7 +274,7 @@
         const teeth=Math.floor((next+.00001)/pitch)-Math.floor((line.pull+.00001)/pitch)
         line.pull=next
         if(teeth<=0)return
-        if(S[part.key]!==2){
+        if(sign===1&&S[part.key]!==2){
           if(next-teeth*pitch<pitch){sfx('grind',3,.35);announce(sign===1?'Ratchet spindle empty':'Brake spindle empty')}
           return
         }
@@ -451,7 +495,7 @@
     },end:()=>{if(S.roofDrop>.991&&S.ringTrue&&S.shellFit&&S.weightHung){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
-  const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  const axle=group(pod,-6.58,1.14,-1.62),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
   const ringGold=mat(0xb99563,55)
   const halo=ring(rotor,ringGold,0,0,0,.563,.081)
   for(let h of [-.061,.061])ring(rotor,nickel,0,0,h,.565,.023)
@@ -467,32 +511,56 @@
     box(bearingCage,titanium,s*.911,0,-.115,.621,.13,.168)
     box(bearingCage,mint,s*(1.056-target),0,.011,.035,.382,.059)
     box(arm,carbon,0,0,.039,.269,.199,.141)
-    cyl(arm,coral,0,0,.111,.088,.076,'z')
+    if(i){
+      const socket=group(arm,0,0,.156)
+      cyl(socket,black,0,0,-.028,.096,.052,'z')
+      ring(socket,enamel,0,0,.002,.069,.012)
+      cyl(socket,nickel,0,0,.025,.029,.061,'z')
+      socket.add(eccentric)
+      bind(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+        enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
+        tap(){
+          if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
+          S.brakeCam=2;sfx('latch',4)
+        }})
+    }else cyl(arm,coral,0,0,.111,.088,.076,'z')
     box(arm,nickel,0,0,.161,.019,.154,.011)
     bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
-      enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
-      hit:()=>[-1.44+s*(1.056-S[key]),1.14,3.298,.104],
+      enabled:()=>S.ringFit&&(!i||S.brakeCam===2)&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
+      hit:()=>[-6.58+s*(1.056-S[key]),1.14,-.46,.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
   }
   let speed=0,runLength=0,inHand=false,clink=0
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
   const seized=()=>S.padL>.274||S.padR>.364
-  const railStock=group(pod,-2.57,.447,2.138)
-  box(railStock,carbon,0,0,0,2.868,.082,.203)
-  cyl(railStock,nickel,0,.042,0,.027,2.886,'x')
+  const railStock=group(axle,-.68,-.693,0)
+  // Both saddles share a bolted plinth on the west side of the works.
+  for(const x of [-1.36,0]){
+    box(axle,green,x,-.94,-.14,.39,.4,.41)
+    box(axle,carbon,x,-1.08,-.14,.64,.12,.63)
+    for(const s of [-1,1])cyl(axle,nickel,x+s*.24,-1,.06,.036,.072)
+  }
+  plaque(axle,'JOURNAL   /   TRUING',-.68,-.695,.116,1.21)
+  const saddle=group(axle,-1.21,-.56,.03)
+  for(const s of [-1,1])cyl(saddle,brass,s*.23,-.015,0,.083,.32,'z')
+  bind(saddle,{id:'loadRim',station:4,kind:'tap',name:'Casting saddle',
+    enabled:()=>S.cast&&!S.rimLoaded&&!S.ringTrue&&window.castOnRail,
+    tap(){S.rimLoaded=true;sfx('heavy',4);announce('Cast rim · on saddle')}})
+  box(railStock,carbon,0,0,0,1.81,.082,.203)
+  cyl(railStock,nickel,0,.042,0,.027,1.83,'x')
   bind(skid,{id:'ringRail',station:4,kind:'pull',axis:[1,0,0],name:'Cast rim',
-    enabled:()=>S.cast&&!S.ringFit,get:()=>S.rail,
-    hit:()=>[-3.31+S.rail,1.712,3.218,.13],
-    set:v=>{S.rail=cl(v,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
+    enabled:()=>S.cast&&S.rimLoaded&&!S.ringFit,get:()=>S.rail*1.21/1.87,
+    hit:()=>[-7.79+S.rail*1.21/1.87,1.712,-.54,.13],
+    set:v=>{S.rail=cl(v*1.87/1.21,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
     if(Math.abs(Math.floor(next/tau)-Math.floor(S.spin/tau))&&error()>.035)sfx('grind',4)
     runLength+=diff
     S.spin=next
-    if(Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
+    if(S.brakeCam===2&&Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
   }
-  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,3.188],name:'Drive rim',
+  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-6.58,1.14,-.57],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
@@ -516,19 +584,35 @@
   }
   const liftGrip=group(rotor,0,.564,.093)
   cyl(liftGrip,coral,0,0,0,.049,.32,'x')
-  const destination=V(flange.position.x-axle.position.x,flange.position.y-axle.position.y,0)
-  let offer=V(),carrying=false,travelToFlange=1
-  const aligned=()=>offer.distanceTo(destination)<.115
-  const contact=()=>liftGrip.getWorldPosition(V())
-  bind([liftGrip,halo],{id:'raceSeat',station:4,name:'Drive rim carrier',kind:'plane',axis:[0,0,1],
-    enabled:()=>S.raceReady&&!S.ringTrue&&!inHand,
-    hit:contact,origin:contact,get:()=>offer.x,
-    start(){carrying=true},
-    move(d){offer.set(cl(d.x,-1.15,.7),cl(d.y,-.38,.67),0)},
-    end(){
-      if(carrying&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
-      else sfx('heavy',4,.35)
-      carrying=false;offer.set(0,0,0)
+
+  bind(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
+    enabled:()=>S.raceReady&&!S.rimTaken&&!inHand,get:()=>liftBy,
+    set(v){liftBy=cl(v,0,.39)},end(cancelled){
+      if(!cancelled&&liftBy>.32){S.rimTaken=true;sfx('keeper',4);announce('Trued ring · carried')}
+      liftBy=0
+    }})
+  let liftBy=0,carrying=false,travelToFlange=1
+  const offer=V(),destination=flange.position.clone()
+  // Use the plane through the socket so the projected release and the
+  // actual socket coincide at every aspect ratio and inspection zoom.
+  const contact=()=>{
+    if(!inspection?.dockFace)return flange.getWorldPosition(V())
+    const p=V(-.82,-.06,.5).unproject(cam),d=p.sub(cam.position)
+    return cam.position.clone().addScaledVector(d,(destination.z+pod.position.z-cam.position.z)/d.z)
+  }
+  const aligned=()=>offer.distanceTo(destination)<.22
+  bind(flange,{id:'raceSeat',station:4,name:'Drive flange',kind:'plane',axis:[0,0,1],
+    enabled:()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue&&!inHand,
+    hit:contact,origin:contact,get:()=>Number(S.ringTrue),
+    start(){carrying=false},
+    move(d){
+      if(!carrying&&d.length()<.04)return
+      carrying=true;offer.copy(contact()).sub(pod.position).add(d)
+    },
+    end(cancelled){
+      if(carrying&&!cancelled&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
+      else if(carrying)sfx('heavy',4,.35)
+      carrying=false
     }})
   const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
@@ -672,7 +756,7 @@
         line.part.sync()
         line.pawl.rotation.z=line.sign*.31*sin(line.pull*pi/pitch)
       }
-      lamp.material=free()&&S.haulDog===2&&S.brakeCam===2?greenLight:danger
+      lamp.material=free()&&S.haulDog===2?greenLight:danger
       car.position.set(rail()-5,5.54,0)
       deck.position.set(x()-5,y(),0)
       deck.rotation.z=.06*shake*sin(shake*42)
@@ -746,19 +830,22 @@
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
       // The stand only retracts after physical transfer to the vehicle.
-      standPark=moveTo(standPark,S.ringTrue&&travelToFlange===1,dt*1.28)
-      flange.visible=!!(S.raceReady||S.ringTrue)
+      standPark=moveTo(standPark,S.ringTrue||S.rimTaken,dt*1.28)
+      flange.visible=!!(S.shellFit||S.ringTrue)
       liftGrip.visible=!!S.raceReady
       for(const stud of witnesses)stud.material=S.ringTrue?sky:carrying&&aligned()?opal:danger
       travelToFlange=moveTo(travelToFlange,1,dt*2.3)
       if(S.ringTrue&&travelToFlange===1&&rotor.parent!==flange)flange.add(rotor)
-      if(!S.ringTrue&&rotor.parent!==skid)skid.add(rotor)
-      axle.visible=window.castOnRail&&standPark<1
+      if(S.rimTaken&&!S.ringTrue&&rotor.parent!==pod)pod.add(rotor)
+      $('rimPocket').hidden=!(S.shellFit&&S.rimTaken&&!S.ringTrue&&inspection?.dockFace&&!carrying)
+      axle.visible=standPark<1
       axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=S.ringTrue||window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
+      rotor.visible=S.ringTrue||carrying||S.rimLoaded&&!S.rimTaken
+      eccentric.visible=S.brakeCam===2
+      eccentric.rotation.z=-S.padR*5
       bearingCage.visible=S.ringFit
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
-      skid.position.x=S.rail-1.87
+      skid.position.x=(S.rail-1.87)*1.21/1.87
       if(!inHand&&Math.abs(speed)>.019&&!seized()){
         turn(dt*speed)
         speed*=Math.exp(-dt*(.91+error()*4))
@@ -769,12 +856,13 @@
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
       if(S.raceReady||S.ringTrue){
         rotor.rotation.set(0,0,S.ringTrue?S.spin:0)
-        rotor.position.set(offer.x,offer.y,S.ringTrue?.096:carrying?.29:.11)
-        if(travelToFlange<1){
-          const t=ease(travelToFlange)
+        rotor.position.set(0,liftBy,S.ringTrue?.096:.11)
+        if(carrying||travelToFlange<1){
+          const t=carrying?0:ease(travelToFlange)
           rotor.rotation.y=flange.rotation.y*t
-          rotor.rotation.z=0
-          rotor.position.set(destination.x-.096*sin(.72)*t,destination.y,.29+t*(flange.position.z+.096*cos(.72)-axle.position.z-.29))
+          rotor.position.copy(offer).lerp(destination,t)
+          rotor.position.z+=.12*(1-t)+.096*cos(.72)*t
+          rotor.position.x-=.096*sin(.72)*t
         }
       }
       rotorLamp.material=S.ringTrue||S.raceReady?sky:S.ringFit?danger:carbon

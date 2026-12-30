@@ -1,0 +1,55 @@
+0.11.3 • Candidate runs, filtered to omit puzzle configurations
+842c8742e40eb93e3e45f4a8faffb2eee07c93b5d869541f44a2f4d41c522675  Meridian.apk
+3013dbef1d2a54520987a027bdc4a19f6d54c5ae8bb4cbd5d3575171f8c13120  index.html
+{"version": "0.11.3", "build": "62d7ddd647c7", "sha256": "3013dbef1d2a54520987a027bdc4a19f6d54c5ae8bb4cbd5d3575171f8c13120"}
+
+729 ordered transitions, historical builds and legacy plate records verified
+Transfer contact, race tail and interruption verified
+Cradle release, opposed hooks, pressure seal and interruption verified
+OK 960 playbacks, 10082 parameter changes
+221 pan arrangements, 25 signed head readings, 16 flow readings, lift, return, trip and reset passed
+Clutch, belt, overhead drive, completed controls and load change passed
+Both real fork strokes, slow release, opposing belt runs and cold reload passed
+24 refits and three chapter endings verified.
+29 real snapshots restored. Rewind points, V migration, conflict and chapter clear verified.
+Both aisles, opposite approaches, touch focus and rack framing passed
+Both foundry cams, slide and re-lock passed in one touch view
+Independent parts, carry through reloads, empty and fitted spindles passed
+PASS 1280 575 re-grip, missed stroke recovery, complete membrane, next stage untouched
+PASS 667 320 re-grip, missed stroke recovery, complete membrane, next stage untouched
+PASS 1024 768 re-grip, missed stroke recovery, complete membrane, next stage untouched
+PASS drive rejection, touch ownership and seating
+PASS focus retention, exterior grip reach at three sizes and touch closure
+PASS cold reload from local storage
+PASS archive touch, retained placement, intermediate and recorded states, WebGL
+PASS 0.11.1 → current game update callback and unchanged active checkpoint
+PASS 667 320 pad edge + simultaneous 8px/50px look, speed and release
+PASS 844 390 pad edge + simultaneous 8px/50px look, speed and release
+PASS 915 412 pad edge + simultaneous 8px/50px look, speed and release
+PASS 1024 768 pad edge + simultaneous 8px/50px look, speed and release
+PASS music, reprise and mute no-user-gesture-required [ 78, 0.09650041741929827, 0.005080120629729715 ]
+PASS music, reprise and mute document-user-activation-required [ 78, 0.09650041741929827, 0.005080120629729715 ]
+Bundled game boot, update during play and restored WebGL passed in Chromium
+Offline relaunch passed 62d7ddd647c7
+PASS Waterworks overload, recovery, governor stroke and ballast installation
+Oblique first touch, reversal, proof and transfer passed in one inspection
+Touch approach, focus, manual crossing and pier controls passed
+Touch approach, focus, manual crossing and pier controls passed
+PASS delivery, bridge jam, load reversal, three transfers, seat installation
+PASS Transit, capture, two ports, folding grip, fixed eye, permanent release and four moving carriers
+Installed fallback, rotated touch, journal and station cue passed
+PASS fresh routes { wet: 8, dry: 19 }
+PASS incomplete stroke, backflow, live transfer reload, dry archive reload
+PASS incomplete legacy save cannot skip flood
+PASS powerless transfer held
+PASS calibration witness, replay and powered return
+Connected run 1
+PASS witnessed crossing → II, exit and reload
+PASS II → III and final reload
+Connected run 2
+PASS witnessed crossing → II, exit and reload
+PASS II → III and final reload
+Connected run 3
+PASS witnessed crossing → II, exit and reload
+PASS II → III and final reload
+Verified embedded game, release metadata and main update channel

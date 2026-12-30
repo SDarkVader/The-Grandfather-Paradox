@@ -7,7 +7,7 @@ function logEntry(){
    if(!S.witnessed)return 'She said she’d hold the boat up to the window. I can see every window from here. I’m afraid to count them.'
    return S.outcome==='saved'?'03:18. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.':'I kept the phone at my ear until my hand went numb. A man on the platform asked if I was waiting for someone.'
  }
- if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'Someone took the trouble to put a date on every scrap of glass in this place. I’ve been looking for her handwriting.'
+ if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'For a moment I saw her in the glass. I turned round before I realised whose eyes she’d inherited.'
  if(S.era==='past')return 'The cold comes up through the soles of my boots. From here I can see the bank where Father will build the works. There’s a tree growing where his desk should be.'
  if(S.boarded)return 'The seat is still too big for me. Father used to fold his coat behind my back.'
  if(S.cycle)return 'I came back with my hand still cupped around the place where the phone had been.'
@@ -26,7 +26,8 @@ function destination(){
  if(S.evidence)return ['Return field',0,1]
  if(!S.beamPower)return ['Beam relay',5.35,6.74]
  if(inFlood()&&!S.futureDry)return ['Siphon',-5.68,6.74]
- if(inSolar()&&!S.shadeFit)return ['Sun shield',5.35,-3.58]
+ if(inFlood()&&!S.datumPlug)return ['Siphon',-5.68,6.74]
+ if(inSolar()&&(!S.shadeFit||!S.wick))return ['Sun shield',5.35,-3.58]
  if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
  return ['Fracture archive',-5.35,-4.1]
 }
@@ -64,6 +65,7 @@ function annotations(){
    }
    if(S.boarded)return say('pilot','Her train is still two centuries away. The instruments at the helm are waking up.')
    if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   if(S.cast&&!driven())return say('unloaded','The wheel is still turning, but the pump has fallen silent. The gauges have shifted.')
    if(S.fabricated)return say('head','The whole room smells of hot oil.')
    if(assemblyOpen()){
      return say('bed'+S.cycle,S.cycle?'Her voice is fading. I can still hear the train.':'Father stood here once. His hands left dark patches on the brass.')
@@ -72,7 +74,7 @@ function annotations(){
    if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
    if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
-   if(S.cast)return say('cast','The casting has reached the journal bench. Father used this ring to steady the drive.')
+   if(S.cast)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')
    if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
    if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
    return say('start',opening)
@@ -112,7 +114,7 @@ function showNotebook(){
  $('edition').textContent='Passage '+(S.cycle+1)+'  /  '+dates[S.era]
  $('imprint').setAttribute('aria-hidden','false')
  $('imprint').setAttribute('aria-label',dates[S.era])
- const carried=[S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
+ const carried=[S.wick===1&&'capillary comb',S.datumPlug===1&&'pressure recorder',S.castCollected&&!S.rimLoaded&&!S.ringTrue&&'cast rim',S.rimTaken&&!S.ringTrue&&'trued ring',S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
  $('log').textContent=logEntry()+(carried.length?' · Carrying '+carried.join(' and '):'')
  $('entries').textContent=letter()
  for(const button of document.querySelectorAll('#leaves [data-leaf]'))button.onclick=()=>openLeaf(button.dataset.leaf)

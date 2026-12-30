@@ -117,10 +117,47 @@ const partitions=[]
  const pulse=Array.from({length:7},(_,i)=>ball(strand,cerulean,0,0,0,.038-.003*i))
  const spark=ball(routes,trail,0,0,0,.084)
  glow(spark,0,0,0,.68,0x83ffdc)
+ // Glazed channels run from the race at the south wall to both machines.
+ const feedLight=flat(0x169aff),pumpLight=flat(0x49eaff)
+ const cabling=group(eraRoom)
+ const channel=(m,pts)=>{
+   for(let i=1;i<pts.length;i++){
+     const [x,z]=pts[i-1],[u,v]=pts[i],len=Math.hypot(x-u,z-v)
+     const g=group(cabling,(x+u)/2,.009,(z+v)/2)
+     g.rotation.y=Math.atan2(u-x,v-z)
+     box(g,railMat,0,0,0,.152,.024,len+.13)
+     box(g,m,0,.015,0,.078,.014,len+.078)
+   }
+ }
+ cyl(cabling,brass,-7.901,.064,6.378,.079,.118)
+ const trunk=[[-7.901,6.378],[-8.1,3.96],[-8.42,3.64],[-8.42,-2.46],[-7.95,-2.93],[-6.58,-2.93]]
+ const feed=[...trunk,[-4.29,-2.93],[-4.29,-3.55]]
+ channel(feedLight,feed)
+ channel(feedLight,[[-6.58,-2.93],[-6.58,-4.33]])
+ channel(pumpLight,[[-4.29,-2.93],[-3.12,-2.93],[-3.12,-2.48],[-3.6,-2],[-3.6,.6]])
+ channel(pumpLight,[[-8.42,-2.46],[-8.7,-2.18],[-8.7,1.62]])
+ batch(cabling,true)
+ const racePulse=flat(0xb3faff)
+ const feeds=[feed,[...trunk,[-6.58,-4.33]]].map(points=>{
+   const path=new T.CurvePath()
+   const vertices=points.map(([x,z])=>V(x,.054,z))
+   vertices.slice(1).forEach((v,i)=>path.add(new T.LineCurve3(vertices[i],v)))
+   const head=ball(eraRoom,racePulse,0,0,0,.058)
+   glow(head,0,0,0,.79,0x239bff)
+   return {path,head,length:path.getLength()}
+ })
  let open=0
  window.tickHall=dt=>{
    const ancient=S.era==='now'
    eraRoom.visible=ancient
+   const distance=releaseView?.name==='race'?(clock-releaseView.start-1.35)*5.15:-1
+   for(const [i,{head,path,length}] of feeds.entries()){
+     head.visible=distance>=0&&distance<=length&&(!i||distance>=length-1.4)
+     if(head.visible)head.position.copy(path.getPoint(distance/length))
+   }
+   feedLight.color.setHex(S.weight?0x168cff:0x132a35)
+   pumpLight.color.setHex(!S.cast?(S.keelEarned?0x54ecff:0x132a35):driven()?0x54ecff:0xff7626)
+   pumpLight.color.multiplyScalar(S.cast&&!driven()?.61+.35*sin(clock*4):1)
    for(let o of partitions)o.visible=ancient
    returnGate.visible=S.era==='future'
    routes.visible=returnGate.visible

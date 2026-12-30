@@ -5,6 +5,7 @@
  const id=stations.length,X=5.35,Y=2.69,Z=-3.58,p=group(scene,X,Y,Z)
  window.shadeIndex=id;stations.push(p);p.userData.id=id;names.push('Sun shield')
  init({shadeFit:false,stitch:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]})
+ init({wick:S.cellFit||S.calibrated?.heat?2:0})
  const live=()=>S.era==='future'&&inSolar()&&!S.shadeFit
  const porcelain=mat(0xe3f3ef,87),slate=mat(0x183848,63),graphite=mat(0x071929,74)
  const clear=flat(0xe9fffc),mintLight=flat(0x5cffe2),ember=flat(0xff542c),sunlit=flat(0xffbd40)
@@ -185,7 +186,7 @@
    const hinge=tether(slate,.056),strand=tether(sunlit,.015)
    jaws.push({i,tip,light,hinge,strand})
    let initial=null
-   bind(tip,{id:'pleat'+i,station:id,name:'Fold anchor',kind:'plane',axis:[0,0,1],enabled:live,
+   bind(tip,{id:'pleat'+i,station:id,name:'Fold anchor',kind:'plane',axis:[0,0,1],enabled:()=>live()&&i>S.stitch,
      hit:()=>eye(i).add(V(X,Y,Z+.092)).toArray(),
      get:()=>S.pleats[i][0]+S.pleats[i][1]*.97,
      start(){initial=S.pleats.map(k=>k.slice())},
@@ -193,7 +194,7 @@
        if(!initial)return
        const [x,y]=initial[i]
        const dx=cl(x+delta.x,-2.035,2.035)-x,dy=cl(y+delta.y,-1.115,1.115)-y
-       if(i<=S.stitch&&Math.hypot(dx,dy)>.067){S.stitch=i-1;sfx('grind',2,.53)}
+
        for(let j=Math.max(i-1,1,S.stitch+1);j<=Math.min(i+1,5);j++){
          const f=i===j?1:.28
          S.pleats[j]=[cl(initial[j][0]+dx*f,-2.035,2.035),cl(initial[j][1]+dy*f,-1.115,1.115)]
@@ -216,33 +217,80 @@
  for(let s of [-1,1])box(shuttle,clear,.063,.032*s,.167,.119,.026,.019).rotation.z=-s*.52
  const pulse=group(shuttle,0,0,.227)
  glow(pulse,0,0,0,.61,0xffbe50)
- let start=null,lastPoint=null,caught=false,blink=0
- const parked=()=>V(...S.pleats[S.stitch],.734)
+ let start=null,lastPoint=null,origin=0,caught=false,blink=0
+ // Project the recessed jaw onto the shuttle plane along the camera ray.
+ const targetEye=i=>{
+   const v=eye(i),from=cam.position.clone().sub(p.position)
+   if(from.z>1)v.lerp(from,(.734-v.z)/(from.z-v.z))
+   return v.setZ(.734)
+ }
+ const parked=()=>targetEye(S.stitch)
  // Sweep the shuttle through the slots. The finite filament cannot skip
- // a torn face to reach a distant slot. Pulling too far strips a stitch.
+ // a torn face to reach a distant slot. A missed pull retains the last weld.
  bind(shuttle,{id:'weave',station:id,name:'Fusion shuttle',kind:'plane',axis:[0,0,1],enabled:live,
     get:()=>S.stitch,
-    start(){start=parked();lastPoint=start.clone();caught=false},
+    start(){origin=S.stitch;start=parked();lastPoint=start.clone();caught=false},
     move(delta){
       if(caught||!start)return
       const point=start.clone().add(delta)
       while(S.stitch<6){
-        const next=eye(S.stitch+1).setZ(.734)
+        const next=targetEye(S.stitch+1)
         const segment=point.clone().sub(lastPoint)
         const t=cl(next.clone().sub(lastPoint).dot(segment)/Math.max(.000001,segment.lengthSq()),0,1)
-        if(lastPoint.clone().addScaledVector(segment,t).distanceTo(next)>.183)break
+        if(lastPoint.clone().addScaledVector(segment,t).distanceTo(next)>.232)break
         if(bad[S.stitch]||buckled[S.stitch+1]){caught=true;blink=.42;sfx('grind',2,.46);return}
         S.stitch++;lastPoint=next
         sfx('latch',2,.49)
         if(S.stitch===6){S.shadeFit=true;sfx('chime',2,.91);return}
       }
       if(point.distanceTo(parked())>1.69){
-        S.stitch=Math.max(0,S.stitch-1)
+
         caught=true;blink=.42;sfx('grind',2,.52);return
       }
       lastPoint=point;shuttle.position.copy(point)
-    },end(){start=null;lastPoint=null}
+    },end(){
+      // Release exactly one joint only by returning to its preceding socket.
+      if(!caught&&origin>0&&origin===S.stitch&&lastPoint&&
+         lastPoint.distanceTo(targetEye(origin-1))<.15&&lastPoint.distanceTo(start)>.19){
+        S.stitch--;check();sfx('click',2,.48)
+      }
+      start=null;lastPoint=null
+    }
  })
+ // The heat sink comes out of the shield's return shoe. The same
+ // asymmetric three capillaries and grip are visible at the cell.
+ window.solarWick=parent=>{
+   const g=group(parent)
+   for(const side of [-1,0,1]){
+     const h=side===0?.32:.23
+     cyl(g,porcelain,.088*side,-h/2,0,.035,h)
+     cyl(g,sunlit,.088*side,-h,0,.027,.04)
+   }
+   cyl(g,slate,0,0,0,.074,.372,'x')
+   for(const side of [-1,1])cyl(g,clear,.17*side,0,0,.081,.031,'x')
+   ring(g,sunlit,0,.093,0,.107,.026)
+   return g
+ }
+ const nest=group(p,2.34,-.73,.24),wick=window.solarWick(nest)
+ box(nest,graphite,0,-.148,0,.39,.443,.234)
+ const catches=[]
+ for(const side of [-1,1]){
+   const latch=group(nest,side*.205,-.186,.182)
+   box(latch,porcelain,0,0,0,.068,.337,.084)
+   box(latch,slate,-side*.065,.116,.039,.146,.053,.114)
+   catches.push(latch)
+ }
+ let lift=0
+ bind(wick,{id:'takeWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,1,0],
+   enabled:()=>inSolar()&&S.shadeFit&&S.wick===0,
+   get:()=>lift,set:v=>{lift=cl(v,0,.43)},
+   end(cancelled){
+     if(!cancelled&&lift>.355){
+       S.wick=1;sfx('keeper',2,.54);announce('Capillary comb · carried')
+       window.wickChase?.()
+     }
+     lift=0
+   }})
  check();rebuild()
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
@@ -252,6 +300,10 @@
    p.visible=inSolar()
    const old=tension
    tension=S.shadeFit?Math.min(1,tension+dt*.52):0
+   const released=cl(tension*5,0,1)
+   wick.visible=S.wick===0
+   wick.position.set(0,lift+.065*released,.184+.22*lift)
+   catches.forEach((g,i)=>g.rotation.z=(i?-.93:.93)*released)
    foil.uniforms.quench.value=tension
    flare.intensity=p.visible?4.1*(1-tension):0
    if(!p.visible)return

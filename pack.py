@@ -72,6 +72,7 @@ doc = read('menu.html')
 for k,v in parts.items():
     doc = doc.replace('@'+k+'@', v)
 # Ship the connected Fold/Causeway in the same document and WebView origin.
+doc=doc.replace('@SCORE@',b64encode((root/'audio/meridian.mp3').read_bytes()).decode())
 chapter_one_template=doc
 fold = root / 'rift'
 def trial_source(match):

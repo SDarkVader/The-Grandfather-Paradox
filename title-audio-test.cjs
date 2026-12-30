@@ -5,41 +5,36 @@ const html=require('fs').readFileSync('index.html','utf8')
   const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--autoplay-policy='+mode]})
   try{
    const p=await b.newPage({hasTouch:true,isMobile:true,viewport:{width:844,height:390}})
+   p.on('pageerror',e=>console.error(e))
    await p.addInitScript(()=>{
-    window.measurements=[]
-    const automate=AudioParam.prototype.setTargetAtTime
-    window.sparkTargets=[]
-    AudioParam.prototype.setTargetAtTime=function(value,time,tau){
-     if(tau===.023)sparkTargets.push({phase:performance.now()*.001%7.7,value})
-     return automate.call(this,value,time,tau)
-    }
-    const connect=AudioNode.prototype.connect
-    AudioNode.prototype.connect=function(dest,...args){
-     if(dest===this.context.destination){
-      const meter=this.context.createAnalyser(),data=new Float32Array(2048)
-      connect.call(this,meter)
-      const id=setInterval(()=>{
-       if(this.context.state==='closed'){clearInterval(id);return}
-       meter.getFloatTimeDomainData(data)
-       measurements.push({phase:performance.now()*.001%7.7,peak:Math.max(...data.map(Math.abs))})
-      },40)
+     const Native=Audio
+     window.Audio=function(src){
+       const el=new Native(src)
+       if(src?.startsWith('data:audio/mpeg'))window.theme=el
+       return el
      }
-     return connect.call(this,dest,...args)
-    }
    })
    await p.route('**/*',r=>r.request().url()==='https://appassets.androidplatform.net/'?r.fulfill({contentType:'text/html',body:html}):r.abort())
    await p.goto('https://appassets.androidplatform.net/')
    if(mode.startsWith('document'))await p.touchscreen.tap(430,122)
-   await p.waitForFunction(()=>measurements.some(m=>m.peak>.004))
-   await p.waitForTimeout(9200)
-   const samples=await p.evaluate(()=>measurements.slice(15))
-   const high=arr=>Math.max(...arr.map(m=>m.peak))
-   const sparks=high(samples.filter(m=>m.phase<.9)),air=high(samples.filter(m=>m.phase>2))
-   console.log(mode,{sparks,air})
-   assert(air>.004&&sparks>.004&&Math.max(air,sparks)<.25)
-   const targets=await p.evaluate(()=>sparkTargets)
-   assert(targets.some(x=>x.value>.04&&x.phase<.85))
-   assert(targets.filter(x=>x.phase>1&&x.phase<7.6).every(x=>x.value===0))
+   await p.waitForFunction(()=>window.theme?.currentTime>1)
+   const stats=await p.evaluate(async()=>{
+     const data=await (await fetch(theme.src)).arrayBuffer()
+     const ctx=new OfflineAudioContext(2,44100,44100)
+     const clip=await ctx.decodeAudioData(data)
+     const levels=[]
+     for(let i=0;i<26;i++){
+       const a=clip.getChannelData(0).subarray(i*44100,(i+1)*44100)
+       levels.push(Math.sqrt(a.reduce((s,x)=>s+x*x,0)/44100)*theme.volume)
+     }
+     theme.currentTime=25.85
+     return [clip.duration,Math.max(...levels),Math.min(...levels)]
+   })
+   assert(stats[0]>70&&stats[1]>.01&&stats[1]<.22)
+   await p.waitForFunction(()=>theme.currentTime<1)
+   await p.locator('#volume').tap();await p.waitForFunction(()=>theme.paused)
+   await p.locator('#volume').tap();await p.waitForFunction(()=>!theme.paused)
+   console.log('PASS music, reprise and mute',mode,stats)
   }finally{await b.close()}
  }
 })()

@@ -40,3 +40,16 @@ function testCell(){
   advance(1.28)
   verify(S.cellFit&&S.cellSpills===before+1,'liquid bridge')
 }
+
+function testSolarItem(){
+ const enabled=id=>validControl(controls.find(c=>c.id===id))
+ verify(S.wick===0&&!enabled('fitWick'),'Premature wick')
+ m('takeWick',.13);verify(S.wick===0,'Short lift')
+ m('takeWick',.43);verify(S.wick===1&&!enabled('takeWick'),'Wick lost')
+ advance(8)
+ const x=inFlood()?5.35:-5.52
+ stand(x,1.62,x-1.62,3.02,6.3)
+ selectForTest(controls.find(c=>c.id==='fitWick'))
+ m('fitWick',.09);verify(S.wick===1,'Short press')
+ m('fitWick',.46);verify(S.wick===2&&!S.cellFit&&!enabled('fitWick'),'Wick seat')
+}

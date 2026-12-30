@@ -43,16 +43,17 @@ function requestAnswer(){
  if(s.asked&&!s.done){say.textContent='…';return}
  if(s.answered){say.textContent='…';return}
  if(s.ron.part>=1&&!s.done){say.textContent='The deck is quieter now. Whatever you settled, it is still settling.';return}
- if(s.bearing>=1||s.clasp>=1){say.textContent='You are carrying pieces of it now. Carrying is not the same as placing.';return}
- speak(s.asked?2:0)
+ if(!s.done&&(s.bearing>=1||s.clasp>=1)){say.textContent='You are carrying pieces of it now. Carrying is not the same as placing.';return}
+ if(s.done){if(s.asked)speak(2);else say.textContent="…";return}
+ speak(0)
 }
 function askAgain(){requestAnswer()}
 ask.onclick=()=>{
  if(s.passed){focusStation(null);return}
- if(!s.asked||!s.done){
+ if(!s.done){
   s.asked=true;speak(1);ask.textContent='Ask again'
  }else{
-  s.answered=true;speak(3);ask.textContent='Repeat the words';form.hidden=false
+  s.asked=true;s.answered=true;speak(3);ask.textContent='Repeat the words';form.hidden=false
  }
  save()
 }
@@ -72,6 +73,7 @@ try{volume.value=localStorage.getItem('meridian.II.volume.1')??'65';muted=host?!
 function level(){
  volume.style.setProperty('--fill',volume.value+'%')
  $('shMute').textContent=muted?'◖×':'◖))'
+ if(host)host.musicLevel=muted||paused?0:(volume.valueAsNumber/100)**2
  if(bus)bus.gain.setTargetAtTime(muted||paused?0:(volume.valueAsNumber/100)**2,soundCtx.currentTime,.02)
 }
 function wake(){
@@ -86,13 +88,13 @@ function wake(){
  const src=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),d=b.getChannelData(0)
  for(let i=0;i<d.length;i++)d[i]=Math.random()-.5
  src.buffer=b;src.loop=true;air=ctx.createBiquadFilter();air.type='lowpass';air.frequency.value=240
- airGain=ctx.createGain();airGain.gain.value=.26
+ airGain=ctx.createGain();airGain.gain.value=.025
  src.connect(air).connect(airGain).connect(bus);src.start()
  }
  if(soundCtx.state!=='running')soundCtx.resume().catch(()=>{})
 }
 function pulse(hz,d=.16,amp=.05,end=.53){
- if(s.ch3&&s.z>40&&window.ch3Phys){ /* Chapter III: physical sounds only, no beeps */
+ if(s.ch3?.introSeen&&s.z>40&&window.ch3Phys){ /* Chapter III: physical sounds only, no beeps */
   window.ch3Phys(s.z>46&&hz<120?'stepWet':hz<100?'clunk':hz<190?'detent':'shutter',Math.min(.14,amp*1.6));return}
  if(muted||!bus)return
  const c=soundCtx,t=c.currentTime,o=c.createOscillator(),g=c.createGain()
@@ -132,7 +134,8 @@ function legal(x,z){
   if(z>=63.5&&z<=72.5&&abs(x)<=7.25)return true
  }
  if(z>22.16&&z<23.48&&abs(x)<2.97&&!stations[8]?.clear)return false
- if(z>=24.65&&z<25.4&&(s.ron.part<1||abs(x)>1.28))return false
+ // Legacy saves beyond the closed gate can still walk back for the component.
+ if(z>=24.65&&z<25.4&&(abs(x)>1.28||(!stations[8]?.clear&&z>s.z)))return false
  if(s.ron.part>=1&&x>=-1.3&&x<=1.3&&z>=20.5&&z<=30)return true
  if(s.ron.part>=1&&x>=-15&&x<=15&&z>=29&&z<=47){
   if(hypot(x+10,z-37)<2.6||hypot(x-10,z-37)<2.6||(abs(x)<4.3&&z>43.4&&z<45.5)||hypot(x,z-33.5)<2.4)return false
@@ -190,7 +193,7 @@ function focusStation(f){
  if(f&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
   else{f.camera=f._cam;f.aim=f._aim;f.angle=f._angle}}
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
- $('shGuide').hidden=(!!f||s.done&&s.x>15)&&!(s.ch3&&s.z>40);view()
+ $('shGuide').hidden=(!!f||s.done&&s.x>15)&&!(s.ch3?.introSeen&&s.z>40);view()
 }
 $('cityGate').onclick=()=>{if(s.passed){save();location.assign(connected?'habitat.html?story':'habitat.html')}}
 const toPost=document.createElement('button')
@@ -227,12 +230,12 @@ $('shBook').onclick=()=>{
  if(s.ch3.introSeen)entries.push('I heard her voice on the causeway. She sounded cross with me. I had forgotten what that sounded like.')
  if(s.ch3.tide)entries.push('At low tide the station steps come out of the water. We used to sit on the bottom one and get our shoes wet.')
  if(s.ch3.arch)entries.push('In the archive I caught my own reflection. I have grown older since the crash. She hasn’t.')
- if(s.ch3.done)entries.push('She turned and raised her hand. The platform faded before I could reach her.')
+ if(s.ch3.done)entries.push('She turned and raised her hand. The glass between us never moved.')
  if(s.ch3.envelope)entries.push('There was an envelope on the bench. She still ties the string twice.')
  pages.querySelector('div').replaceChildren(...entries.map(text=>{const p=document.createElement('p');p.textContent=text;return p}))
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
-$('shGuide').onclick=()=>{wake();if(inspect&&s.ch3&&s.z>40)focusStation(null);guide=clock+3.2}
+$('shGuide').onclick=()=>{wake();if(inspect&&s.ch3?.introSeen&&s.z>40)focusStation(null);guide=clock+3.2}
 function direction(){
  arrow.hidden=clock>=guide||!!inspect||paused||(s.done&&s.x>15)
  if(arrow.hidden)return
@@ -447,7 +450,7 @@ for(const element of [canvas,pad]){
  element.onpointerup=element.onpointercancel=element.onlostpointercapture=up
 }
 onkeydown=e=>{keys[e.code]=true;wake()
- if(e.code==='Escape'&&!cut&&!s.run){
+ if(e.code==='Escape'&&!cut&&(!s.run||s.done)&&!window.ronLock?.on){
   if(!pages.hidden)$('shClose').click() /* journal layer first */
   else if(paused&&!menu.hidden)$('resume').click()
   else if(!paused)back.click()}}
@@ -474,6 +477,7 @@ function chase(kind){
 $('skip').onclick=()=>{
  if(opening<1){opening=1;throat.visible=false;save()}
  else if(cut)cut.t=1
+ else if(window.ronLock?.skip)window.ronLock.skip()
  else if(s.run)s.run=1
 }
 if(host){
@@ -496,7 +500,7 @@ function frame(now){
  if(frameEMA>.024&&pixelScale>.72){pixelScale-=.08;renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  else if(frameEMA<.013&&pixelScale<1){pixelScale=min(1,pixelScale+.04);renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  if(Math.floor(clock*2)!==Math.floor((clock+dt)*2))renderer.shadowMap.needsUpdate=true
- const overlay=!menu.hidden||!pages.hidden,filmingNow=opening<1||!!cut||s.run>0&&!s.done
+ const overlay=!menu.hidden||!pages.hidden,filmingNow=opening<1||!!cut||!!window.ronLock?.skip||s.run>0&&!s.done
  for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filmingNow||overlay?'hidden':''
  for(const id of ['ronTray','ch2Tray','ch3Tray','ronSky','ronWide']){
   const el=$(id);if(el)el.style.visibility=filmingNow||overlay?'hidden':''}
@@ -516,11 +520,11 @@ function frame(now){
  if(was<.28&&opening>=.28)pulse(376,2.24,.092,.16)
  if(opening===1){throat.visible=false;save()}
  }
- const filming=opening<1||!!cut||s.run>0&&!s.done
+ const filming=opening<1||!!cut||!!window.ronLock?.skip||s.run>0&&!s.done
  $('skip').hidden=!filming
  pad.hidden=filming;travel(dt);view();simulate(dt);direction()
  if(air){air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
- if(airGain)airGain.gain.setTargetAtTime(s.z>40?.09:.26,soundCtx.currentTime,.4)}
+ if(airGain)airGain.gain.setTargetAtTime(s.z>40?.012:.025,soundCtx.currentTime,.4)}
  renderer.render(scene,cam)
  }
  requestAnimationFrame(frame)

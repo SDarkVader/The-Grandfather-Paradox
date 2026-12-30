@@ -52,6 +52,11 @@ async function main(){
    await load(state)
    await face(cover,0,z)
    await pull(cover,.726)
+   await page.touchscreen.tap(...await point(id));await step()
+   assert.equal(await page.evaluate(id=>S[id],id),0)
+   await pull(id+'Rack0',.12)
+   await pull(id+'Rack1',id==='haulDog'?-.12:.12)
+
    if(shots){
     const jpg=await page.evaluate(()=>{renderer.render(scene,cam);return canvas.toDataURL('image/jpeg',.93).split(',')[1]})
     fs.writeFileSync(path.join(shots,id+'.jpg'),Buffer.from(jpg,'base64'))
@@ -68,9 +73,13 @@ async function main(){
   await page.touchscreen.tap(...await point('fithaulDog'));await step()
   await pull('hoistLine',.7);assert(await read()>start)
   const high=await read()
-  await pull('brakeLine',.7);assert.equal(await read(),high)
-  await page.touchscreen.tap(...await point('fitbrakeCam'));await step()
+  assert.equal(await page.evaluate(()=>S.brakeCam),1)
   await pull('brakeLine',.7);assert(await read()<high)
+  await load({...state,cast:true,ringFit:true,rimLoaded:true,rail:1.87})
+  await page.evaluate(()=>{for(let i=0;i<15;i++)specs[4].tick(.033);scene.updateMatrixWorld(true)})
+  await face('fitbrakeCam',-6.58,2.19)
+  await page.touchscreen.tap(...await point('fitbrakeCam'));await step()
+  assert.equal(await page.evaluate(()=>S.brakeCam),2)
   assert.deepEqual(errors,[])
   console.log('Independent parts, carry through reloads, empty and fitted spindles passed')
  }finally{await browser.close()}

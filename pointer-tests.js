@@ -29,6 +29,7 @@ function aimFor(c){
   10:[5.34,1.06,5.35,2.65,-3.47],
   11:[-5.52,2.1,-5.52,2.2,6.67]
  }
+ if(id==='fitDatum')data[i]=[-5.35,.45,-5.35,1.62,-4.1]
  if(c.lens)data[3]=[0,c.lens[2],c.lens[6],c.lens[1],c.lens[2]]
  if(id==='reset')data[0][3]=3.9
  if(id==='lens'||id==='fan'||id==='seatGrip')data[1]=[5.91,2.44,5.91,.68,5.4,1.29]
@@ -37,7 +38,7 @@ function aimFor(c){
  if(id==='traverse')data[3]=[Math.max(0,S.travel*.5-.79),5.16,S.travel*.5,5.11,2.16]
  if(id==='clevis')data[3]=[.83,4.45,.9,1.01,1.88]
  if(id==='counter')data[4]=[-4.36,3.15,-3.94,1.49,.59]
- if(['spin','padL','padR','ringRail'].includes(id))data[4]=[-1.81,5.96,-1.74,1.14,3.19]
+ if(['fitbrakeCam','loadRim','spin','padL','padR','ringRail','takeRim'].includes(id))data[4]=[-6.88,2.39,-6.88,1.14,-.57]
  if(id==='keel')data[4]=[-3.04,4.61,-2.04,.36,1.34]
  if(id==='canopy')data[4][3]=3.93
  if(id==='hatch')data[4]=[-.18,5.85,0,1.73,2.41]
@@ -226,6 +227,10 @@ testInspection()
 function recoverDog(haul){
  const key=haul?'haulDog':'brakeCam'
  m(haul?'haulCover':'brakeCover',.73)
+ verify(!validControl(controls.find(c=>c.id===key)),'Unguarded '+key)
+ m(key+'Rack0',.12)
+ m(key+'Rack1',haul?-.06:.06)
+
  verify(validControl(controls.find(c=>c.id===key)),'Still hidden '+key)
  m(key)
  verify(S[key]===1&&!validControl(controls.find(c=>c.id===key)),'Not collected '+key)
@@ -235,7 +240,7 @@ if(alt)doOrrery()
 m('rail0',-.2);advance(6.5);verify(S.stage===5,'An unprepared transfer should send the ball to the return lift')
 m('rail0',0);m('cage',2.63);verify(S.stage===0,'The brass cage must return the ball')
 
-m('rail1',.2);m('rail0',-.2);advance(4);console.log('Catch',S.stage,S.bx);advance(2);verify(S.stage===1&&Math.abs(S.bx+.338)<.05,'Spring stop did not hold ball');m('rail0',.2);m('catch',.41);advance(6.4);console.log('Exit',S.stage);verify(S.weight,'race')
+m('rail1',.2);m('rail0',-.2);advance(4);console.log('Catch',S.stage,S.bx);advance(2);verify(S.stage===1&&Math.abs(S.bx+.338)<.05,'Spring stop did not hold ball');m('rail0',.2);m('catch',.41);advance(6.4);console.log('Exit',S.stage);verify(S.weight,'race');advance(5.6)
 
 m('weight3',[-.6,1.24,0],1);m('weight5',[-1.56,1.24,0],1);verify(S.trip,'trip');m('weight5',[0,-1.24,0],1);m('weight2',[1.08,1.24,0],1);m('reset',.33,0);verify(!S.trip,'reset');m('weight5',[-1.56,1.24,0],1);advance(.7);m('feed',-1.34,1);advance(2.2);verify(S.keelEarned&&hot(),'keel heat')
 if(!alt)doOrrery()
@@ -245,7 +250,8 @@ m('dieRear',1.48,1);m('dieFront',-1.48,1);m('dieSlide',-.05,1);m('dieRear',0,1);
 m('ladle',-1.38);advance(.8);m('ladle',0);advance(2);verify(S.bronze===0,'Sprue must flood')
 m('ladle',-.9);advance(4);verify(S.bronze>0&&S.bronze<1,'Falling head must shorten the stream');m('ladle',-1.15);advance(4);m('ladle',-1.35);advance(8);m('ladle',0);advance(7)
 m('dieRear',1.48,1);m('dieFront',-1.48,1);m('casting',.6)
-verify(S.cast&&!S.feed,'ring slip')
+verify(S.cast&&!S.feed&&!S.castCollected,'ring slip')
+advance(3);m('takeCast');verify(S.castCollected,'Casting lost')
 if(!alt)retuneWorks()
 if(alt)recoverDog(false)
 advance()
@@ -256,10 +262,9 @@ m('traverse',0);verify(S.travel>9,"obstruction")
 const parked=S.cable
 m('hoistLine',1.2);advance(.45)
 verify(S.cable===parked,'Empty spindle drove load')
-if(!alt){m('fitbrakeCam');recoverDog(true)}
+if(!alt)recoverDog(true)
 m('fithaulDog')
-if(alt)m('fitbrakeCam')
-verify(S.haulDog===2&&S.brakeCam===2,'Missing pendant components')
+verify(S.haulDog===2&&S.brakeCam===1,'Parts must go to different machines')
 for(let k=0;k<3;k++){m('hoistLine',1.2,2);advance(.45)}m('traverse',2.54);for(let k=0;k<3;k++){m('brakeLine',1.2,2);advance(.45)}m('traverse',0);m('brakeLine',1.2,2);advance(.45);m('clevis',.74,1)
 checkRelease('unship',1.12);verify(S.dock,"delivery")
 m('fin3',1.7,3);verify(!S.stuck[2]&&S.height[2]>0,'gap missing')
@@ -277,20 +282,17 @@ verify(S.shellFit&&S.lastShoulder===other&&podCycle.side===(other===1?-1:1),'Las
 checkRelease('interlock',.75)
 if(alt)m('counter',1.6)
 m('canopy',1.08);verify(!S.canopyFit,'Canopy bypassed drive interlock')
-m('ringRail',1.87,3);m('spin',7.5,3);verify(!S.ringTrue&&!S.raceReady,'false true')
-m('padL',.22,3);m('padR',.31,3);m('spin',S.spin+7.5,3);verify(S.raceReady&&!S.ringTrue,'Drive must be installed by hand')
-m('raceSeat',[.23,.16,0],3);verify(!S.ringTrue,'Misaligned drive seated')
-m('raceSeat',[-.5,.38,0],3);verify(S.ringTrue,'Drive did not seat')
+m('loadRim');m('ringRail',1.21,3);m('spin',7.5,3);verify(!S.ringTrue&&!S.raceReady,'false true')
+m('fitbrakeCam');verify(S.brakeCam===2,'Journal eccentric');m('padL',.22,3);m('padR',.31,3);m('spin',S.spin+7.5,3);verify(S.raceReady&&!S.ringTrue,'Drive must be installed by hand')
+m('takeRim',.39);verify(S.rimTaken&&!S.ringTrue,'inventory');m('raceSeat',[.23,.16,0],3);verify(!S.ringTrue,'Misaligned drive seated')
+const mount=controls.find(c=>c.id==='raceSeat');m('raceSeat',mount.objs[0].getWorldPosition(V()).sub(grip(mount)).toArray(),3);verify(S.ringTrue,'Drive did not seat')
 advance(1)
 m('canopy',1.08);verify(S.canopyFit,'canopy')
 checkRelease('gasket',1.96)
 m('hatch',0,4);verify(S.visor>.3,'empty seat failure')
 m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit&&!validControl(controls.find(c=>c.id==='seatback')),'seat latch')
-m('hatch',0,4);verify(S.visor>.3,'Outside seal')
-m('hatch',-1.72,4);faceButton.onclick();advance(.5)
-verify(inspection.face==='Pilot','Seated view unavailable')
-testMove('hatch',0,4,true);verify(S.visor===0,'hatch')
-faceButton.onclick();advance(.5)
+verify(nextFace(inspection)!=='Pilot','Premature cockpit')
+m('hatch',0,4);verify(S.visor===0,'Exterior seal')
 if(!alt)m('keel',3.35,1);verify(S.keelFit,'keel')
 
 }
@@ -443,6 +445,12 @@ m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
  m('receiver',1.26)
  }
  advance(4.2);verify(S.futureDry,'Transfer')
+ if(!S.datumPlug){
+   verify(!archiveReady(),'Missing recorder')
+   m('takeDatum',.48);verify(S.datumPlug===1&&releaseView?.link,'Recorder release')
+   advance(6.1)
+   m('fitDatum',.32);verify(S.datumPlug===2,'Recorder fit')
+ }
  }
  if(inSolar()&&!S.cellFit){
  testCell()
@@ -451,6 +459,7 @@ m('fieldL',1.15);advance(.9);verify(S.pastWater<.48,'Siphon backflow')
  for(let i=1;i<=6;i++){let [x,y]=S.pleats[i], [u,v]=S.pleats[i-1];m('weave',[x-u,y-v+(i===6?0:i%2?.22:-.22),0])}
  advance(.54);verify(S.shadeFit,'shade')
 
+ testSolarItem()
  snap('fluid')
  testCell();verify(S.cellFit,'cell')
  }

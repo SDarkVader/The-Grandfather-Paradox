@@ -44,7 +44,7 @@ function allowed(i){
  if(S.era==='home')return i===window.presentIndex
  if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=3.16
  if(restored())return false
- return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
+ return i===window.archiveIndex&&(window.salvaged()||inFlood()&&S.datumPlug===1)||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
 const range=c=>c.id==='returnOrb'?3.5:c.id==='enter'?4.4:8.4
@@ -60,13 +60,14 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['raceSeat','fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
  q.settle=0
 }
 function selectable(c){
+ if(c.id==='raceSeat'&&inspection)return false
  if(c.lens||inspection?.recess){
    if(inspection&&inspection.recess!==c.lens)return false
    if(c.lens&&!inspection&&(eye.x-c.lens[6])*Math.sign(c.lens[3])<0)return false
@@ -79,6 +80,21 @@ function selectable(c){
 function pick(x,y,hits,touch=false){
  if(jump||previewing)return
  hits=hits||rayHits(x,y)
+ if(S.boarded){
+   let nearest,limit=touch?27:12
+   for(const c of controls)if(c.station===cabinIndex&&validControl(c)){
+     const dist=project(grip(c)).distanceTo(new T.Vector2(x,y))
+     if(dist<limit){nearest=c;limit=dist}
+   }
+   if(nearest)return nearest
+ }
+ if(inspection?.dockFace&&S.shellFit&&S.rimTaken&&!S.ringTrue&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
+   return controls.find(c=>c.id==='raceSeat'&&validControl(c))
+ }
+ if(inspection?.station===window.shadeIndex){
+   const shuttle=controls.find(c=>c.id==='weave')
+   if(shuttle&&selectable(shuttle)&&project(grip(shuttle)).distanceTo(new T.Vector2(x,y))<(touch?19:10))return shuttle
+ }
  let best,limit=Infinity,wall=false
  for(const h of hits){
    let o=h.object
@@ -123,6 +139,7 @@ function sightline(){
  // The governor has a different load after casting. An open cabinet
  // doesn't mean its pressure supply is ready.
  const governor=()=>bay(0,names[0],specs[0].views[1].at)
+ if(S.cast&&!S.castCollected)return bay(2,'Casting bail',[6.75,2.63,-2.58])
  if(!driven()){
    if(S.trip)return bay(0,names[0],gripPositions.reset())
    if(pressureOK()&&speedOK())return bay(0,names[0],grip(controls.find(c=>c.id==='feed')).toArray())
@@ -143,7 +160,8 @@ function sightline(){
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
-   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR','raceSeat'],'Bearing race',[-1.85,1.14,3.12]],
+   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-1.94,1.52,2.14]],
+   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-6.88,1.14,-.62]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
@@ -254,7 +272,7 @@ function inspectField(i,p,c){
    return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
  }
  if(i===4&&c){
-   if(['ringRail','padR','padL','spin','raceSeat'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
+   if(['fitbrakeCam','loadRim','ringRail','padR','padL','spin','takeRim'].includes(c.id))return [-6.88,1.13,-.57,3.75,1.71,.35]
    if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
    if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
    if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
@@ -305,18 +323,20 @@ const faces={
  Rear:()=>[0,1.85,-4.6,pi,4.3,6.4,-.8],
  Pilot:()=>[0,1.75,1.2,pi,2.15,3.32,2.69],
  Front:()=>[0,2.02,6.45,0,4.56,6.3,2.82],
- Bearing:()=>[-1.92,1.17,6,0,2.66,4.62,3.32],
+ Cast:()=>[6.7,1.96,-.29,0,2.84,3.42,-2.41],
+ Bearing:()=>[-6.88,1.23,2.39,0,2.66,4.32,-.55],
  Ballast:()=>[-1.68,.84,4.65,0,2.2,5.2,2.13],
  Counterweight:()=>[-3.94,1.82,3.4,0,3.1,2.4,.85]
 }
 function partFace(id){
  if(['dieRear','dieFront','dieSlide','casting'].includes(id))return 'Clamps'
+ if(id==='takeCast')return 'Cast'
  if(id==='ladle')return 'Crucible'
  if(id==='traverse')return 'Beam'
- if(['hoistLine','brakeLine','clevis','fithaulDog','fitbrakeCam'].includes(id))return 'Lines'
+ if(['hoistLine','brakeLine','clevis','fithaulDog'].includes(id))return 'Lines'
  if(id==='fin1')return 'Rear'
  if(dockGrips.has(id))return 'Front'
- if(['ringRail','spin','padL','padR','raceSeat'].includes(id))return 'Bearing'
+ if(['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'].includes(id))return 'Bearing'
  if(id==='keel')return 'Ballast'
  if(id==='counter')return 'Counterweight'
 }
@@ -335,7 +355,7 @@ function nextFace(q){
  if(q.station===2)return S.cast?null:q.face==='Clamps'?'Crucible':'Clamps'
  if(['Beam','Lines'].includes(q.face)&&!S.dock)return q.face==='Beam'?'Lines':'Beam'
  if(q.face==='Pilot')return 'Front'
- if(q.face==='Front'&&S.canopyFit&&S.seatFit&&S.visor>.04&&S.ringTrue&&!S.fabricated)return 'Pilot'
+
  const list=['Front','Rear','Counterweight','Ballast','Bearing']
  for(let n=1;n<list.length;n++){
    const f=list[(list.indexOf(q.face)+n)%list.length]
@@ -415,8 +435,8 @@ function reveal(i,event){
    inspection.field='catch'
    playAngles([['catch',.65]])
  }else if(event==='pour'){
-   setFace(inspection,"Crucible")
-   playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
+   setFace(inspection,"Cast")
+   releaseView={name:'casting',start:clock}
  }else if(event==='pressure'){
    inspection.driveStart=clock
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
@@ -493,7 +513,7 @@ function arrive(){
 }
 function back(){
  if(drag||jump)return
- if(releaseView){stopTransition();view(0)}
+ if(releaseView)return
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
@@ -537,7 +557,7 @@ function confirmReset(id,label,action){
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
 window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
-window.onblur=()=>{drag?.c?.end?.();keys={};stickOwner=null;stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
+window.onblur=()=>{drag?.c?.end?.(true);keys={};stickOwner=null;stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad'),stickOwner=null
 joystick.onpointerdown=e=>{if(filmActive()||lockedView()||stickOwner!==null)return;stickOwner=e.pointerId;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(e.pointerId!==stickOwner||!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
@@ -583,7 +603,7 @@ canvas.onpointerdown=e=>{
  d.center=origin(c);d.axis=vec(c.axis||[0,0,1]).normalize();d.value=c.get();d.original=d.value
  if(c.kind==='pull'){
   d.direction=project(d.center.clone().addScaledVector(d.axis,.25)).sub(project(d.center)).multiplyScalar(4)
-  if(inspection?.face==='Pilot'&&c.id==='hatch')d.direction.set(-innerWidth*.27,0)
+  if(inspection?.dockFace&&c.id==='hatch')d.direction.set(innerWidth*.19,0)
   else if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
   else if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
  }else{
@@ -611,7 +631,7 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
- if(Math.hypot(dx,dy)>(d.touch?(d.c||lockedView()?11:5):4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
+ if(Math.hypot(dx,dy)>(d.touch?(d.c||lockedView()||(d.onMachine&&stickOwner===null)?11:5):4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
    if(!d.moved||inspection||S.boarded||d.onMachine&&!d.touch)return
    yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
@@ -662,7 +682,7 @@ function release(e){
  if(c){
    remember(c.station)
    if(tap)c.tap?.()
-   c.end?.()
+   c.end?.(e.type==='pointercancel')
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
@@ -731,7 +751,7 @@ function valid(a,b){
  if((Math.max(0,Math.abs(a)-offset)/2.50)**2+((b-(S.dock?1:-.19))/1.94)**2<1)return false
  if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
  if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
- if(S.cast&&!S.ringTrue&&a> -4.12&&a<-.22&&b>2.73&&b<3.55)return false
+ if(!S.rimTaken&&!S.ringTrue&&a> -8.48&&a< -5.21&&b> -1.13&&b< -.29)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.42||S.cable<1.65&&Math.hypot(a-S.travel*.5,b-1)<1.18))
 }
@@ -788,7 +808,29 @@ const transitRail=[
 // In world metres. Each setup records a physical event from a chosen
 // sightline. No part or moving hand is a camera target. Two setups at
 // different locations can meet on a mechanical impact without a fly-through.
+window.raceChase=()=>{
+ if(inspection?.station===5&&!releaseView&&!jump)releaseView={name:'race',start:clock}
+}
 const releaseShots={
+ casting:{end:2.87,out:.46,frames:[[
+   [.29,7.54,2.51,-1.61,6.51,1.52,-3.14,46,-.04],
+   [.97,7.84,2.48,-1.35,6.57,2.23,-2.68,43,0],
+   [1.85,7.24,2.64,-.66,6.75,2.48,-2.55,42,.025],
+   [2.51,6.68,2.51,-.31,6.75,2.11,-2.58,45,0]
+ ]]},
+ race:{end:5.45,out:.58,frames:[[
+   [.25,-7.25,1.47,4.67,-7.76,1.2,6.66,44,.023],
+   [.76,-7.62,.93,4.92,-7.72,.55,6.3,40,.01],
+   [1.36,-7.64,.57,5.09,-7.9,.16,6.34,41,0]
+ ],[
+   [1.37,-7.13,.84,5.84,-8.08,.06,4.31,54,-.055],
+   [2.15,-7.57,.72,4.05,-8.42,.06,2.68,56,-.024],
+   [2.93,-7.56,.76,.31,-8.41,.07,-1.19,52,.025],
+   [3.48,-7.19,1.05,-.84,-7.83,.14,-2.99,55,.035],
+   [4.16,-6.13,1.47,.13,-5.89,1.34,-4.2,62,0],
+   [4.88,-5.62,2.93,1.64,-5.62,2.52,-4.36,63,0]
+ ]]},
+
  unship:{end:4.08,out:.58,frames:[[
    [.28,1.82,1.24,3.25, .67,.766,1.70, 44,-.03],
    [1.13,2.49,1.57,4.81, .39,1.49,1.82, 53,-.015],
@@ -835,16 +877,53 @@ function faceReturn(){
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
+ if(releaseView.link){releaseView.link.removeFromParent();releaseView=null;return}
  if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
+ if(name==='casting'){window.finishCasting?.();releaseView=null;return}
+ if(name==='race'){releaseView=null;return}
  if(name!=='transfer'){
    podCycle.finish(name)
    sfx('podStop',4)
  }
  releaseView=null
 }
+// Follow the live carrier signal around the aperture, without moving
+// the player or changing the destination machine's working state.
+const tracerMaterial=flat(0x97faff),thermalMaterial=flat(0xffbd63)
+function chase(heat){
+ if(releaseView||jump||!inspection)return
+ const x=inFlood()?5.35:-5.52
+ const knots=heat?[[7.69,2.455,-3.06],[7.12,3.96,-2.58],[4.63,4.28,-1.87],[2.53,3.98,.51],[x*.35,3.95,2.34],[x,3.62,4.97],[x-1.62,3.506,6.32]]:
+ [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-5.35,.35,-3.24],[-5.35,1.35,-3.79]]
+ const curve=new T.CatmullRomCurve3(knots.map(k=>V(...k)))
+ const link=group(scene),tip=ball(link,heat?thermalMaterial:tracerMaterial,0,0,0,.074)
+ glow(tip,0,0,0,1.02,heat?0xffab44:0x42d4ff)
+ const wake=Array.from({length:18},(_,i)=>ball(link,tip.material,0,0,0,.05-i*.0026))
+ releaseView={name:'relay',start:clock,curve,tip,wake,link,heat}
+ sfx('chime',heat?2:0,.52)
+}
+window.datumChase=()=>chase(false)
+window.wickChase=()=>chase(true)
 function frameRelease(){
  if(!releaseView)return
  const {name,start}=releaseView,shot=releaseShots[name],t=clock-start
+ if(releaseView.link){
+   if(t>=5.9||S.era!=='future'||jump){clearRelease();return}
+   const {curve,tip,wake,heat}=releaseView
+   const u=easeLens(cl((t-.48)/4.14,0,1))
+   curve.getPointAt(u,tip.position)
+   wake.forEach((o,i)=>{const v=u-.006*(i+1);o.visible=v>0&&t<4.8;curve.getPointAt(Math.max(0,v),o.position)})
+   const old=cam.position.clone(),rot=cam.quaternion.clone()
+   const k=easeLens(cl(t/.64,0,1))*easeLens(cl((5.9-t)/1.1,0,1))
+   const pos=curve.getPointAt(Math.max(0,u-.105))
+   pos.x+=1.18*sin(pi*u)
+   pos.z+=(heat?1:-1)*1.62*cos(pi*u)
+   pos.y+=heat?-.45:.74
+   cam.position.copy(pos);cam.lookAt(tip.position);cam.rotateZ(.055*sin(t*2.28))
+   cam.position.lerp(old,1-k);cam.quaternion.slerp(rot,1-k);cam.fov+=(48-cam.fov)*k
+   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('latch',heat?2:0,.69)}
+   return
+ }
  if(name==='signal'){
    if(t>=7.9||jump||!restored()){releaseView=null;return}
    if(t<3.45)return
@@ -982,7 +1061,14 @@ function view(dt){
  frameStation(dt);pressLens(dt)
  // Bring both pulleys into view even when the player worked close to the gauges.
  if(inspection?.driveStart!=null){
-   const t=easeLens(cl((clock-inspection.driveStart-1.55)/1.06,0,1))
+   const elapsed=clock-inspection.driveStart
+   // Cut to the receiving end during the actual pressure stroke.
+   if(elapsed>.63&&elapsed<1.9){
+     if(S.cast){cam.position.set(-6.23,1.27,-.19);cam.lookAt(-8.63,.48,1.62)}
+     else{cam.position.set(-2.6,1.55,3.7);cam.lookAt(-3.35,.53,1)}
+     cam.fov=51
+   }
+   const t=easeLens(cl((elapsed-1.55)/1.06,0,1))
    cam.position.lerp(V(-5.62,2.93,1.64),t)
    cam.quaternion.slerp(new T.Quaternion(),t)
    cam.fov+=(360/pi*Math.atan(Math.max(6.24,6.72/cam.aspect)/10.12)-cam.fov)*t

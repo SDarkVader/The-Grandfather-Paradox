@@ -91,6 +91,8 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 #wide{width:auto;padding:0 16px;border-radius:24px;font:small-caps 600 15px Georgia,serif;letter-spacing:1.5px}
 </style>
 <body><script>window.workbench={"cast":true,"run":false,"travel":0,"era":"now","trace":[],"coreFit":false,"scout":false,"used":{"rail0":true,"rail1":true,"catch":true,"weight3":true,"weight5":true,"weight2":true,"feed":true,"fork":true,"bob":true,"ladle":true,"dieRear":true,"dieFront":true,"dieSlide":true,"casting":true,"weight4":true,"counter":true,"traverse":true,"hoistLine":true,"brakeLine":true,"clevis":true,"fin3":true,"fin1":true,"fin2":true,"fin4":true,"canopy":true,"hatch":true,"couch":true,"seatback":true,"keel":true,"ringRail":true,"spin":true,"padL":true,"padR":true},"cycle":0,"records":[],"incident":null,"outcome":null,"fabricated":false,"calibrated":{},"evidence":false,"witnessed":false,"pastWater":0,"returnWater":0,"futureDry":false,"primed":false,"receiver":0,"throat":0,"fieldL":1.14,"fieldR":1.14,"beamPower":false,"mirrorSeat":[0,4,5],"mirrorTilt":[-0.5235987755982988,1.5707963267948966,-0.7853981633974483],"shadeFit":false,"cellFit":false,"stitch":0,"cellSpills":0,"pleats":[[-2.34,0],[-0.89,-0.63],[-1.48,0.47],[0.28,-0.75],[1.58,-0.21],[0.83,0.62],[2.34,0]],"inlet":6,"returning":3,"pans":[0,1,2,1,0],"trip":false,"reset":0,"feed":true,"locked":true,"keelEarned":true,"stroke":1,"panSlot":[0,1,0,0,1],"sun":0.4178108610258996,"luna":0.5465762733446747,"fork":0.372,"seatEarned":true,"dieRear":1.48,"dieFront":-1.48,"dieSlide":0,"pitcher":0,"bronze":1,"cured":1,"extract":0.6,"keelFit":true,"ks":3.35,"seatFit":true,"chair":1.06,"cs":1.25,"weightHung":true,"mass":1.6,"ringFit":true,"rail":1.87,"spin":15.518044009186918,"padL":0.22,"padR":0.31,"ringTrue":true,"cable":0,"clevis":0.7399999999999999,"dock":true,"height":[1.8960000000000001,1.344,0.792,0.24],"stuck":[true,true,true,true],"shellFit":true,"canopyFit":true,"visor":0,"roofDrop":1.08,"leverA":0.2,"leverB":0.2,"stage":6,"bx":1.774,"bv":0,"brake":0,"weight":true,"delivery":1,"raiser":0,"by":0,"pastFixed":false,"ramLift":0,"ramVel":0,"spill":0,"sluice":0,"iceSplit":false,"lampRaft":0,"basinLevel":0,"spindle":0.75,"cheekL":0,"cheekR":0,"sealA":0,"sealB":0,"collar":-1.2,"coreSpin":0,"coreStroke":0,"hubTravel":0,"boarded":false,"beltL":0,"beltR":0,"glassDraw":0,"trim":-1,"rpm":0,"throttle":0,"dwell":0,"scoutLift":0,"burst":false,"clipY":0,"overruns":0,"massRadius":-1,"springSeat":-1,"coolingPath":-1,"slugL":-1,"slugR":-1,"negative":null,"seen":[5,0,1,2,4,3]}</script>
+<div id="rimPocket" hidden style="position:fixed;pointer-events:none;left:9%;top:53%;transform:translate(-50%,-50%);text-align:center;background:#06171ee8;border:1px solid #739796;border-radius:6px;padding:6px;color:#ffebc8;font:10px Georgia;letter-spacing:1px">
+<svg width="50" height="46" viewBox="0 0 54 48" style="display:block;margin:auto" fill="none"><circle cx="27" cy="25" r="18" stroke="#ac7847" stroke-width="7"/><circle cx="27" cy="25" r="20" stroke="#fae5ac" stroke-width="2"/><circle cx="27" cy="25" r="17" stroke="#182428" stroke-width="5" stroke-dasharray="2 6.9"/><path d="M20 6h14" stroke="#df7348" stroke-width="6"/></svg>TRUED RIM</div>
 <button id=skipFilm hidden aria-label="Skip animation">Skip<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4L13 10L3 16Z M16 4V16"/></svg></button><div id=glass></div><div id=dots></div><div id=pins></div>
 <div id=memory hidden></div>
 <button hidden id=workFace></button><header><button id=back aria-label="Release lens"></button><button id=wide hidden aria-label="Wide view">Wide</button><button id=marks aria-label="Look for active machinery"></button><button id=sound aria-label="Sound"></button><button id=notes aria-label="Open field journal"></button><button id="pause" aria-label="Pause and save" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button></header>
@@ -930,7 +932,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }else if(!sun)nextPop=now+1.35
       if(state.walking||state.passage||state.train)lastMotion=now
       const bed=state.inspecting||state.archive?0:.52*clamp(1-(now-lastMotion-2)/5)
-      ramp(corona.gain,sun&&!state.archive?.173-.084*shade:0,.23)
+      ramp(corona.gain,sun&&!state.archive?.021-.012*shade:0,.23)
       ramp(corona.speed,.944+.07*Math.sin(now*.164)-.108*shade,.47)
       ramp(shimmer.gain,bed*(sun?.115+.076*cell:wet?.064+.035*clamp(state.beam):0),.38)
       ramp(shimmer.speed,sun?1.04-.168*cell:.68,.57)
@@ -938,20 +940,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // approaching load, then its timber resonance falls away with it.
       const transitPressure=clamp(state.passage)
       const flex=platform?clamp(state.bridgeLoad):0
-      ramp(air.gain,.059*transitPressure+bed*(ice?.107:wet?.083:sun?.117:.086),.18)
+      ramp(air.gain,.042*transitPressure+.08*bed*(ice?.107:wet?.083:sun?.117:.086),.18)
       ramp(air.pan,(-.49+.19*Math.sin(now*.294))*(1-transitPressure),.13)
       ramp(air.speed,(wet?.79:ice?1.22:sun?1.26:1)-.31*transitPressure,.2)
-      ramp(surf.gain,bed*(sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex),.19)
+      ramp(surf.gain,.12*bed*(sun?0:ice?.026:wet?.076+.074*flooding:.098+.051*flex),.19)
       ramp(surf.speed,wet?.71:1-.26*flex,.17)
-      ramp(draft.gain,bed*(ice?.126+.022*Math.sin(now*.82):sun?.168-.081*shade:0),.24)
+      ramp(draft.gain,.15*bed*(ice?.126+.022*Math.sin(now*.82):sun?.168-.081*shade:0),.24)
       ramp(draft.speed,(sun?1.33:.88)+.09*Math.sin(now*.53),.29)
-      ramp(water.gain,state.archive?0:running?.039+Math.sqrt(flow)*.166:wet?.123*flooding:0)
+      ramp(water.gain,state.archive?0:running?.002+Math.sqrt(flow)*.091:wet?.123*flooding:0)
       ramp(water.speed,wet?.57:.87+.19*flow)
       ramp(paddles.gain,.107*Math.sqrt(flow))
       ramp(paddles.speed,.34+1.04*flow,.15)
       ramp(works.gain,.132*power)
       ramp(works.speed,.41+power*.93,.14)
-      ramp(fire.gain,running?.017+.146*heat*(.93+.06*Math.sin(now*2.12)):0)
+      ramp(fire.gain,running?.003+.087*heat*(.93+.06*Math.sin(now*2.12)):0)
       ramp(fire.speed,.86+.18*heat)
       ramp(pour.gain,running?.248*Math.sqrt(clamp(state.pour)):0,.036)
       ramp(hoist.gain,.197*Math.sqrt(wind),.039)
@@ -1272,12 +1274,30 @@ const figure=n=>(n*100).toFixed(1)+'%'
 const futureInitial=()=>({
  evidence:false,witnessed:false,pastWater:0,returnWater:0,futureDry:false,primed:false,receiver:0,throat:0,fieldL:1.14,fieldR:1.14,
  beamPower:false,mirrorSeat:[0,4,5],mirrorTilt:[-pi/6,pi/2,-pi/4],
- shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
+ wick:0,datumPlug:0,shadeFit:false,cellFit:false,stitch:0,cellSpills:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]
 })
 init({cycle:0,records:[],incident:null,outcome:null,fabricated:false,calibrated:{},...futureInitial()})
 // Recover saves made with an open hatch behind a completed press.
 if(S.era==='now'&&S.fabricated&&!S.coreFit){S.visor=0;S.hubTravel=Math.max(0,S.hubTravel||0)}
-window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||S.futureDry)&&(!inSolar()||S.cellFit)
+// Only a witnessed, flooded crossing on this timeline can carry a pump
+// calibration forward. A loose flag from a legacy checkpoint is insufficient.
+const pumpRecorded=()=>!!S.calibrated?.pump&&S.records.some(r=>r.wet&&r.witnessed&&r.cycle<S.cycle)
+if(S.cellFit)S.wick=2
+if(S.evidence||pumpRecorded()||S.negative?.stage>=2)S.datumPlug=2
+const archiveReady=()=>window.salvaged()&&(!inFlood()||S.datumPlug===2)
+const waterReturned=()=>S.futureDry&&S.pastWater===1&&S.throat===0
+if(S.incident?.wet&&['now','future'].includes(S.era)){
+ const recorded=S.evidence&&S.records.some(r=>r.wet&&r.cycle===S.cycle)
+ if(recorded){
+   S.futureDry=true;S.pastWater=1;S.throat=0
+ }else{
+   // Old saves may contain a latched switch without a matching transfer.
+   // A primed column can flow back to equilibrium (.39) but never below it.
+   if(!waterReturned())S.futureDry=false
+   if(!pumpRecorded()&&S.primed&&S.pastWater<.38){S.primed=false;S.receiver=0}
+ }
+}
+window.salvaged=()=>S.era==='future'&&(!inSignal()||S.beamPower)&&(!inFlood()||waterReturned())&&(!inSolar()||S.cellFit)
 window.finishAssembly=()=>{
  if(!assemblyOpen()||![S.massRadius,S.springSeat,S.coolingPath].every(n=>Number.isInteger(n)&&n>=0&&n<=2))return
  S.fabricated=true
@@ -1312,9 +1332,9 @@ function commitBuild(){
  const cal=S.calibrated,a=S.incident
  S.beamPower=!a.late||!!cal.signal
  if(cal.signal){S.mirrorSeat=[0,1,2];S.mirrorTilt=[pi/6,pi/6,pi/6]}
- if(cal.pump&&a.wet){S.primed=true;S.receiver=1}
+ if(a.wet&&pumpRecorded()){S.datumPlug=2;S.primed=true;S.receiver=1}
  if(cal.heat&&a.hot){
-   S.stitch=6;S.shadeFit=true;S.cellFit=true
+   S.wick=2;S.stitch=6;S.shadeFit=true;S.cellFit=true
    S.pleats=Array.from({length:7},(_,i)=>[(i-3)*.78,0])
  }
  sfx('heavy',4)
@@ -1323,7 +1343,7 @@ function commitBuild(){
 function coveredPassage(){
  const a=S.incident,c=S.calibrated
  return S.era==='now'&&S.coreFit&&a&&investigation(S)==='known'&&
-   (!a.wet||c.pump)&&(!a.hot||c.heat)&&(!a.late||c.signal)
+   (!a.wet||pumpRecorded())&&(!a.hot||c.heat)&&(!a.late||c.signal)
 }
 function recoverClear(){
  const last=S.records.at(-1)
@@ -1333,7 +1353,7 @@ function recoverClear(){
    witnessed:true,evidence:true,coreFit:true,fabricated:true,visor:0,pose:null})
 }
 window.recordEvidence=()=>{
- if(!window.salvaged()||S.evidence)return
+ if(!archiveReady()||S.evidence)return
  archiveRecord(S.negative?.instrument||"survey")
  save()
 }
@@ -1756,6 +1776,42 @@ function runBelt(turn){
  }
  clips.instanceMatrix.needsUpdate=true
 }
+// Water travels up on the rising paddles, then spills into the return.
+const wet=mat(0x217a98,95),foam=flat(0x9eddde)
+wet.emissive.setHex(0x063945)
+stream.material=wet
+stream.position.y=2.38
+const pockets=[]
+for(let j=0;j<24;j++){
+ const a=j*pi/12,g=group(mill,1.85*cos(a),1.85*sin(a),0)
+ g.rotation.z=a+.19
+ box(g,oak,.167,.041,0,.042,.142,.89)
+ pockets.push(box(g,wet,0,.076,0,.29,.085,.84))
+}
+const spills=new T.InstancedMesh(cube,foam,48),waterPose=new T.Object3D()
+spills.name='Mill / return spray'
+spills.frustumCulled=false
+water.add(spills)
+function liftWater(){
+ const flow=cl(S.inlet/6,0,1)
+ stream.visible=flow>0;stream.scale.x=.24+.24*flow
+ pockets.forEach((o,j)=>{
+   const a=(angle+j*pi/12)%tau
+   o.visible=flow>0&&(a>4.66||a<1.6)
+   o.scale.y=.134*flow*(a>4.66?1:cl((1.6-a)/.65,0,1))
+ })
+ spills.visible=flow>0
+ if(!flow)return
+ for(let i=0;i<48;i++){
+   const t=(clock*(.72+.091*(i%6))+i*.38197)%1
+   const h=waterPose
+   h.position.set(.93+.48*t+.093*sin(i*7.1),3.41+.29*sin(i*3.2)-3.32*t*t,.46*cos(i*2.36))
+   h.scale.set(.015+.027*flow,.059+.34*t,.035)
+   h.rotation.z=.084/(.15+t)
+   h.updateMatrix();spills.setMatrixAt(i,h.matrix)
+ }
+ spills.instanceMatrix.needsUpdate=true
+}
 let drops=[]
 for(let j=0;j<32;j++)drops.push(box(water,j%3?blue:ice,-2.1,0,0,.026,.23,.04))
 station(0,{views:[{name:'Mill',at:world(.22,2.4,.53),az:.08,el:.06,d:4.95,span:5.36,width:6.55},
@@ -1779,8 +1835,8 @@ tick(dt){
  const turn=dt*S.inlet*.102
  angle+=turn
  mill.rotation.z=pulley.rotation.z=lower.rotation.z=angle;runBelt(turn)
- stream.visible=S.inlet>0;stream.scale.x=.026*S.inlet
- drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.02+.24*sin(i*1.41),4.38-4*((clock*(.62+.043*(i%5))+i*.069)%1),.34*cos(i*2.36))})
+ liftWater()
+ drops.forEach((d,i)=>{d.visible=S.inlet>0;d.position.set(-2.12+.21*sin(i*1.41),4.38-4*((clock*(.92+.043*(i%5))+i*.069)%1)**2,.352*cos(i*2.36))})
  if(!drag||drag.c?.id!=='feed')throwAngle+=((S.feed?-1.32:1.32)-throwAngle)*(1-Math.exp(-dt*11))
  forkTip.material=pressureOK()&&speedOK()&&!S.trip&&!S.feed?mint:brass
  lever.rotation.z=throwAngle
@@ -2986,10 +3042,11 @@ tick(dt){
   // on the right. Changing the draw range extends the arc without scaling metal.
   const lift=group(forge,X,Y+.057,Z)
   const bronze=mat(0xe5a53a,67)
-  // Raise the casting clear, tip it upright about the bail and lower
-  // it into the transfer bed. Reloading a completed process parks it.
-  let castingTime=S.cast?1:0,winch=cool()&&!S.cast?1:0
-  window.castOnRail=!!S.cast
+  // The hook keeps the casting until the player takes it.
+  init({castCollected:!!S.cast})
+  let castingTime=S.cast?1:0,winch=cool()&&!S.castCollected?1:0
+  window.finishCasting=()=>{if(S.cast)castingTime=1}
+  window.castOnRail=!!S.castCollected
   // The trunnion at the end of the bail stays under the falls throughout
   // the tip. The bridge runs to the open well beside the edge of the bed.
   const railY=4.52,well=2.816,lineZ=Z+.565
@@ -3053,6 +3110,9 @@ tick(dt){
       }
     },end:()=>{if(!S.cast)S.extract=0;else if(!castingTime)reveal(F,'pour')}
   })
+  bind(eye,{station:F,id:'takeCast',name:'Casting bail',kind:'tap',
+    enabled:()=>S.cast&&!S.castCollected&&castingTime===1,
+    tap(){S.castCollected=window.castOnRail=true;sfx('keeper',F,.76);announce('Cast rim · carried')}})
   // A ballistic stream. Both ends are rebuilt in metre space as the wrist turns.
   const strandGeometry=new T.BufferGeometry(), strands=18, facets=6
   const point=new T.BufferAttribute(new Float32Array((strands+1)*facets*3),3)
@@ -3349,9 +3409,9 @@ tick(dt){
       const prev=castingTime
       castingTime=Math.min(1,castingTime+dt*.39)
       if(prev<.64&&castingTime>=.64)sfx('keeper',F,.69)
-      if(prev<1&&castingTime===1)sfx('heavy',F,.59)
+      if(prev<1&&castingTime===1)sfx('latch',F,.59)
     }
-    lift.visible=S.bronze>0&&castingTime<1
+    lift.visible=S.bronze>0&&!S.castCollected
     eye.visible=cool()
     const travel=(start,duration)=>{
       const t=cl((castingTime-start)/duration,0,1)
@@ -3361,10 +3421,10 @@ tick(dt){
     const lower=travel(.66,.34)
     lift.rotation.x=-tiltRing*pi/2
     const ct=cos(lift.rotation.x),st=-sin(lift.rotation.x)
-    lift.position.x=X+(well-X)*feedOut
+    lift.position.x=X+.24*feedOut
     lift.position.z=lineZ-.565*ct+.227*st
-    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-3.36*lower
-    winch=cl(winch+dt*(cool()&&castingTime<1?1.48:-.88),0,1)
+    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-.34*lower
+    winch=cl(winch+dt*(cool()&&!S.castCollected?1.48:-.88),0,1)
     const endY=lift.position.y+.565*st+.227*ct
     const slack=.232+(railY-endY-.232)*winch*winch*(3-2*winch)
     truck.position.x=lift.position.x
@@ -3374,7 +3434,7 @@ tick(dt){
       line.position.y=-(slack+.056)*.5
       line.scale.y=slack-.18
     }
-    window.castOnRail=castingTime===1
+    window.castOnRail=!!S.castCollected
     // Cold metal retains a warm brass finish. Its colour changes continuously.
     bronze.emissive.setRGB((1-S.cured)*1.25,(1-S.cured)*.29,(1-S.cured)*.012)
     for(const arc of fronts)arc.geometry.setDrawRange(0,Math.floor(S.bronze*80)*60)
@@ -3399,6 +3459,7 @@ tick(dt){
     })
   }
   function status(){
+    if(S.cast&&!S.castCollected)return "The casting hangs from the bail."
     if(S.cast)return 'The empty mould bears the imprint of the new drive ring.'
     if(bleed>0)return 'The reject trough is open. The ladle refills at its upright stop.'
     if(cool())return open()?'The ring rests loose on the ejector bed.':'The bronze has contracted. The dogs are free again.'
@@ -4758,7 +4819,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  const pull=handle(door,...gate(.905,.492,.138),true,.429)
  const insidePull=handle(door,...gate(.905,.492,-.12),true,.429)
  insidePull.rotation.y=pi
- const hatchGrip=()=>inspection?.face==='Pilot'?insidePull:pull
+ pull.rotation.y=.32
+ const hatchGrip=()=>pull
  const crown=group(roof)
  // Continuous roof mould, matching the shoulders at its spring line.
  // Latitude parametrisation gives a smooth horizontal tangent at the crown.
@@ -5036,10 +5098,10 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    hit:()=>hatchGrip().getWorldPosition(V()).toArray(),origin:()=>hatchGrip().getWorldPosition(V()).toArray(),
    enabled:()=>S.canopyFit&&!S.coreFit&&!S.fabricated,get:()=>-S.visor,
    set:v=>{
-     const seated=inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue
+     const seated=S.seatFit&&S.ringTrue
      S.visor=cl(-v,seated?0:Math.min(S.visor,.41),1.72)
    },
-   end:()=>{if(inspection?.face==='Pilot'&&S.seatFit&&S.ringTrue&&S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
+   end:()=>{if(S.seatFit&&S.ringTrue&&S.visor<.128){S.visor=0;sfx('seal',4,.89)}else if(!S.seatFit)sfx('grind',4,.42)}})
  // Mounts under the two shoulder sections. Short service trays leave the
  // reference plane as the delivery carriage clears the floor.
  const pawls=[]
@@ -5166,7 +5228,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
    const takeUp=S.canopyFit?.046*(1-smooth((podCycle.age('gasket')-.18)/1.34)):0
    roof.position.y=top-.33+1.08-S.roofDrop+(S.canopyFit?takeUp:.046*smooth((S.roofDrop-.94)/.14))
    yoke.visible=!!S.weight&&mast<.57;yoke.position.z=1.311-.214*mast
-   door.visible=true
+   // The instrument camera looks through this shell from outside.
+   door.visible=!S.boarded
    door.position.y=roof.position.y-top
    track.rotation.y=-S.visor*.56
    tracePane.visible=S.era==='now'&&S.cycle>0
@@ -5207,7 +5270,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     m.specular.setHex(0xddeafa)
   }
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
-    raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
+    rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
   // Upgrade the original parked height only before the hoist becomes usable.
   if(!S.dock&&!S.keelFit&&!S.weightHung&&S.travel===10&&S.cable===.62)S.cable=1.84
@@ -5222,7 +5285,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   // Reconstruct a parked shop immediately when loading a completed save.
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
-  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue),keelPark=Number(S.keelFit)
+  let mastPark=Number(S.canopyFit),standPark=Number(S.ringTrue||S.rimTaken),keelPark=Number(S.keelFit)
   let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
@@ -5308,6 +5371,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   // A pre-existing rig that has already moved retains its working dogs.
   const oldRig=S.dock||S.travel!==10||S.used.hoistLine||S.used.brakeLine||S.cable!==1.84
   init({haulDog:oldRig?2:0,brakeCam:oldRig?2:0,haulCover:0,brakeCover:0})
+  let eccentric
   function pendantPart(sign,dx,material,pawl){
     const haul=sign===1,key=haul?'haulDog':'brakeCam',cover=haul?'haulCover':'brakeCover'
     const name=haul?'Ratchet pawl':'Brake eccentric'
@@ -5352,15 +5416,54 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     cyl(casework,nickel,0,0,.155,.032,.089,'z')
     const spare=component(casework,material)
     spare.position.z=.172;spare.scale.setScalar(1.65)
-    bindCase(spare,key,spare,{name,kind:'tap',enabled:()=>S[key]===0&&S[cover]>.64,
+    // Differential rack. Opposite tooth hands on the eccentric case.
+    // Each lever moves its rack twice as far as the coupled follower.
+    const rack=key+'Rack',hand=haul?1:-1
+    init({[rack]:[0,0]})
+    const stops=haul?[1,-1]:[1,1]
+    const keepers=[],gap=.06
+    const released=()=>S[rack].every((n,i)=>n===stops[i])
+    for(const i of [0,1]){
+      const side=i?1:-1,g=group(casework,0,side*.239,.242)
+      keepers.push(g)
+      const tab=cyl(g,material,0,0,.019,.055,.04,'z')
+      for(const d of [-1,1]){
+        box(g,brass,.071*d,0,.012,.016,.103,.026)
+        box(casework,nickel,gap*stops[i]+d*.071,side*.323,.213,.021,.049,.026)
+      }
+      for(let j=-6;j<=6;j++)box(casework,j===stops[i]?mint:iron,j*gap,side*.304,.209,.024,.019,.021)
+      box(g,steel,0,0,-.017,.296,.065,.037)
+      const jaw=box(casework,nickel,0,side*.144,.252,.074,.164,.035)
+      g.userData.jaw=jaw
+      let initial
+      bindCase(g,rack+i,tab,{kind:'pull',axis:[0,0,-sign],name:'Differential keeper',
+        enabled:()=>S[key]===0&&S[cover]>.64,
+        get:()=>S[rack][i]*gap,
+        start(){initial=S[rack].slice()},
+        set(v){
+          const a=initial[i],b=initial[1-i]
+          const n=cl(Math.round((v/gap-a)/2),Math.ceil((-4-a)/2),Math.floor((4-a)/2))
+          if(Math.abs(b+hand*n)>4||S[rack][i]===a+2*n)return
+          S[rack][i]=a+2*n;S[rack][1-i]=b+hand*n
+          sfx(released()?'latch':'click',3,.58)
+        }})
+    }
+    bindCase(spare,key,spare,{name,kind:'tap',enabled:()=>S[key]===0&&S[cover]>.64&&released(),
       tap:()=>{S[key]=1;sfx('click',3);announce(name+' · carried')}})
     const socket=group(tackle,dx,3.63,1.626)
     box(socket,black,0,0,0,.302,.257,.026)
     ring(socket,material,0,0,.017,.068,.012)
     cyl(socket,nickel,0,0,.041,.029,.081,'z')
-    component(pawl,material)
+    if(haul)component(pawl,material)
+    else{
+      // The lowering brake is integral. The removable eccentric belongs
+      // to the journal's right shoe.
+      cyl(pawl,nickel,0,0,.049,.061,.08,'z')
+      box(pawl,brass,0,0,.098,.092,.019,.015)
+      eccentric=component(group(pod),material)
+    }
     plaque(tackle,haul?'I':'II',dx,3.837,1.655,.19)
-    bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
+    if(haul)bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
       enabled:()=>free()&&swung===1&&S[key]!==2,
       tap:()=>{
         if(S[key]===0){announce(name+' · empty spindle');sfx('grind',3,.32);return}
@@ -5369,8 +5472,12 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     return {key,sync(){
       if(haul)lid.position.y=-S[cover]
       else lid.position.x=-S[cover]
+      keepers.forEach((g,i)=>{
+        g.position.x=S[rack][i]*gap
+        g.userData.jaw.position.y=(i?1:-1)*(S[key]||S[rack][i]===stops[i]?.236:.144)
+      })
       spare.visible=S[key]===0
-      pawl.visible=S[key]===2
+      pawl.visible=!haul||S[key]===2
     }}
   }
   for(const sign of [1,-1]){
@@ -5408,7 +5515,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         const teeth=Math.floor((next+.00001)/pitch)-Math.floor((line.pull+.00001)/pitch)
         line.pull=next
         if(teeth<=0)return
-        if(S[part.key]!==2){
+        if(sign===1&&S[part.key]!==2){
           if(next-teeth*pitch<pitch){sfx('grind',3,.35);announce(sign===1?'Ratchet spindle empty':'Brake spindle empty')}
           return
         }
@@ -5629,7 +5736,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     },end:()=>{if(S.roofDrop>.991&&S.ringTrue&&S.shellFit&&S.weightHung){S.roofDrop=1.08;S.canopyFit=true;podCycle.start('gasket');sfx('pressureSeal',4);reveal(4,'gasket')}else S.roofDrop=0}})
   // Two journal pads set concentricity. Loose bearings precess; over-tight ones seize.
   const pads=[]
-  const axle=group(pod,-1.44,1.14,2.138),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
+  const axle=group(pod,-6.58,1.14,-1.62),skid=group(axle),rotor=group(skid),bearingCage=group(axle)
   const ringGold=mat(0xb99563,55)
   const halo=ring(rotor,ringGold,0,0,0,.563,.081)
   for(let h of [-.061,.061])ring(rotor,nickel,0,0,h,.565,.023)
@@ -5645,32 +5752,56 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     box(bearingCage,titanium,s*.911,0,-.115,.621,.13,.168)
     box(bearingCage,mint,s*(1.056-target),0,.011,.035,.382,.059)
     box(arm,carbon,0,0,.039,.269,.199,.141)
-    cyl(arm,coral,0,0,.111,.088,.076,'z')
+    if(i){
+      const socket=group(arm,0,0,.156)
+      cyl(socket,black,0,0,-.028,.096,.052,'z')
+      ring(socket,enamel,0,0,.002,.069,.012)
+      cyl(socket,nickel,0,0,.025,.029,.061,'z')
+      socket.add(eccentric)
+      bind(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+        enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
+        tap(){
+          if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
+          S.brakeCam=2;sfx('latch',4)
+        }})
+    }else cyl(arm,coral,0,0,.111,.088,.076,'z')
     box(arm,nickel,0,0,.161,.019,.154,.011)
     bind(arm,{id:key,station:4,name:'Bearing shoe',kind:'pull',axis:[-s,0,0],
-      enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
-      hit:()=>[-1.44+s*(1.056-S[key]),1.14,3.298,.104],
+      enabled:()=>S.ringFit&&(!i||S.brakeCam===2)&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S[key],
+      hit:()=>[-6.58+s*(1.056-S[key]),1.14,-.46,.104],
       set:v=>{if(Math.abs(S[key]-v)>.001){S.ringTrue=false;runLength=0} S[key]=cl(v,0,.411)},
       end:()=>{if(Math.abs(S[key]-target)<.028){S[key]=target;sfx('click',4)}}})
   }
   let speed=0,runLength=0,inHand=false,clink=0
   const error=()=>Math.abs(.22-S.padL)+Math.abs(.31-S.padR)
   const seized=()=>S.padL>.274||S.padR>.364
-  const railStock=group(pod,-2.57,.447,2.138)
-  box(railStock,carbon,0,0,0,2.868,.082,.203)
-  cyl(railStock,nickel,0,.042,0,.027,2.886,'x')
+  const railStock=group(axle,-.68,-.693,0)
+  // Both saddles share a bolted plinth on the west side of the works.
+  for(const x of [-1.36,0]){
+    box(axle,green,x,-.94,-.14,.39,.4,.41)
+    box(axle,carbon,x,-1.08,-.14,.64,.12,.63)
+    for(const s of [-1,1])cyl(axle,nickel,x+s*.24,-1,.06,.036,.072)
+  }
+  plaque(axle,'JOURNAL   /   TRUING',-.68,-.695,.116,1.21)
+  const saddle=group(axle,-1.21,-.56,.03)
+  for(const s of [-1,1])cyl(saddle,brass,s*.23,-.015,0,.083,.32,'z')
+  bind(saddle,{id:'loadRim',station:4,kind:'tap',name:'Casting saddle',
+    enabled:()=>S.cast&&!S.rimLoaded&&!S.ringTrue&&window.castOnRail,
+    tap(){S.rimLoaded=true;sfx('heavy',4);announce('Cast rim · on saddle')}})
+  box(railStock,carbon,0,0,0,1.81,.082,.203)
+  cyl(railStock,nickel,0,.042,0,.027,1.83,'x')
   bind(skid,{id:'ringRail',station:4,kind:'pull',axis:[1,0,0],name:'Cast rim',
-    enabled:()=>S.cast&&!S.ringFit,get:()=>S.rail,
-    hit:()=>[-3.31+S.rail,1.712,3.218,.13],
-    set:v=>{S.rail=cl(v,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
+    enabled:()=>S.cast&&S.rimLoaded&&!S.ringFit,get:()=>S.rail*1.21/1.87,
+    hit:()=>[-7.79+S.rail*1.21/1.87,1.712,-.54,.13],
+    set:v=>{S.rail=cl(v*1.87/1.21,0,1.87)},end:()=>{if(S.rail>1.72){S.rail=1.87;S.ringFit=true;sfx('heavy',4)}}})
   function turn(diff){
     let next=S.spin+diff
     if(Math.abs(Math.floor(next/tau)-Math.floor(S.spin/tau))&&error()>.035)sfx('grind',4)
     runLength+=diff
     S.spin=next
-    if(Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
+    if(S.brakeCam===2&&Math.abs(runLength)>=tau&&error()<.035&&!S.ringTrue&&!S.raceReady){S.raceReady=true;speed=0;sfx('chime',4)}
   }
-  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-1.44,1.14,3.188],name:'Drive rim',
+  bind([rotor,fly],{id:'spin',station:4,kind:'turn',origin:[-6.58,1.14,-.57],name:'Drive rim',
     enabled:()=>S.ringFit&&!S.coreFit&&!S.raceReady&&!S.ringTrue,get:()=>S.spin,
     start:()=>{inHand=true;speed=0},
     set:v=>{
@@ -5694,19 +5825,35 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   }
   const liftGrip=group(rotor,0,.564,.093)
   cyl(liftGrip,coral,0,0,0,.049,.32,'x')
-  const destination=V(flange.position.x-axle.position.x,flange.position.y-axle.position.y,0)
-  let offer=V(),carrying=false,travelToFlange=1
-  const aligned=()=>offer.distanceTo(destination)<.115
-  const contact=()=>liftGrip.getWorldPosition(V())
-  bind([liftGrip,halo],{id:'raceSeat',station:4,name:'Drive rim carrier',kind:'plane',axis:[0,0,1],
-    enabled:()=>S.raceReady&&!S.ringTrue&&!inHand,
-    hit:contact,origin:contact,get:()=>offer.x,
-    start(){carrying=true},
-    move(d){offer.set(cl(d.x,-1.15,.7),cl(d.y,-.38,.67),0)},
-    end(){
-      if(carrying&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
-      else sfx('heavy',4,.35)
-      carrying=false;offer.set(0,0,0)
+
+  bind(liftGrip,{id:'takeRim',station:4,name:'Trued ring',kind:'pull',axis:[0,1,0],
+    enabled:()=>S.raceReady&&!S.rimTaken&&!inHand,get:()=>liftBy,
+    set(v){liftBy=cl(v,0,.39)},end(cancelled){
+      if(!cancelled&&liftBy>.32){S.rimTaken=true;sfx('keeper',4);announce('Trued ring · carried')}
+      liftBy=0
+    }})
+  let liftBy=0,carrying=false,travelToFlange=1
+  const offer=V(),destination=flange.position.clone()
+  // Use the plane through the socket so the projected release and the
+  // actual socket coincide at every aspect ratio and inspection zoom.
+  const contact=()=>{
+    if(!inspection?.dockFace)return flange.getWorldPosition(V())
+    const p=V(-.82,-.06,.5).unproject(cam),d=p.sub(cam.position)
+    return cam.position.clone().addScaledVector(d,(destination.z+pod.position.z-cam.position.z)/d.z)
+  }
+  const aligned=()=>offer.distanceTo(destination)<.22
+  bind(flange,{id:'raceSeat',station:4,name:'Drive flange',kind:'plane',axis:[0,0,1],
+    enabled:()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue&&!inHand,
+    hit:contact,origin:contact,get:()=>Number(S.ringTrue),
+    start(){carrying=false},
+    move(d){
+      if(!carrying&&d.length()<.04)return
+      carrying=true;offer.copy(contact()).sub(pod.position).add(d)
+    },
+    end(cancelled){
+      if(carrying&&!cancelled&&aligned()){travelToFlange=0;S.ringTrue=true;S.raceReady=false;S.spin=0;sfx('latch',4)}
+      else if(carrying)sfx('heavy',4,.35)
+      carrying=false
     }})
   const lightIn=light(.27,2.45,1.38,0xffd591,0,3.1)
   // Engraved ground dial, paired carbon runners and inspection lamps.
@@ -5850,7 +5997,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         line.part.sync()
         line.pawl.rotation.z=line.sign*.31*sin(line.pull*pi/pitch)
       }
-      lamp.material=free()&&S.haulDog===2&&S.brakeCam===2?greenLight:danger
+      lamp.material=free()&&S.haulDog===2?greenLight:danger
       car.position.set(rail()-5,5.54,0)
       deck.position.set(x()-5,y(),0)
       deck.rotation.z=.06*shake*sin(shake*42)
@@ -5924,19 +6071,22 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       prints.map=S.records.at(-1)?.hot?scorch:salt
       mould.update(dt,retreat,mast)
       // The stand only retracts after physical transfer to the vehicle.
-      standPark=moveTo(standPark,S.ringTrue&&travelToFlange===1,dt*1.28)
-      flange.visible=!!(S.raceReady||S.ringTrue)
+      standPark=moveTo(standPark,S.ringTrue||S.rimTaken,dt*1.28)
+      flange.visible=!!(S.shellFit||S.ringTrue)
       liftGrip.visible=!!S.raceReady
       for(const stud of witnesses)stud.material=S.ringTrue?sky:carrying&&aligned()?opal:danger
       travelToFlange=moveTo(travelToFlange,1,dt*2.3)
       if(S.ringTrue&&travelToFlange===1&&rotor.parent!==flange)flange.add(rotor)
-      if(!S.ringTrue&&rotor.parent!==skid)skid.add(rotor)
-      axle.visible=window.castOnRail&&standPark<1
+      if(S.rimTaken&&!S.ringTrue&&rotor.parent!==pod)pod.add(rotor)
+      $('rimPocket').hidden=!(S.shellFit&&S.rimTaken&&!S.ringTrue&&inspection?.dockFace&&!carrying)
+      axle.visible=standPark<1
       axle.position.y=1.14-1.88*ease(standPark)
-      rotor.visible=S.ringTrue||window.castOnRail;railStock.visible=window.castOnRail&&!S.ringFit
+      rotor.visible=S.ringTrue||carrying||S.rimLoaded&&!S.rimTaken
+      eccentric.visible=S.brakeCam===2
+      eccentric.rotation.z=-S.padR*5
       bearingCage.visible=S.ringFit
       pads[0].position.x=-1.056+S.padL; pads[1].position.x=1.056-S.padR
-      skid.position.x=S.rail-1.87
+      skid.position.x=(S.rail-1.87)*1.21/1.87
       if(!inHand&&Math.abs(speed)>.019&&!seized()){
         turn(dt*speed)
         speed*=Math.exp(-dt*(.91+error()*4))
@@ -5947,12 +6097,13 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       rotor.position.z=.064+(S.ringFit?cl(error(),0,.16)*cos(S.spin):.032)
       if(S.raceReady||S.ringTrue){
         rotor.rotation.set(0,0,S.ringTrue?S.spin:0)
-        rotor.position.set(offer.x,offer.y,S.ringTrue?.096:carrying?.29:.11)
-        if(travelToFlange<1){
-          const t=ease(travelToFlange)
+        rotor.position.set(0,liftBy,S.ringTrue?.096:.11)
+        if(carrying||travelToFlange<1){
+          const t=carrying?0:ease(travelToFlange)
           rotor.rotation.y=flange.rotation.y*t
-          rotor.rotation.z=0
-          rotor.position.set(destination.x-.096*sin(.72)*t,destination.y,.29+t*(flange.position.z+.096*cos(.72)-axle.position.z-.29))
+          rotor.position.copy(offer).lerp(destination,t)
+          rotor.position.z+=.12*(1-t)+.096*cos(.72)*t
+          rotor.position.x-=.096*sin(.72)*t
         }
       }
       rotorLamp.material=S.ringTrue||S.raceReady?sky:S.ringFit?danger:carbon
@@ -6128,7 +6279,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
  const f=falling,j=f.target,t=cl((f.elapsed+=dt)/(j===4?.48:.27),0,1),side=Math.sign(f.src.x)
  let dest=j===6?V(1.774,1.45,.09):j===4?V(side*1.77,1.35+.083*side*1.77,.563):V(side*1.415,levels[j]+R+side*1.415*Math.tan(slopes()[j]),.11)
  orb.position.copy(f.src).lerp(dest,t*t);orb.position.x+=side*.224*sin(pi*t)
- if(t===1){S.stage=j;S.bx=dest.x;S.bv=0;falling=null;sfx(j===6?'chime':'strike',5,.64)}
+ if(t===1){if(j===6)window.raceChase?.();S.stage=j;S.bx=dest.x;S.bv=0;falling=null;sfx(j===6?'chime':'strike',5,.64)}
  }else if(i===4){S.bv-=1.16*dt;S.bx+=S.bv*dt;orb.position.set(S.bx,1.35+.083*S.bx,.565)
  if(S.bx<=-2.05){S.stage=5;sfx('latch',5,.67)}}
  else if(i===5)orb.position.set(-2.068,1.226+S.raiser,.522)
@@ -6569,7 +6720,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       box(clip,porcelain,-.091,-.117,0,.171,.073,.114)
       part(unit,future,{id:'receiver',kind:'pull',axis:[.54,-.976,.237],name:'Suspended receiver',
         hit:()=>world(1.874+.674*S.receiver,2.59-1.217*S.receiver,.468+.296*S.receiver),get:()=>S.receiver*1.247,
-        set:v=>{if(!S.primed){pulseFailure();return}S.receiver=cl(v/1.247,0,1)},
+        set:v=>{if(!S.beamPower||!S.primed){pulseFailure();return}S.receiver=cl(v/1.247,0,1)},
         end(){S.receiver=S.receiver>.81?1:0;sfx('latch',0,.74)}})
       box(frameF,pearl,1.643,2.011,.289,.35,.034,.059)
     }
@@ -6685,7 +6836,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     // The first displacement wets the high bend. Now it is an open
     // siphon. With both jaws clear the head, including the receiver's
     // elevation and the pressure on the pickup, determines the flow direction.
-    if(S.primed&&!S.futureDry){
+    // A remembered setup still needs a live field on this crossing.
+    if(S.beamPower&&!previewing&&S.primed&&!S.futureDry){
       const a=aperture(S.fieldL)*aperture(S.fieldR)
       const head=1-2*S.pastWater+1.37*S.receiver-.22
       const flow=cl(dt*a*.33*Math.sign(head)*Math.sqrt(Math.abs(head)),-S.pastWater,1-S.pastWater)
@@ -6979,6 +7131,23 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     halo.visible=landed;halo.children[0].material.opacity=(.21+.29*opening)*firelight
     wick.material=landed?lit:cream
   }
+  // A pressure recorder on the discharge manifold comes out of its jaws
+  // when the bellows finish returning water to the other side.
+  const spool=group(future,-1.76,1.08,.89)
+  line(future,nickel,[[-1.76,1.19,.15],[-1.76,.77,.15],[-1.76,.77,.88]],.068)
+  const jaws=[-1,1].map(s=>box(future,navy,-1.76+s*.15,1.08,.87,.11,.52,.23))
+  cyl(spool,white,0,0,0,.109,.46)
+  for(let j=-2;j<=2;j++)cyl(spool,j%2?flowLine:nickel,0,j*.082,0,.133,.041)
+  const lift=ring(spool,copper,0,.287,0,.093,.029)
+  let stroke=0
+  part(spool,future,{id:'takeDatum',kind:'pull',axis:[0,1,0],name:'Pressure recorder',
+    hit:()=>lift.getWorldPosition(V()).toArray(),get:()=>stroke,
+    enabled:()=>tomorrow()&&S.futureDry&&!S.datumPlug,
+    set:v=>{stroke=cl(v,0,.48)},
+    end:cancel=>{
+      if(!cancel&&stroke>.36){S.datumPlug=1;sfx('keeper',0);announce('Pressure recorder · carried');window.datumChase?.()}
+      stroke=0
+    }})
   batch(frameF,true);batch(frameP,true)
   let time=0,crumble=S.iceSplit?1:0
   const average=(a,b,d)=>a+(b-a)*(1-Math.exp(-d*6))
@@ -6997,6 +7166,9 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       bump=Math.max(0,bump-dt)
       if(tomorrow()||glimpse){
         softTick(dt)
+        spool.visible=!S.datumPlug
+        spool.position.y=1.08+stroke+.19*purge
+        jaws.forEach((jaw,i)=>jaw.position.x=-1.76+(i?1:-1)*(.15+.195*purge))
         tideTick(dt)
       }else{
         diverter.rotation.z=S.sluice
@@ -7534,10 +7706,11 @@ function tickTime(dt){
  bind(clip,{id:k,station:id,name:'Harness tongue',kind:'pull',axis:[-s,0,0],get:()=>S[k],set:n=>{if(!S.glassDraw)S[k]=cl(n,0,.176)},end:()=>{S[k]=S[k]>.151?.176:0;sfx(S[k]?'latch':'click',4)}})
  clip.name=k
  }
- let slide=group(cockpit,.333,0,.014)
- cyl(slide,scarlet,0,0,0,.016,.107,'x')
+ let slide=group(cockpit,.346,0,.068)
+ cyl(slide,scarlet,0,0,0,.023,.107,'x')
  for(let s of [-1,1])cyl(slide,brass,s*.05,0,0,.018,.013,'x')
- cyl(fascia,iron,.333,.034,-.013,.009,.403)
+ cyl(fascia,iron,.346,.004,.023,.009,.288)
+ cyl(slide,brass,0,0,-.025,.018,.055,'z')
  bind(slide,{id:'draw',name:'Canopy draw',station:id,kind:'pull',axis:[0,-1,0],get:()=>S.glassDraw,set:v=>{
  S.glassDraw=cl(v,0,belted()?.35:.24)
  },end:()=>{S.glassDraw=S.glassDraw>.324?.35:0;sfx(S.glassDraw?'heavy':'hiss',4)}})
@@ -7591,7 +7764,7 @@ function tickTime(dt){
      box(fascia,ink,.38*s,h,-.005,.017,.003,.004).rotation.z=.57*s
    }
    box(fascia,steel,s*.18,-.265,.004,.349,.011,.017)
-   box(fascia,brass,.333,.036+s*.183,-.013,.033,.017,.03)
+   box(fascia,brass,.346,.004+s*.143,.004,.033,.017,.057)
  }
  // A normally open exhaust under a spring leaf. Holding it charges the
  // plenum. Releasing vents it, while the rotor coasts under its own inertia.
@@ -7699,7 +7872,7 @@ function tickTime(dt){
   cockpit.visible=S.boarded
   if(S.boarded)S.visor=1.72*(1-S.glassDraw/.35)
   for(let k of ['beltL','beltR'])cockpit.getObjectByName(k).position.set((k==='beltR'?1:-1)*(.218-S[k]),.177,.034)
-  slide.position.y=.226-S.glassDraw
+  slide.position.y=.131-S.glassDraw*.73
   const press=drag?.c?.id==='clutch'&&S.boarded&&!S.burst
   foot.rotation.x+=((press?0:-.59)-foot.rotation.x)*(1-Math.exp(-dt*23))
   const charge=ready()&&S.boarded&&!S.burst
@@ -7936,6 +8109,7 @@ function tickTime(dt){
  const id=stations.length,X=5.35,Y=2.69,Z=-3.58,p=group(scene,X,Y,Z)
  window.shadeIndex=id;stations.push(p);p.userData.id=id;names.push('Sun shield')
  init({shadeFit:false,stitch:0,pleats:[[-2.34,0],[-.89,-.63],[-1.48,.47],[.28,-.75],[1.58,-.21],[.83,.62],[2.34,0]]})
+ init({wick:S.cellFit||S.calibrated?.heat?2:0})
  const live=()=>S.era==='future'&&inSolar()&&!S.shadeFit
  const porcelain=mat(0xe3f3ef,87),slate=mat(0x183848,63),graphite=mat(0x071929,74)
  const clear=flat(0xe9fffc),mintLight=flat(0x5cffe2),ember=flat(0xff542c),sunlit=flat(0xffbd40)
@@ -8116,7 +8290,7 @@ function tickTime(dt){
    const hinge=tether(slate,.056),strand=tether(sunlit,.015)
    jaws.push({i,tip,light,hinge,strand})
    let initial=null
-   bind(tip,{id:'pleat'+i,station:id,name:'Fold anchor',kind:'plane',axis:[0,0,1],enabled:live,
+   bind(tip,{id:'pleat'+i,station:id,name:'Fold anchor',kind:'plane',axis:[0,0,1],enabled:()=>live()&&i>S.stitch,
      hit:()=>eye(i).add(V(X,Y,Z+.092)).toArray(),
      get:()=>S.pleats[i][0]+S.pleats[i][1]*.97,
      start(){initial=S.pleats.map(k=>k.slice())},
@@ -8124,7 +8298,7 @@ function tickTime(dt){
        if(!initial)return
        const [x,y]=initial[i]
        const dx=cl(x+delta.x,-2.035,2.035)-x,dy=cl(y+delta.y,-1.115,1.115)-y
-       if(i<=S.stitch&&Math.hypot(dx,dy)>.067){S.stitch=i-1;sfx('grind',2,.53)}
+
        for(let j=Math.max(i-1,1,S.stitch+1);j<=Math.min(i+1,5);j++){
          const f=i===j?1:.28
          S.pleats[j]=[cl(initial[j][0]+dx*f,-2.035,2.035),cl(initial[j][1]+dy*f,-1.115,1.115)]
@@ -8147,33 +8321,80 @@ function tickTime(dt){
  for(let s of [-1,1])box(shuttle,clear,.063,.032*s,.167,.119,.026,.019).rotation.z=-s*.52
  const pulse=group(shuttle,0,0,.227)
  glow(pulse,0,0,0,.61,0xffbe50)
- let start=null,lastPoint=null,caught=false,blink=0
- const parked=()=>V(...S.pleats[S.stitch],.734)
+ let start=null,lastPoint=null,origin=0,caught=false,blink=0
+ // Project the recessed jaw onto the shuttle plane along the camera ray.
+ const targetEye=i=>{
+   const v=eye(i),from=cam.position.clone().sub(p.position)
+   if(from.z>1)v.lerp(from,(.734-v.z)/(from.z-v.z))
+   return v.setZ(.734)
+ }
+ const parked=()=>targetEye(S.stitch)
  // Sweep the shuttle through the slots. The finite filament cannot skip
- // a torn face to reach a distant slot. Pulling too far strips a stitch.
+ // a torn face to reach a distant slot. A missed pull retains the last weld.
  bind(shuttle,{id:'weave',station:id,name:'Fusion shuttle',kind:'plane',axis:[0,0,1],enabled:live,
     get:()=>S.stitch,
-    start(){start=parked();lastPoint=start.clone();caught=false},
+    start(){origin=S.stitch;start=parked();lastPoint=start.clone();caught=false},
     move(delta){
       if(caught||!start)return
       const point=start.clone().add(delta)
       while(S.stitch<6){
-        const next=eye(S.stitch+1).setZ(.734)
+        const next=targetEye(S.stitch+1)
         const segment=point.clone().sub(lastPoint)
         const t=cl(next.clone().sub(lastPoint).dot(segment)/Math.max(.000001,segment.lengthSq()),0,1)
-        if(lastPoint.clone().addScaledVector(segment,t).distanceTo(next)>.183)break
+        if(lastPoint.clone().addScaledVector(segment,t).distanceTo(next)>.232)break
         if(bad[S.stitch]||buckled[S.stitch+1]){caught=true;blink=.42;sfx('grind',2,.46);return}
         S.stitch++;lastPoint=next
         sfx('latch',2,.49)
         if(S.stitch===6){S.shadeFit=true;sfx('chime',2,.91);return}
       }
       if(point.distanceTo(parked())>1.69){
-        S.stitch=Math.max(0,S.stitch-1)
+
         caught=true;blink=.42;sfx('grind',2,.52);return
       }
       lastPoint=point;shuttle.position.copy(point)
-    },end(){start=null;lastPoint=null}
+    },end(){
+      // Release exactly one joint only by returning to its preceding socket.
+      if(!caught&&origin>0&&origin===S.stitch&&lastPoint&&
+         lastPoint.distanceTo(targetEye(origin-1))<.15&&lastPoint.distanceTo(start)>.19){
+        S.stitch--;check();sfx('click',2,.48)
+      }
+      start=null;lastPoint=null
+    }
  })
+ // The heat sink comes out of the shield's return shoe. The same
+ // asymmetric three capillaries and grip are visible at the cell.
+ window.solarWick=parent=>{
+   const g=group(parent)
+   for(const side of [-1,0,1]){
+     const h=side===0?.32:.23
+     cyl(g,porcelain,.088*side,-h/2,0,.035,h)
+     cyl(g,sunlit,.088*side,-h,0,.027,.04)
+   }
+   cyl(g,slate,0,0,0,.074,.372,'x')
+   for(const side of [-1,1])cyl(g,clear,.17*side,0,0,.081,.031,'x')
+   ring(g,sunlit,0,.093,0,.107,.026)
+   return g
+ }
+ const nest=group(p,2.34,-.73,.24),wick=window.solarWick(nest)
+ box(nest,graphite,0,-.148,0,.39,.443,.234)
+ const catches=[]
+ for(const side of [-1,1]){
+   const latch=group(nest,side*.205,-.186,.182)
+   box(latch,porcelain,0,0,0,.068,.337,.084)
+   box(latch,slate,-side*.065,.116,.039,.146,.053,.114)
+   catches.push(latch)
+ }
+ let lift=0
+ bind(wick,{id:'takeWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,1,0],
+   enabled:()=>inSolar()&&S.shadeFit&&S.wick===0,
+   get:()=>lift,set:v=>{lift=cl(v,0,.43)},
+   end(cancelled){
+     if(!cancelled&&lift>.355){
+       S.wick=1;sfx('keeper',2,.54);announce('Capillary comb · carried')
+       window.wickChase?.()
+     }
+     lift=0
+   }})
  check();rebuild()
  const flare=light(X,Y,Z+1.55,0xff8538,0,5.7)
  station(id,{views:[{name:'Sun shield',at:[X,Y,Z+.29],el:.045,az:-.015,d:5.48,span:4.78,width:6.03}],
@@ -8183,6 +8404,10 @@ function tickTime(dt){
    p.visible=inSolar()
    const old=tension
    tension=S.shadeFit?Math.min(1,tension+dt*.52):0
+   const released=cl(tension*5,0,1)
+   wick.visible=S.wick===0
+   wick.position.set(0,lift+.065*released,.184+.22*lift)
+   catches.forEach((g,i)=>g.rotation.z=(i?-.93:.93)*released)
    foil.uniforms.quench.value=tension
    flare.intensity=p.visible?4.1*(1-tension):0
    if(!p.visible)return
@@ -8333,6 +8558,20 @@ function tickTime(dt){
      if(side>0)wickLeaves.push(plate)
    }
  }
+ const receiver=group(p,drain[0],drain[1]+.286,.35)
+ for(const side of [-1,1]){
+   cyl(receiver,pearl,side*.208,.217,0,.036,.59)
+   cyl(receiver,blackGlass,side*.208,.5,0,.061,.058)
+ }
+ const comb=window.solarWick(receiver)
+ let press=0
+ bind(comb,{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
+   enabled:()=>inSolar()&&S.shadeFit&&S.wick===1&&!S.cellFit,
+   get:()=>press,set:v=>{press=cl(v,0,.46)},
+   end(cancelled){
+     if(!cancelled&&press>.394){S.wick=2;sfx('latch',0,.66);announce('Capillary comb · seated')}
+     press=0
+   }})
  batch(frame,true)
  // Moving magnetic yoke. The open bore deliberately leaves a clear sightline
  // onto the fluid and gives a visible air gap when the field loses its hold.
@@ -8425,7 +8664,7 @@ function tickTime(dt){
      }
      const atWick=Math.hypot(x-drain[0],y-drain[1])<.192
      const slow=Math.hypot(vx,vy)<.42
-     dwell=atWick&&slow&&S.shadeFit?dwell+h:0
+     dwell=atWick&&slow&&S.shadeFit&&S.wick===2?dwell+h:0
      if(dwell>.42){
        S.cellFit=true;held=false
        x=mx=drain[0];y=my=drain[1];vx=vy=0;place()
@@ -8445,6 +8684,8 @@ function tickTime(dt){
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
      if(!p.visible)return
+     comb.visible=S.wick>0
+     comb.position.y=S.wick===2?0:.46-press
      age+=dt
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}
      else if(!previewing)simulate(dt)
@@ -8473,7 +8714,7 @@ function tickTime(dt){
      }
      fieldLight.color.setHex(gap>.737?0xff6035:held?0xffffff:0x5affef)
      vein.color.setHex(cool?0x5bfff4:0xffac33)
-     wickLight.color.setHex(S.shadeFit?0x61ffe7:0xff592a)
+     wickLight.color.setHex(S.wick===2?0x61ffe7:0xff592a)
      hotFace.color.setHex(cool?0x5afdfa:0xff4c22)
      for(const g of hotTips)g.visible=!cool
      edge.color.setHex(cool?0xd3fffc:0xffebbf)
@@ -9180,7 +9421,7 @@ function tickTime(dt){
  // Two opposed gimbals project a direct similarity onto the negative. The
  // camera is free. The baseline rather than the viewing angle determines fit.
  const B=1.59
- const live=()=>S.era==='future'&&!!S.incident&&window.salvaged()&&!S.evidence
+ const live=()=>S.era==='future'&&!!S.incident&&archiveReady()&&!S.evidence
  const N=()=>S.negative
  const place=(x,y,z)=>[X+x,Y+y,Z+z]
  const redress=()=>Math.max(...N().arms.map(([x,y],i)=>Math.hypot(x-(i?B:-B),y)))
@@ -9626,6 +9867,25 @@ function tickTime(dt){
      }
    }})
  batch(body,true)
+ const datumReader=group(p,0,-1.21,.28)
+ shell(datumReader,blue,0,0,-.21,.65,.47,.19,.096)
+ for(const s of [-1,1])box(datumReader,silver,.201*s,0,0,.063,.48,.135)
+ const datumSlot=group(datumReader)
+ cyl(datumSlot,ink,0,-.13,.034,.157,.17)
+ ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
+ const datumDrum=group(datumReader)
+ cyl(datumDrum,opal,0,0,0,.109,.46)
+ for(let j=-2;j<=2;j++)cyl(datumDrum,j%2?iceLight:silver,0,j*.082,0,.133,.041)
+ ring(datumDrum,amber,0,.287,0,.093,.029)
+ let seating=0
+ bind(datumSlot,{station:id,id:'fitDatum',name:'Pressure reader',kind:'pull',axis:[0,-1,0],
+   enabled:()=>inFlood()&&S.datumPlug===1&&!S.evidence,
+   hit:()=>datumSlot.getWorldPosition(V()).toArray(),get:()=>seating,
+   set:v=>{seating=cl(v,0,.32)},
+   end:cancel=>{
+     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0)}
+     seating=0
+   }})
  const flash=group(probe)
  glow(flash,0,0,.108,.817,0xffc062)
  station(id,{
@@ -9637,7 +9897,10 @@ function tickTime(dt){
      lightWell.intensity=0
      if(!p.visible)return
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
-     const n=N(),ready=window.salvaged()
+     datumReader.visible=inFlood()&&!S.evidence
+     datumDrum.visible=S.datumPlug===2||seating>0
+     datumDrum.position.y=S.datumPlug===2?.08:.4-seating
+     const n=N(),ready=archiveReady()
      if(!n.instrument){
        if(n.stage===1&&S.cycle)prepare(n)
        else n.instrument=n.plates?'plates':'survey'
@@ -10421,10 +10684,47 @@ const partitions=[]
  const pulse=Array.from({length:7},(_,i)=>ball(strand,cerulean,0,0,0,.038-.003*i))
  const spark=ball(routes,trail,0,0,0,.084)
  glow(spark,0,0,0,.68,0x83ffdc)
+ // Glazed channels run from the race at the south wall to both machines.
+ const feedLight=flat(0x169aff),pumpLight=flat(0x49eaff)
+ const cabling=group(eraRoom)
+ const channel=(m,pts)=>{
+   for(let i=1;i<pts.length;i++){
+     const [x,z]=pts[i-1],[u,v]=pts[i],len=Math.hypot(x-u,z-v)
+     const g=group(cabling,(x+u)/2,.009,(z+v)/2)
+     g.rotation.y=Math.atan2(u-x,v-z)
+     box(g,railMat,0,0,0,.152,.024,len+.13)
+     box(g,m,0,.015,0,.078,.014,len+.078)
+   }
+ }
+ cyl(cabling,brass,-7.901,.064,6.378,.079,.118)
+ const trunk=[[-7.901,6.378],[-8.1,3.96],[-8.42,3.64],[-8.42,-2.46],[-7.95,-2.93],[-6.58,-2.93]]
+ const feed=[...trunk,[-4.29,-2.93],[-4.29,-3.55]]
+ channel(feedLight,feed)
+ channel(feedLight,[[-6.58,-2.93],[-6.58,-4.33]])
+ channel(pumpLight,[[-4.29,-2.93],[-3.12,-2.93],[-3.12,-2.48],[-3.6,-2],[-3.6,.6]])
+ channel(pumpLight,[[-8.42,-2.46],[-8.7,-2.18],[-8.7,1.62]])
+ batch(cabling,true)
+ const racePulse=flat(0xb3faff)
+ const feeds=[feed,[...trunk,[-6.58,-4.33]]].map(points=>{
+   const path=new T.CurvePath()
+   const vertices=points.map(([x,z])=>V(x,.054,z))
+   vertices.slice(1).forEach((v,i)=>path.add(new T.LineCurve3(vertices[i],v)))
+   const head=ball(eraRoom,racePulse,0,0,0,.058)
+   glow(head,0,0,0,.79,0x239bff)
+   return {path,head,length:path.getLength()}
+ })
  let open=0
  window.tickHall=dt=>{
    const ancient=S.era==='now'
    eraRoom.visible=ancient
+   const distance=releaseView?.name==='race'?(clock-releaseView.start-1.35)*5.15:-1
+   for(const [i,{head,path,length}] of feeds.entries()){
+     head.visible=distance>=0&&distance<=length&&(!i||distance>=length-1.4)
+     if(head.visible)head.position.copy(path.getPoint(distance/length))
+   }
+   feedLight.color.setHex(S.weight?0x168cff:0x132a35)
+   pumpLight.color.setHex(!S.cast?(S.keelEarned?0x54ecff:0x132a35):driven()?0x54ecff:0xff7626)
+   pumpLight.color.multiplyScalar(S.cast&&!driven()?.61+.35*sin(clock*4):1)
    for(let o of partitions)o.visible=ancient
    returnGate.visible=S.era==='future'
    routes.visible=returnGate.visible
@@ -11530,7 +11830,7 @@ function logEntry(){
    if(!S.witnessed)return 'She said she’d hold the boat up to the window. I can see every window from here. I’m afraid to count them.'
    return S.outcome==='saved'?'03:18. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.':'I kept the phone at my ear until my hand went numb. A man on the platform asked if I was waiting for someone.'
  }
- if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'Someone took the trouble to put a date on every scrap of glass in this place. I’ve been looking for her handwriting.'
+ if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'For a moment I saw her in the glass. I turned round before I realised whose eyes she’d inherited.'
  if(S.era==='past')return 'The cold comes up through the soles of my boots. From here I can see the bank where Father will build the works. There’s a tree growing where his desk should be.'
  if(S.boarded)return 'The seat is still too big for me. Father used to fold his coat behind my back.'
  if(S.cycle)return 'I came back with my hand still cupped around the place where the phone had been.'
@@ -11549,7 +11849,8 @@ function destination(){
  if(S.evidence)return ['Return field',0,1]
  if(!S.beamPower)return ['Beam relay',5.35,6.74]
  if(inFlood()&&!S.futureDry)return ['Siphon',-5.68,6.74]
- if(inSolar()&&!S.shadeFit)return ['Sun shield',5.35,-3.58]
+ if(inFlood()&&!S.datumPlug)return ['Siphon',-5.68,6.74]
+ if(inSolar()&&(!S.shadeFit||!S.wick))return ['Sun shield',5.35,-3.58]
  if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
  return ['Fracture archive',-5.35,-4.1]
 }
@@ -11587,6 +11888,7 @@ function annotations(){
    }
    if(S.boarded)return say('pilot','Her train is still two centuries away. The instruments at the helm are waking up.')
    if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   if(S.cast&&!driven())return say('unloaded','The wheel is still turning, but the pump has fallen silent. The gauges have shifted.')
    if(S.fabricated)return say('head','The whole room smells of hot oil.')
    if(assemblyOpen()){
      return say('bed'+S.cycle,S.cycle?'Her voice is fading. I can still hear the train.':'Father stood here once. His hands left dark patches on the brass.')
@@ -11595,7 +11897,7 @@ function annotations(){
    if(S.shellFit)return say('sill','The hull is carrying its own weight. The roof can come down.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
    if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
-   if(S.cast)return say('cast','The casting has reached the journal bench. Father used this ring to steady the drive.')
+   if(S.cast)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')
    if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
    if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
    return say('start',opening)
@@ -11635,7 +11937,7 @@ function showNotebook(){
  $('edition').textContent='Passage '+(S.cycle+1)+'  /  '+dates[S.era]
  $('imprint').setAttribute('aria-hidden','false')
  $('imprint').setAttribute('aria-label',dates[S.era])
- const carried=[S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
+ const carried=[S.wick===1&&'capillary comb',S.datumPlug===1&&'pressure recorder',S.castCollected&&!S.rimLoaded&&!S.ringTrue&&'cast rim',S.rimTaken&&!S.ringTrue&&'trued ring',S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
  $('log').textContent=logEntry()+(carried.length?' · Carrying '+carried.join(' and '):'')
  $('entries').textContent=letter()
  for(const button of document.querySelectorAll('#leaves [data-leaf]'))button.onclick=()=>openLeaf(button.dataset.leaf)
@@ -11691,7 +11993,7 @@ function allowed(i){
  if(S.era==='home')return i===window.presentIndex
  if(i===window.returnIndex)return restored()&&Math.hypot(eye.x,eye.z-1)<=3.16
  if(restored())return false
- return i===window.archiveIndex&&window.salvaged()||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
+ return i===window.archiveIndex&&(window.salvaged()||inFlood()&&S.datumPlug===1)||inSolar()&&[window.shadeIndex,window.cellIndex].includes(i)||inSignal()&&i===window.opticsIndex||inFlood()&&i===window.tideIndex
 }
 function validControl(c){return allowed(c.station)&&(!S.coreFit||c.station!==4||c.id==='enter')&&(!c.enabled||c.enabled())&&c.objs.some(visible)}
 const range=c=>c.id==='returnOrb'?3.5:c.id==='enter'?4.4:8.4
@@ -11707,13 +12009,14 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['raceSeat','fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
  q.settle=0
 }
 function selectable(c){
+ if(c.id==='raceSeat'&&inspection)return false
  if(c.lens||inspection?.recess){
    if(inspection&&inspection.recess!==c.lens)return false
    if(c.lens&&!inspection&&(eye.x-c.lens[6])*Math.sign(c.lens[3])<0)return false
@@ -11726,6 +12029,21 @@ function selectable(c){
 function pick(x,y,hits,touch=false){
  if(jump||previewing)return
  hits=hits||rayHits(x,y)
+ if(S.boarded){
+   let nearest,limit=touch?27:12
+   for(const c of controls)if(c.station===cabinIndex&&validControl(c)){
+     const dist=project(grip(c)).distanceTo(new T.Vector2(x,y))
+     if(dist<limit){nearest=c;limit=dist}
+   }
+   if(nearest)return nearest
+ }
+ if(inspection?.dockFace&&S.shellFit&&S.rimTaken&&!S.ringTrue&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
+   return controls.find(c=>c.id==='raceSeat'&&validControl(c))
+ }
+ if(inspection?.station===window.shadeIndex){
+   const shuttle=controls.find(c=>c.id==='weave')
+   if(shuttle&&selectable(shuttle)&&project(grip(shuttle)).distanceTo(new T.Vector2(x,y))<(touch?19:10))return shuttle
+ }
  let best,limit=Infinity,wall=false
  for(const h of hits){
    let o=h.object
@@ -11770,6 +12088,7 @@ function sightline(){
  // The governor has a different load after casting. An open cabinet
  // doesn't mean its pressure supply is ready.
  const governor=()=>bay(0,names[0],specs[0].views[1].at)
+ if(S.cast&&!S.castCollected)return bay(2,'Casting bail',[6.75,2.63,-2.58])
  if(!driven()){
    if(S.trip)return bay(0,names[0],gripPositions.reset())
    if(pressureOK()&&speedOK())return bay(0,names[0],grip(controls.find(c=>c.id==='feed')).toArray())
@@ -11790,7 +12109,8 @@ function sightline(){
    [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
-   [S.cast&&!S.ringTrue,['ringRail','spin','padL','padR','raceSeat'],'Bearing race',[-1.85,1.14,3.12]],
+   [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-1.94,1.52,2.14]],
+   [S.cast&&!S.ringTrue,['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'],'Bearing race',[-6.88,1.14,-.62]],
    [S.weight&&!S.weightHung,['counter'],'Counterweight',[-3.94,1.46,.59]],
    [S.canopyFit&&S.seatFit&&S.visor>.04,['hatch'],'Pressure glass',[1.05,1.85,2.48]]
  ]
@@ -11901,7 +12221,7 @@ function inspectField(i,p,c){
    return [S.travel*.5+.42,2.29,1.92,3.68,4.29,1.25,.9]
  }
  if(i===4&&c){
-   if(['ringRail','padR','padL','spin','raceSeat'].includes(c.id))return [-2.15,1.13,3.2,4.15,1.71,.35]
+   if(['fitbrakeCam','loadRim','ringRail','padR','padL','spin','takeRim'].includes(c.id))return [-6.88,1.13,-.57,3.75,1.71,.35]
    if(c.id==='counter')return [-3.94,1.95,.68,1.42,2.31,.39]
    if(c.id==='canopy')return [0,2.95,1.92,5.23,2.97,1.11]
    if(c.id==='keel')return [-1.68,.63,1.81,5.17,1.34,.61]
@@ -11952,18 +12272,20 @@ const faces={
  Rear:()=>[0,1.85,-4.6,pi,4.3,6.4,-.8],
  Pilot:()=>[0,1.75,1.2,pi,2.15,3.32,2.69],
  Front:()=>[0,2.02,6.45,0,4.56,6.3,2.82],
- Bearing:()=>[-1.92,1.17,6,0,2.66,4.62,3.32],
+ Cast:()=>[6.7,1.96,-.29,0,2.84,3.42,-2.41],
+ Bearing:()=>[-6.88,1.23,2.39,0,2.66,4.32,-.55],
  Ballast:()=>[-1.68,.84,4.65,0,2.2,5.2,2.13],
  Counterweight:()=>[-3.94,1.82,3.4,0,3.1,2.4,.85]
 }
 function partFace(id){
  if(['dieRear','dieFront','dieSlide','casting'].includes(id))return 'Clamps'
+ if(id==='takeCast')return 'Cast'
  if(id==='ladle')return 'Crucible'
  if(id==='traverse')return 'Beam'
- if(['hoistLine','brakeLine','clevis','fithaulDog','fitbrakeCam'].includes(id))return 'Lines'
+ if(['hoistLine','brakeLine','clevis','fithaulDog'].includes(id))return 'Lines'
  if(id==='fin1')return 'Rear'
  if(dockGrips.has(id))return 'Front'
- if(['ringRail','spin','padL','padR','raceSeat'].includes(id))return 'Bearing'
+ if(['fitbrakeCam','loadRim','ringRail','spin','padL','padR','takeRim'].includes(id))return 'Bearing'
  if(id==='keel')return 'Ballast'
  if(id==='counter')return 'Counterweight'
 }
@@ -11982,7 +12304,7 @@ function nextFace(q){
  if(q.station===2)return S.cast?null:q.face==='Clamps'?'Crucible':'Clamps'
  if(['Beam','Lines'].includes(q.face)&&!S.dock)return q.face==='Beam'?'Lines':'Beam'
  if(q.face==='Pilot')return 'Front'
- if(q.face==='Front'&&S.canopyFit&&S.seatFit&&S.visor>.04&&S.ringTrue&&!S.fabricated)return 'Pilot'
+
  const list=['Front','Rear','Counterweight','Ballast','Bearing']
  for(let n=1;n<list.length;n++){
    const f=list[(list.indexOf(q.face)+n)%list.length]
@@ -12062,8 +12384,8 @@ function reveal(i,event){
    inspection.field='catch'
    playAngles([['catch',.65]])
  }else if(event==='pour'){
-   setFace(inspection,"Crucible")
-   playAngles([[[7.66,2.12,-2.76,4.17,3.95,.49,.9],.74]])
+   setFace(inspection,"Cast")
+   releaseView={name:'casting',start:clock}
  }else if(event==='pressure'){
    inspection.driveStart=clock
    playAngles([[[-3.74,2.036,-3.78,2.206,2.33,.334,.886],.57,1.21],
@@ -12140,7 +12462,7 @@ function arrive(){
 }
 function back(){
  if(drag||jump)return
- if(releaseView){stopTransition();view(0)}
+ if(releaseView)return
  if(transitPass.active)stopTransition()
  if(!$('info').hidden){$('info').hidden=true;return}
  if(inspection&&!S.boarded){
@@ -12184,7 +12506,7 @@ function confirmReset(id,label,action){
 confirmReset('reset','Restart chapter',()=>{replacing=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
 window.onkeydown=e=>{if(S.premonition||window.halted)return;if(!$('info').hidden){if(e.key==='Escape')closeBook();return}if(e.key==='Escape'&&(inspection||S.boarded)){back();return}if(inspection&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;if(lockedView()&&!inspection)return;keys[e.code]=1;if(e.key==='Escape'){if(window.storyHost&&$('info').hidden&&!inspection&&Math.abs(zoom-1)<.005&&!S.boarded)window.storyHost.pause();else back()};if(e.code==='KeyF'&&!e.repeat)zoom>1.01?resetLook():aimAt(eye.clone().addScaledVector(cam.getWorldDirection(V()),2))}
 window.onkeyup=e=>keys[e.code]=0
-window.onblur=()=>{drag?.c?.end?.();keys={};stickOwner=null;stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
+window.onblur=()=>{drag?.c?.end?.(true);keys={};stickOwner=null;stick=[0,0];drag=null;touches.clear();pinch=null;if(!replacing)save()}
 let joystick=$('pad'),stickOwner=null
 joystick.onpointerdown=e=>{if(filmActive()||lockedView()||stickOwner!==null)return;stickOwner=e.pointerId;stopTransition();joystick.setPointerCapture(e.pointerId);joystick.onpointermove(e)}
 joystick.onpointermove=e=>{if(e.pointerId!==stickOwner||!joystick.hasPointerCapture(e.pointerId))return;if(lockedView())return;let r=joystick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.max(r.width*.33,Math.hypot(x,y));stick=[x/l,y/l];$('nub').style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.width*.31+'px)'}
@@ -12230,7 +12552,7 @@ canvas.onpointerdown=e=>{
  d.center=origin(c);d.axis=vec(c.axis||[0,0,1]).normalize();d.value=c.get();d.original=d.value
  if(c.kind==='pull'){
   d.direction=project(d.center.clone().addScaledVector(d.axis,.25)).sub(project(d.center)).multiplyScalar(4)
-  if(inspection?.face==='Pilot'&&c.id==='hatch')d.direction.set(-innerWidth*.27,0)
+  if(inspection?.dockFace&&c.id==='hatch')d.direction.set(innerWidth*.19,0)
   else if(inspection?.dockFace&&c.id==='couch')d.direction.set(0,-innerHeight*.23)
   else if(d.direction.length()<28)d.direction.set(0,-Math.sign(d.axis.z||1)*95)
  }else{
@@ -12258,7 +12580,7 @@ canvas.onpointermove=e=>{
  if(!d){if(e.pointerType==='mouse'&&clock-lastHover>.05){lastHover=clock;let c=pick(x,y);canvas.style.cursor=c?'grab':'move';}return}
  if(e.pointerId!=null&&e.pointerId!==d.pointer)return
  let dx=x-d.x,dy=y-d.y
- if(Math.hypot(dx,dy)>(d.touch?(d.c||lockedView()?11:5):4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
+ if(Math.hypot(dx,dy)>(d.touch?(d.c||lockedView()||(d.onMachine&&stickOwner===null)?11:5):4)){d.moved=true;if(d.reading){d.reading=false;peekName()}}
  if(!d.c){
    if(!d.moved||inspection||S.boarded||d.onMachine&&!d.touch)return
    yaw=d.yaw-dx*.0042/zoom;pitch=cl(d.pitch-dy*.0042/zoom,-1.41,1.41);return}
@@ -12309,7 +12631,7 @@ function release(e){
  if(c){
    remember(c.station)
    if(tap)c.tap?.()
-   c.end?.()
+   c.end?.(e.type==='pointercancel')
    if(c.get&&Math.abs(c.get()-d.original)>.01||c.tap||c.kind==='hold')S.used[c.id]=true
    floorTap=null
    save()
@@ -12378,7 +12700,7 @@ function valid(a,b){
  if((Math.max(0,Math.abs(a)-offset)/2.50)**2+((b-(S.dock?1:-.19))/1.94)**2<1)return false
  if(S.weight&&!S.canopyFit&&Math.hypot(a+3.94,b-.52)<.49)return false
  if(S.canopyFit&&S.visor>.8&&a<-.27&&a> -2.51&&b>1.7&&b<3.03)return false
- if(S.cast&&!S.ringTrue&&a> -4.12&&a<-.22&&b>2.73&&b<3.55)return false
+ if(!S.rimTaken&&!S.ringTrue&&a> -8.48&&a< -5.21&&b> -1.13&&b< -.29)return false
  return !((b<-3.02&&a< -3.2)||(b<-2.14&&a>3.66)||Math.hypot(a,b-1)<2.09||
   !S.dock&&(Math.hypot(a-3.74,Math.abs(b-1)-.76)<.42||S.cable<1.65&&Math.hypot(a-S.travel*.5,b-1)<1.18))
 }
@@ -12435,7 +12757,29 @@ const transitRail=[
 // In world metres. Each setup records a physical event from a chosen
 // sightline. No part or moving hand is a camera target. Two setups at
 // different locations can meet on a mechanical impact without a fly-through.
+window.raceChase=()=>{
+ if(inspection?.station===5&&!releaseView&&!jump)releaseView={name:'race',start:clock}
+}
 const releaseShots={
+ casting:{end:2.87,out:.46,frames:[[
+   [.29,7.54,2.51,-1.61,6.51,1.52,-3.14,46,-.04],
+   [.97,7.84,2.48,-1.35,6.57,2.23,-2.68,43,0],
+   [1.85,7.24,2.64,-.66,6.75,2.48,-2.55,42,.025],
+   [2.51,6.68,2.51,-.31,6.75,2.11,-2.58,45,0]
+ ]]},
+ race:{end:5.45,out:.58,frames:[[
+   [.25,-7.25,1.47,4.67,-7.76,1.2,6.66,44,.023],
+   [.76,-7.62,.93,4.92,-7.72,.55,6.3,40,.01],
+   [1.36,-7.64,.57,5.09,-7.9,.16,6.34,41,0]
+ ],[
+   [1.37,-7.13,.84,5.84,-8.08,.06,4.31,54,-.055],
+   [2.15,-7.57,.72,4.05,-8.42,.06,2.68,56,-.024],
+   [2.93,-7.56,.76,.31,-8.41,.07,-1.19,52,.025],
+   [3.48,-7.19,1.05,-.84,-7.83,.14,-2.99,55,.035],
+   [4.16,-6.13,1.47,.13,-5.89,1.34,-4.2,62,0],
+   [4.88,-5.62,2.93,1.64,-5.62,2.52,-4.36,63,0]
+ ]]},
+
  unship:{end:4.08,out:.58,frames:[[
    [.28,1.82,1.24,3.25, .67,.766,1.70, 44,-.03],
    [1.13,2.49,1.57,4.81, .39,1.49,1.82, 53,-.015],
@@ -12482,16 +12826,53 @@ function faceReturn(){
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
+ if(releaseView.link){releaseView.link.removeFromParent();releaseView=null;return}
  if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
+ if(name==='casting'){window.finishCasting?.();releaseView=null;return}
+ if(name==='race'){releaseView=null;return}
  if(name!=='transfer'){
    podCycle.finish(name)
    sfx('podStop',4)
  }
  releaseView=null
 }
+// Follow the live carrier signal around the aperture, without moving
+// the player or changing the destination machine's working state.
+const tracerMaterial=flat(0x97faff),thermalMaterial=flat(0xffbd63)
+function chase(heat){
+ if(releaseView||jump||!inspection)return
+ const x=inFlood()?5.35:-5.52
+ const knots=heat?[[7.69,2.455,-3.06],[7.12,3.96,-2.58],[4.63,4.28,-1.87],[2.53,3.98,.51],[x*.35,3.95,2.34],[x,3.62,4.97],[x-1.62,3.506,6.32]]:
+ [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-5.35,.35,-3.24],[-5.35,1.35,-3.79]]
+ const curve=new T.CatmullRomCurve3(knots.map(k=>V(...k)))
+ const link=group(scene),tip=ball(link,heat?thermalMaterial:tracerMaterial,0,0,0,.074)
+ glow(tip,0,0,0,1.02,heat?0xffab44:0x42d4ff)
+ const wake=Array.from({length:18},(_,i)=>ball(link,tip.material,0,0,0,.05-i*.0026))
+ releaseView={name:'relay',start:clock,curve,tip,wake,link,heat}
+ sfx('chime',heat?2:0,.52)
+}
+window.datumChase=()=>chase(false)
+window.wickChase=()=>chase(true)
 function frameRelease(){
  if(!releaseView)return
  const {name,start}=releaseView,shot=releaseShots[name],t=clock-start
+ if(releaseView.link){
+   if(t>=5.9||S.era!=='future'||jump){clearRelease();return}
+   const {curve,tip,wake,heat}=releaseView
+   const u=easeLens(cl((t-.48)/4.14,0,1))
+   curve.getPointAt(u,tip.position)
+   wake.forEach((o,i)=>{const v=u-.006*(i+1);o.visible=v>0&&t<4.8;curve.getPointAt(Math.max(0,v),o.position)})
+   const old=cam.position.clone(),rot=cam.quaternion.clone()
+   const k=easeLens(cl(t/.64,0,1))*easeLens(cl((5.9-t)/1.1,0,1))
+   const pos=curve.getPointAt(Math.max(0,u-.105))
+   pos.x+=1.18*sin(pi*u)
+   pos.z+=(heat?1:-1)*1.62*cos(pi*u)
+   pos.y+=heat?-.45:.74
+   cam.position.copy(pos);cam.lookAt(tip.position);cam.rotateZ(.055*sin(t*2.28))
+   cam.position.lerp(old,1-k);cam.quaternion.slerp(rot,1-k);cam.fov+=(48-cam.fov)*k
+   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('latch',heat?2:0,.69)}
+   return
+ }
  if(name==='signal'){
    if(t>=7.9||jump||!restored()){releaseView=null;return}
    if(t<3.45)return
@@ -12629,7 +13010,14 @@ function view(dt){
  frameStation(dt);pressLens(dt)
  // Bring both pulleys into view even when the player worked close to the gauges.
  if(inspection?.driveStart!=null){
-   const t=easeLens(cl((clock-inspection.driveStart-1.55)/1.06,0,1))
+   const elapsed=clock-inspection.driveStart
+   // Cut to the receiving end during the actual pressure stroke.
+   if(elapsed>.63&&elapsed<1.9){
+     if(S.cast){cam.position.set(-6.23,1.27,-.19);cam.lookAt(-8.63,.48,1.62)}
+     else{cam.position.set(-2.6,1.55,3.7);cam.lookAt(-3.35,.53,1)}
+     cam.fov=51
+   }
+   const t=easeLens(cl((elapsed-1.55)/1.06,0,1))
    cam.position.lerp(V(-5.62,2.93,1.64),t)
    cam.quaternion.slerp(new T.Quaternion(),t)
    cam.fov+=(360/pi*Math.atan(Math.max(6.24,6.72/cam.aspect)/10.12)-cam.fov)*t

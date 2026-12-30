@@ -1,71 +1,28 @@
-// The title plate is the transport clock. Keep the room under the menus,
-// but never leave its sources playing underneath either chapter.
+// One transport across the launcher and both game frames. A cold web
+// launch may require a gesture. Android permits playback from launch.
 function titleRoom(landing){
- let ctx,bus,air,casework,detail,lastBay
- function layer(hz,q,side){
-  const buffer=ctx.createBuffer(1,96000,24000),d=buffer.getChannelData(0)
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
-  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
-  const pan=ctx.createStereoPanner()
-  pan.pan.value=side;gain.gain.value=0
-  filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q
-  src.buffer=buffer;src.loop=true
-  src.connect(filter).connect(gain).connect(pan).connect(bus);src.start()
-  return {filter,gain:gain.gain,pan:pan.pan}
- }
- const audible=()=>library.sound&&!landing.hidden&&!document.hidden&&!frame
- function sync(){
-  if(!audible()){
-   if(ctx){const old=ctx;ctx=null;old.close().catch(()=>{})}
-   return
+ const score=new Audio('data:audio/mpeg;base64,@SCORE@')
+ score.loop=true
+ let pending=false,blocked=false
+ function sync(event){
+  const later=window.foldHost
+  const title=!frame&&!later
+  const gain=title?.51:later?(later.musicLevel??.42)*.52:.23
+  if(document.hidden||!library.sound||paused||!gain){
+   score.pause();return
   }
-  try{
-   if(!ctx){
-    ctx=new AudioContext()
-    bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)
-    air=layer(284,.8,-.42);casework=layer(141,10,.15);detail=layer(1350,1,.39)
-    lastBay=null
-    bus.gain.setTargetAtTime(1,ctx.currentTime,.32)
-    follow(performance.now()/1000)
-   }
-   if(ctx.state!=='running')ctx.resume().catch(()=>{})
-  }catch{if(ctx)ctx.close().catch(()=>{});ctx=null}
- }
- function follow(t){
-  if(!ctx)return
-  const bay=landing.dataset.bay||backdrop(playing()?.state),now=ctx.currentTime,moving=library.motion
-  const set=(p,v,tau=.14)=>p.setTargetAtTime(v,now,tau)
-  const state=playing()?.state
-  const flooded=bay==='well'||(bay==='glass'&&state?.incident?.wet&&!state.futureDry)
-  const phase=bay==='crossing'?t*.037*Math.PI*2:t*.76
-  if(lastBay!==bay){
-   lastBay=bay
-   set(air.filter.frequency,flooded?440:bay==='works'?352:251)
-   set(casework.filter.frequency,({pod:147,crossing:105,works:173,well:122,glass:214})[bay])
+  // The title reprises the opening phrase. Let it continue into the game.
+  if(title&&score.currentTime>=26)score.currentTime=0
+  score.volume=gain*(title?Math.min(1,Math.max(0,(26-score.currentTime)/2)):1)
+  if(event?.isTrusted)blocked=false
+  if(score.paused&&!pending&&!blocked){
+   pending=true
+   score.play().catch(e=>{blocked=e.name==='NotAllowedError'}).finally(()=>pending=false)
   }
-  set(air.gain,.069+(moving?.014*Math.sin(phase):0))
-  set(casework.gain,(flooded?.062:.158)+(moving?.036*Math.cos(phase):0))
-  set(casework.pan,moving&&bay==='crossing'?.58*Math.cos(phase):.15)
-  let level=0,hz=1370
-  if(moving){
-   if(bay==='pod'){
-    const cycle=t%7.7
-    if(cycle<.79)level=.055*Math.max(0,Math.sin(cycle*34))
-   }else if(flooded){
-    hz=895;level=.023*(1-(t*.23% .2)*5)
-   }else if(bay==='works'){
-    hz=630;level=.021+.01*Math.sin(t*6)
-   }else if(bay==='glass'){
-    hz=840;level=.018*Math.sin(Math.PI*(t*.36%1))
-   }
-  }
-  set(detail.filter.frequency,hz)
-  set(detail.gain,level,.023)
  }
- for(const e of ['pointerdown','touchend','keydown'])document.addEventListener(e,sync,{capture:true,passive:true})
- document.addEventListener('visibilitychange',sync)
- new MutationObserver(sync).observe(landing,{attributes:true,attributeFilter:['hidden']})
- return {sync,follow}
+ for(const e of ['pointerdown','touchend','keydown','visibilitychange'])document.addEventListener(e,sync,{capture:true,passive:true})
+ setInterval(sync,150)
+ return {sync}
 }
 // No extra time travel controls on the title. Reflect only the current save.
 // Keep outcomes concealed until a crossing has actually been witnessed.
@@ -117,7 +74,7 @@ function illuminate(){
   ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
  }
  function paint(t){
-  room.follow(t)
+
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.setTransform(scale,0,0,scale,x,y);ctx.globalCompositeOperation='screen'
   const gold='255,128,22',ice='87,226,255'

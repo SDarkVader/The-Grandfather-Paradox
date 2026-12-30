@@ -57,10 +57,11 @@ function witness(p,x,y,z,read,colour,armed=()=>true){
   tongue.position.y=.46*Math.tanh(read()*6)
  })
 }
-const lock={station:null,t:-1}
+const release=window.ronLock
+const stock={lockPart:stations[8].component}
 function drag(key,couple){
  const adjust=(h,x,y)=>{
-  const c=C();if(lock.station)return
+  const c=C();if(release.on)return
   if(h.base==null){h.base=c[key];h.sx=x;h.sy=y}
   const v=clamp(h.base+(x-h.sx)/max(120,W*.34)-(y-h.sy)/max(160,H*.5))
   const d=v-c[key];c[key]=v
@@ -80,19 +81,32 @@ function releaseMachine(st,ready,onDone,doneAlready){
   if(m.rel>=1&&m.t<0)return
   if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6)
 
-   if(m.t>=6){m.rel=1;m.t=-1;lock.station=null;onDone();save();pulse(262,.7,.09,1.5)}
+   if(m.t>=6){m.rel=1;m.t=-1;release.on=false;release.skip=null;onDone();save();pulse(262,.7,.09,1.5)}
    return}
-  if(ready()){m.dwell+=dt;if(m.dwell>3.5){m.t=0;lock.station=st;pulse(164,1.4,.1,1.8)}}
+  if(inspect===st&&!release.on&&ready()){
+   m.dwell+=dt
+   if(m.dwell>3.5){
+    m.t=0;release.on=true;release.skip=()=>{m.t=6}
+    focusStation(st);pulse(164,1.4,.1,1.8)
+   }
+  }
   else m.dwell=max(0,m.dwell-dt*1.5)
  })
  return m
 }
 function earnHand(st,obj,stateKey,next,onTake){
+ stock[stateKey]=obj
  hand(st,obj,()=>C()[stateKey]===1,(h,x,y)=>{
   if(h.used)return;h.used=true
-  C()[stateKey]=next;C().sel=stateKey;s.ron.heldSel='';if(onTake)onTake()
+  C()[stateKey]=next;C().sel=stateKey;s.ron.heldSel='';s.ch3.sel='';if(onTake)onTake()
   pulse(220,.5,.08,1.6);save()
  },.17)
+}
+// Same geometry in the cradle and in the receiving socket on reload.
+function insert(g,key,y,scale,fitted){
+ const part=stock[key].clone()
+ part.position.set(0,y,.21);part.scale.setScalar(scale);g.add(part)
+ updates.push(()=>{part.visible=!!fitted()})
 }
 /* chapter II inventory tray (above expansion tray, always visible) */
 const tray2=document.createElement('div')
@@ -175,10 +189,10 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
  const p=tesla.p
  panel(p,ironP,0,1.5,-.55,6.4,3.2,.5,.2)
  label(p,0,3.42,-.25,1.7,.28,'1893')
- const folds=[]
+ const bank=group(p,-.61,.55,.1),folds=[]
  for(let i=0;i<5;i++){
-  const g=group(p,-2.2+i*1.1,.55,.1)
-  const tri=mesh(g,new T.CylinderGeometry(.62,.62,1.9,3,1),i%2?copperP:brassP,0,.95,0)
+  const g=group(bank,(i-2)*.82,0,0)
+  const tri=mesh(g,new T.CylinderGeometry(.40,.40,1.9,3,1),i%2?copperP:brassP,0,.95,0)
   tri.rotation.y=i*.4;folds.push(g)
  }
  const coil=group(p,2.35,0,.15)
@@ -199,8 +213,10 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
  const m=releaseMachine(tesla,()=>C().tine===0&&coh()>.93,()=>{C().tine=1},C().tine>=1)
  witness(p,-3,.99,.37,()=>C().fold-.62,tealG)
  witness(p,3,1.98,.58,()=>C().res-.41,amberG)
- const cF=hand(tesla,folds[2],()=>C().tine===0,drag('fold',d=>{C().res=clamp(C().res+d*.42)}),.22)
+ const cF=hand(tesla,bank,()=>C().tine===0,drag('fold',d=>{C().res=clamp(C().res+d*.42)}),.22)
  const cR=hand(tesla,coil,()=>C().tine===0,drag('res',d=>{C().fold=clamp(C().fold-d*.18)}),.22)
+ cF.anchor=()=>tesla.point(-.61,1.5,.1)
+ cR.anchor=()=>tesla.point(2.35,1.5,.15)
  cF.view={camera:[-1.4,2.1,3.6],aim:[-.4,1.3,0],angle:44}
  cR.view={camera:[3.4,2.3,3.4],aim:[2.35,1.7,0],angle:44}
  earnHand(tesla,tineObj,'tine',2)
@@ -239,13 +255,12 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
  panel(catBox,paleP,0,0,-.25,1.7,1.3,.4,.14)
  const catLid=panel(catBox,darkP,0,0,.05,1.5,1.1,.1,.08)
  const catOrb=mesh(catBox,new T.IcosahedronGeometry(.26,1),amber,0,0,.15)
- const sockets={}
  for(const [key,x] of [['vane',-3.6],['tine',3.6]]){
   const g=group(p,x,.95,.2)
   panel(g,darkP,0,0,-.18,1.05,1.5,.34,.12)
   mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='vane'?brassP:steel,0,.25,.12)
   box(g,key==='vane'?amberG:seaG,0,-.45,.05,.5,.06,.05)
-  sockets[key]=g
+  insert(g,key,.25,.69,()=>C()[key]===3)
   hand(dil,g,()=>C()[key]===2,(h)=>{
    if(h.used)return;h.used=true
    if(C().sel===key){C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
@@ -320,6 +335,7 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
   mesh(g,new T.TorusGeometry(.33,.07,8,28),d.mat,0,.3,.1)
   box(g,d.glowM,0,-.5,.04,.48,.06,.05)
   d.g=g
+  if(!d.decoy)insert(g,d.key==='lockRing'?'ring':d.key,.3,d.key==='lockRing'?.67:.86,()=>C()[d.key])
   hand(lockSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
    if(h.used)return;h.used=true
    if(d.decoy){rejectT=clock;rejectX=d.x;pulse(74,.34,.09)}

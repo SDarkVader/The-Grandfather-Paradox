@@ -171,10 +171,11 @@
   // on the right. Changing the draw range extends the arc without scaling metal.
   const lift=group(forge,X,Y+.057,Z)
   const bronze=mat(0xe5a53a,67)
-  // Raise the casting clear, tip it upright about the bail and lower
-  // it into the transfer bed. Reloading a completed process parks it.
-  let castingTime=S.cast?1:0,winch=cool()&&!S.cast?1:0
-  window.castOnRail=!!S.cast
+  // The hook keeps the casting until the player takes it.
+  init({castCollected:!!S.cast})
+  let castingTime=S.cast?1:0,winch=cool()&&!S.castCollected?1:0
+  window.finishCasting=()=>{if(S.cast)castingTime=1}
+  window.castOnRail=!!S.castCollected
   // The trunnion at the end of the bail stays under the falls throughout
   // the tip. The bridge runs to the open well beside the edge of the bed.
   const railY=4.52,well=2.816,lineZ=Z+.565
@@ -238,6 +239,9 @@
       }
     },end:()=>{if(!S.cast)S.extract=0;else if(!castingTime)reveal(F,'pour')}
   })
+  bind(eye,{station:F,id:'takeCast',name:'Casting bail',kind:'tap',
+    enabled:()=>S.cast&&!S.castCollected&&castingTime===1,
+    tap(){S.castCollected=window.castOnRail=true;sfx('keeper',F,.76);announce('Cast rim · carried')}})
   // A ballistic stream. Both ends are rebuilt in metre space as the wrist turns.
   const strandGeometry=new T.BufferGeometry(), strands=18, facets=6
   const point=new T.BufferAttribute(new Float32Array((strands+1)*facets*3),3)
@@ -534,9 +538,9 @@
       const prev=castingTime
       castingTime=Math.min(1,castingTime+dt*.39)
       if(prev<.64&&castingTime>=.64)sfx('keeper',F,.69)
-      if(prev<1&&castingTime===1)sfx('heavy',F,.59)
+      if(prev<1&&castingTime===1)sfx('latch',F,.59)
     }
-    lift.visible=S.bronze>0&&castingTime<1
+    lift.visible=S.bronze>0&&!S.castCollected
     eye.visible=cool()
     const travel=(start,duration)=>{
       const t=cl((castingTime-start)/duration,0,1)
@@ -546,10 +550,10 @@
     const lower=travel(.66,.34)
     lift.rotation.x=-tiltRing*pi/2
     const ct=cos(lift.rotation.x),st=-sin(lift.rotation.x)
-    lift.position.x=X+(well-X)*feedOut
+    lift.position.x=X+.24*feedOut
     lift.position.z=lineZ-.565*ct+.227*st
-    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-3.36*lower
-    winch=cl(winch+dt*(cool()&&castingTime<1?1.48:-.88),0,1)
+    lift.position.y=Y+.057+S.extract+.44*rise+.47*st-.34*lower
+    winch=cl(winch+dt*(cool()&&!S.castCollected?1.48:-.88),0,1)
     const endY=lift.position.y+.565*st+.227*ct
     const slack=.232+(railY-endY-.232)*winch*winch*(3-2*winch)
     truck.position.x=lift.position.x
@@ -559,7 +563,7 @@
       line.position.y=-(slack+.056)*.5
       line.scale.y=slack-.18
     }
-    window.castOnRail=castingTime===1
+    window.castOnRail=!!S.castCollected
     // Cold metal retains a warm brass finish. Its colour changes continuously.
     bronze.emissive.setRGB((1-S.cured)*1.25,(1-S.cured)*.29,(1-S.cured)*.012)
     for(const arc of fronts)arc.geometry.setDrawRange(0,Math.floor(S.bronze*80)*60)
@@ -584,6 +588,7 @@
     })
   }
   function status(){
+    if(S.cast&&!S.castCollected)return "The casting hangs from the bail."
     if(S.cast)return 'The empty mould bears the imprint of the new drive ring.'
     if(bleed>0)return 'The reject trough is open. The ladle refills at its upright stop.'
     if(cool())return open()?'The ring rests loose on the ejector bed.':'The bronze has contracted. The dogs are free again.'

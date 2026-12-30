@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   if(multi){await send('Start',mid,[45,80]);await send('Move',mid,[66,69]);assert.equal(await E(()=>drag?.c?.id),id)}
   await send('Move',z);await tick();await send('End');await tick()
  }
- await p.addInitScript(s=>{window.requestAnimationFrame=()=>0;window.workbench=s},{...require('../bench.json'),ringTrue:false,raceReady:true,canopyFit:false,roofDrop:0,visor:1.72})
+ await p.addInitScript(s=>{window.requestAnimationFrame=()=>0;window.workbench=s},{...require('../bench.json'),ringTrue:false,raceReady:true,rimTaken:true,canopyFit:false,roofDrop:0,visor:1.72})
  await p.route('https://audit.invalid/',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('dist/Meridian-V.html')}))
  await p.goto('https://audit.invalid/')
  await tick()
@@ -36,7 +36,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await shot('rim')
  await stroke('raceSeat',.31,.1)
  assert(await E(()=>S.raceReady&&!S.ringTrue))
- await stroke('raceSeat',-.5,.38,true)
+ const delta=await E(()=>{const c=controls.find(c=>c.id==='raceSeat');return c.objs[0].getWorldPosition(V()).sub(grip(c)).toArray()})
+ await stroke('raceSeat',delta[0],delta[1],true)
  assert(await E(()=>S.ringTrue&&!S.raceReady))
  await tick();await shot('mounted')
  console.log('PASS drive rejection, touch ownership and seating')
@@ -47,8 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.keyboard.press('ArrowLeft')
  await p.locator('#pad').tap()
  assert(await E(()=>inspection?.face==='Front'))
- await p.locator('#workFace').tap();await tick()
- assert(await E(()=>inspection?.face==='Pilot'))
+ assert(await E(()=>nextFace(inspection)!=='Pilot'&&!validControl(controls.find(c=>c.id==='enter'))))
  await shot('pilot')
  for(const [width,height] of [[667,320],[1024,768],[882,360]]){
   await p.setViewportSize({width,height});await E(()=>resize());await tick()
@@ -56,9 +56,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert(x>15&&y>15&&x<width-15&&y<height-15,'clipped '+[width,x,y])
  }
  const [x,y]=await pt('hatch')
- await send('Start',[x,y]);await send('Move',[x-414,y]);await send('End');await tick()
+ await send('Start',[x,y]);await send('Move',[x+140,y]);await send('End');await tick()
+ assert(await E(()=>S.visor>.1&&S.visor<1.6))
+ const [u,v]=await pt('hatch')
+ await send('Start',[u,v]);await send('Move',[u+160,v]);await send('End');await tick()
  assert(await E(()=>S.visor===0));await shot('sealed')
- console.log('PASS focus retention, pilot reach at three sizes and touch closure')
+ console.log('PASS focus retention, exterior grip reach at three sizes and touch closure')
  await E(()=>{back();Object.assign(S,{era:'future',incident:{heat:.8,shock:1.2,drift:.6},cycle:0,evidence:false,negative:null});zone();eye.set(-5.35,2.56,.45)})
  await tick()
  await E(()=>inspect(archiveIndex,V(),controls.find(c=>c.id==='glassWest')));await tick();await shot('glass')

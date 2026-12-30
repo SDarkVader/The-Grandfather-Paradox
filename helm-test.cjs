@@ -36,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.screenshot({path:'/tmp/helm.png'})
  for(const [width,height] of [[1280,575],[667,320],[1024,768]]){
   await page.setViewportSize({width,height})
-  await page.evaluate(()=>{window.dispatchEvent(new Event('resize'));advance()})
+  await page.evaluate(()=>{resize();advance()})
   if(!await page.evaluate(()=>S.boarded)){await act('enter');await act('enter')}
   console.log(width,await page.evaluate(()=>['beltL','beltR','draw','clutch'].map(pt)))
   await act('beltL',.18);await act('beltR',.18);await act('draw',.36)

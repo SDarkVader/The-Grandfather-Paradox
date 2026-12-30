@@ -109,6 +109,20 @@
      if(side>0)wickLeaves.push(plate)
    }
  }
+ const receiver=group(p,drain[0],drain[1]+.286,.35)
+ for(const side of [-1,1]){
+   cyl(receiver,pearl,side*.208,.217,0,.036,.59)
+   cyl(receiver,blackGlass,side*.208,.5,0,.061,.058)
+ }
+ const comb=window.solarWick(receiver)
+ let press=0
+ bind(comb,{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
+   enabled:()=>inSolar()&&S.shadeFit&&S.wick===1&&!S.cellFit,
+   get:()=>press,set:v=>{press=cl(v,0,.46)},
+   end(cancelled){
+     if(!cancelled&&press>.394){S.wick=2;sfx('latch',0,.66);announce('Capillary comb · seated')}
+     press=0
+   }})
  batch(frame,true)
  // Moving magnetic yoke. The open bore deliberately leaves a clear sightline
  // onto the fluid and gives a visible air gap when the field loses its hold.
@@ -201,7 +215,7 @@
      }
      const atWick=Math.hypot(x-drain[0],y-drain[1])<.192
      const slow=Math.hypot(vx,vy)<.42
-     dwell=atWick&&slow&&S.shadeFit?dwell+h:0
+     dwell=atWick&&slow&&S.shadeFit&&S.wick===2?dwell+h:0
      if(dwell>.42){
        S.cellFit=true;held=false
        x=mx=drain[0];y=my=drain[1];vx=vy=0;place()
@@ -221,6 +235,8 @@
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
      if(!p.visible)return
+     comb.visible=S.wick>0
+     comb.position.y=S.wick===2?0:.46-press
      age+=dt
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}
      else if(!previewing)simulate(dt)
@@ -249,7 +265,7 @@
      }
      fieldLight.color.setHex(gap>.737?0xff6035:held?0xffffff:0x5affef)
      vein.color.setHex(cool?0x5bfff4:0xffac33)
-     wickLight.color.setHex(S.shadeFit?0x61ffe7:0xff592a)
+     wickLight.color.setHex(S.wick===2?0x61ffe7:0xff592a)
      hotFace.color.setHex(cool?0x5afdfa:0xff4c22)
      for(const g of hotTips)g.visible=!cool
      edge.color.setHex(cool?0xd3fffc:0xffebbf)

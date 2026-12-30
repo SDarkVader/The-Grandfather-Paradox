@@ -38,7 +38,7 @@ function refreshTray(){
  for(const k of held){
   const b=document.createElement('button')
   b.textContent=itemNames[k];b.style.cssText='position:static;min-height:42px;font:13px space;letter-spacing:.05em;'+(R().heldSel===k?'border-color:#fff3db;color:#fff3db':'')
-  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;s.ch2.sel='';traySig='';refreshTray();save()}
+  b.onclick=()=>{R().heldSel=R().heldSel===k?'':k;s.ch2.sel='';s.ch3.sel='';traySig='';refreshTray();save()}
   tray.appendChild(b)
  }
  tray.style.display=held.length?'flex':'none'
@@ -166,9 +166,10 @@ cAp.view={camera:[-2.2,1.9,2.6],aim:[-.6,1.2,-2.2],angle:46}
 cVn.view={camera:[0,1.5,2.2],aim:[0,.7,-2.2],angle:46}
 cBr.view={camera:[3.4,1.6,1.6],aim:[2.9,.6,-1.2],angle:46}
 /* collect component / decoy attempts */
-hand(outpost,component,()=>R().part===1||R().part===2,(h,x,y)=>{
+outpost.component=component
+hand(outpost,component,()=>R().part===1,(h,x,y)=>{
  if(h.used)return;h.used=true
- if(R().part===1){R().part=2;R().heldSel='ronPart';pulse(220,.5,.08,1.6);save()}
+ if(R().part===1){R().part=2;R().heldSel='ronPart';s.ch2.sel='';s.ch3.sel='';pulse(220,.5,.08,1.6);save()}
 },.16)
 decoys.forEach((g,i)=>{
  hand(outpost,g,()=>R().part===2,(h,x,y)=>{
@@ -187,11 +188,11 @@ updates.push(dt=>{
  r.stress+=(stressTarget-r.stress)*min(1,dt*.8)
  if(r.part<1&&r.stress>.96&&clock>=r.refractory){r.refractory=clock+6;r.stress=.55;pulse(58,.8,.1,.6);save()}
  const refractory=clock<r.refractory
- if(r.part<1&&coh>.93&&!refractory){dwell+=dt;if(dwell>4&&releaseT<0){releaseT=0;ronLock.on=true;pulse(164,1.4,.1,1.8)}}
+ if(r.part<1&&inspect===outpost&&coh>.93&&!refractory&&!ronLock.on){dwell+=dt;if(dwell>4&&releaseT<0){releaseT=0;ronLock.on=true;ronLock.skip=()=>{releaseT=7};focusStation(outpost);pulse(164,1.4,.1,1.8)}}
  else dwell=max(0,dwell-dt*1.5)
  let rel=0
  if(releaseT>=0){releaseT+=dt;rel=smooth(releaseT/7)
-  if(releaseT>=7&&r.part<1){r.part=1;r.secondary=1;ronLock.on=false;save();pulse(262,.7,.09,1.5)}}
+  if(releaseT>=7&&r.part<1){r.part=1;r.secondary=1;ronLock.on=false;ronLock.skip=null;save();pulse(262,.7,.09,1.5)}}
  if(r.part>=1)rel=1
  /* articulation follows state, never idle-spins */
  apertureL.position.x=-1.15-settle.ap*.95;apertureR.position.x=1.15+settle.ap*.95
@@ -204,8 +205,8 @@ updates.push(dt=>{
  cradleLidL.rotation.z=rel*.7;cradleLidR.rotation.z=-rel*.7
  component.visible=r.part<2
  component.rotation.y=rel*1.2
- gateL.position.x=-.85-rel*1.35;gateR.position.x=.85+rel*1.35
- gateGlow.material=rel>.5?white:tealGlow
+ gateL.position.x=-.85-smooth(lift)*1.35;gateR.position.x=.85+smooth(lift)*1.35
+ gateGlow.material=lift>.5?white:tealGlow
  flowGlow.material.opacity=.22+coh*.55
  flowGlow.scale.x=.6+settle.ap*1.1
  arcs.forEach(({arc,a},i)=>{
@@ -217,7 +218,7 @@ updates.push(dt=>{
  const rej=clamp(1-(clock-rejectT)/.7)
  decoys.forEach((g,i)=>{g.position.x=(i?3.9:-3.9)+(rejectSide===(i?1:-1)?rej*.22*(i?1:-1):0)})
  spill.intensity=5+coh*5;spill2.intensity=3+rel*6
- if(releaseT>=0&&ronLock.on&&typeof inspect!=='undefined'&&inspect!==outpost)focusStation(outpost)
+ if(r.part<1&&releaseT>=0&&ronLock.on&&typeof inspect!=='undefined'&&inspect!==outpost)focusStation(outpost)
 })
 
 /* rejected background dressing removed 2026-12-26: no slab towers/mountains/volcano near puzzle */

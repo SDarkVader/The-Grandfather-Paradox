@@ -9,7 +9,7 @@ try{
  await p.setContent(fs.readFileSync('dist/Meridian-V.html','utf8'))
  await p.evaluate(`window.step=(n)=>{for(let j=0;j<n;j++){clock+=1/60;for(let s of specs)s.tick(1/60);tickTime(1/60);tickHall(1/60);view(1/60)}scene.updateMatrixWorld(true)}
  const records=[[1,1,1],[1,2,0],[0,2,1],[0,0,1]].map((v,cycle)=>({...predictBuild(...v),cycle,witnessed:true,instrument:['survey','plates','heat','drift'][cycle]}))
- Object.assign(S,{era:'future',coreFit:true,cycle:4,incident:predictBuild(2,2,1),primed:true,receiver:1,records,negative:null,cellFit:true,shadeFit:true,beamPower:true,pastFixed:true})
+ Object.assign(S,{era:'future',coreFit:true,cycle:4,incident:predictBuild(2,2,1),primed:true,receiver:1,datumPlug:2,records,negative:null,cellFit:true,shadeFit:true,beamPower:true,pastFixed:true})
  zone()
  eye.set(-4.05,1.68,-.3);yaw=.33;pitch=.21;zoom=1.36;step(5);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true`)
  const run=e=>p.evaluate(e)

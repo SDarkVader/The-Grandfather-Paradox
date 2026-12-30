@@ -75,10 +75,11 @@ function tickTime(dt){
  bind(clip,{id:k,station:id,name:'Harness tongue',kind:'pull',axis:[-s,0,0],get:()=>S[k],set:n=>{if(!S.glassDraw)S[k]=cl(n,0,.176)},end:()=>{S[k]=S[k]>.151?.176:0;sfx(S[k]?'latch':'click',4)}})
  clip.name=k
  }
- let slide=group(cockpit,.333,0,.014)
- cyl(slide,scarlet,0,0,0,.016,.107,'x')
+ let slide=group(cockpit,.346,0,.068)
+ cyl(slide,scarlet,0,0,0,.023,.107,'x')
  for(let s of [-1,1])cyl(slide,brass,s*.05,0,0,.018,.013,'x')
- cyl(fascia,iron,.333,.034,-.013,.009,.403)
+ cyl(fascia,iron,.346,.004,.023,.009,.288)
+ cyl(slide,brass,0,0,-.025,.018,.055,'z')
  bind(slide,{id:'draw',name:'Canopy draw',station:id,kind:'pull',axis:[0,-1,0],get:()=>S.glassDraw,set:v=>{
  S.glassDraw=cl(v,0,belted()?.35:.24)
  },end:()=>{S.glassDraw=S.glassDraw>.324?.35:0;sfx(S.glassDraw?'heavy':'hiss',4)}})
@@ -132,7 +133,7 @@ function tickTime(dt){
      box(fascia,ink,.38*s,h,-.005,.017,.003,.004).rotation.z=.57*s
    }
    box(fascia,steel,s*.18,-.265,.004,.349,.011,.017)
-   box(fascia,brass,.333,.036+s*.183,-.013,.033,.017,.03)
+   box(fascia,brass,.346,.004+s*.143,.004,.033,.017,.057)
  }
  // A normally open exhaust under a spring leaf. Holding it charges the
  // plenum. Releasing vents it, while the rotor coasts under its own inertia.
@@ -240,7 +241,7 @@ function tickTime(dt){
   cockpit.visible=S.boarded
   if(S.boarded)S.visor=1.72*(1-S.glassDraw/.35)
   for(let k of ['beltL','beltR'])cockpit.getObjectByName(k).position.set((k==='beltR'?1:-1)*(.218-S[k]),.177,.034)
-  slide.position.y=.226-S.glassDraw
+  slide.position.y=.131-S.glassDraw*.73
   const press=drag?.c?.id==='clutch'&&S.boarded&&!S.burst
   foot.rotation.x+=((press?0:-.59)-foot.rotation.x)*(1-Math.exp(-dt*23))
   const charge=ready()&&S.boarded&&!S.burst

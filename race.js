@@ -163,7 +163,7 @@
  const f=falling,j=f.target,t=cl((f.elapsed+=dt)/(j===4?.48:.27),0,1),side=Math.sign(f.src.x)
  let dest=j===6?V(1.774,1.45,.09):j===4?V(side*1.77,1.35+.083*side*1.77,.563):V(side*1.415,levels[j]+R+side*1.415*Math.tan(slopes()[j]),.11)
  orb.position.copy(f.src).lerp(dest,t*t);orb.position.x+=side*.224*sin(pi*t)
- if(t===1){S.stage=j;S.bx=dest.x;S.bv=0;falling=null;sfx(j===6?'chime':'strike',5,.64)}
+ if(t===1){if(j===6)window.raceChase?.();S.stage=j;S.bx=dest.x;S.bv=0;falling=null;sfx(j===6?'chime':'strike',5,.64)}
  }else if(i===4){S.bv-=1.16*dt;S.bx+=S.bv*dt;orb.position.set(S.bx,1.35+.083*S.bx,.565)
  if(S.bx<=-2.05){S.stage=5;sfx('latch',5,.67)}}
  else if(i===5)orb.position.set(-2.068,1.226+S.raiser,.522)
