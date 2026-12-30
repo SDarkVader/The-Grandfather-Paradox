@@ -210,11 +210,13 @@ function storyMap(slot){
  for(const [name,met] of workshop(s))step(name,met,branches)
  step('Carriage assembled',s.canopyFit&&s.ringTrue&&s.keelFit&&s.seatFit&&s.shellFit)
  step('Core fitted',s.coreFit)
- step('2140  /  Survey station',s.era==='future'||attempt,route,s.era==='future'&&!s.evidence)
+ const visited=s.era==='future'||(attempt&&(attempt.instrument!=='known'||
+    s.trace?.some(t=>t.cycle===s.cycle&&t.to==='future')))
+ step('2140  /  Survey station',visited,route,s.era==='future'&&!s.evidence)
  const signals=[['Siphon','pump','wet'],['Solar shield','heat','hot'],['Beam relay','signal','late']].filter(([n,k,key])=>s.incident?.[key])
  if(signals.length){
   const forks=node('div','fork');route.append(forks)
-  for(const [title,k,key] of signals)step(title,(s.era!=='future'&&s.calibrated?.[k])||({wet:s.futureDry,hot:s.cellFit,late:s.beamPower})[key],forks)
+  for(const [title,k,key] of signals)step(title,(s.era!=='future'&&s.calibrated?.[k])||({wet:s.futureDry&&s.datumPlug===2,hot:s.cellFit,late:s.beamPower})[key],forks)
  }
  step('Recover the crossing record',attempt)
  if(s.era==='future'&&s.evidence)step('Return field',true,route,true)
@@ -324,7 +326,7 @@ function launch(){
    if(session?.id!==id||!chapterII.ready(slot)||document.getElementById('nextChapter'))return
    const next=node('button','primary',chapterII.label(slot)+'  ›')
    next.id='nextChapter'
-   next.style.cssText='position:absolute;bottom:8%;right:6%;z-index:1000;padding:14px 26px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
+   next.style.cssText='position:absolute;bottom:clamp(78px,22%,112px);right:4%;z-index:1000;padding:12px 20px;background:#10252c;color:#ffe2ac;border:1px solid #c49557;border-radius:24px'
    const cross=()=>{if(!paused&&session?.id===id){leave();chapterII.cross(slot)}}
    // Chromium can omit the compatibility click immediately after the brake drag.
    let press=null

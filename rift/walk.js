@@ -61,6 +61,7 @@ const plain=t=>t.toLowerCase().replace(/[^a-z ]/g,'').trim().replace(/ +/g,' ')
 $('enterPhrase').onclick=()=>form.requestSubmit()
 form.onsubmit=e=>{
  e.preventDefault()
+ if(connected)return
  const good=s.done&&s.answered&&plain($('phrase').value)===plain(dialogue[3].split('…')[1])
  $('phrase').value='';$('phrase').blur()
  if(!good){pulse(84,.24,.054);say.textContent='…';return}
@@ -142,6 +143,7 @@ function legal(x,z){
   return true}
  if(hypot(x,z-20.5)<4.75)return true
  if(x>=-1.15&&x<=1.15&&z>=13.8&&z<=20.5)return true
+ if(connected)return false
  if(s.done&&s.x>15)return x>15.6&&x<19&&z< -3&&z> -10
  if(x>=-12.68&&x<=3.41&&z>=3.63&&z<=14.49&&hypot(x+4.67,z-11.16)>1.94&&(x>=-9||z>=8.3))return true
  if(x>=-12.68&&x<=-9.11&&z>=-2.5&&z<8.7)return true
@@ -162,7 +164,7 @@ function view(){
  cam.position.lerpVectors(cut.start,follow,clamp(t*7))
  cam.lookAt(g.position)
 
- }else if(s.run>0&&!s.done){
+ }else if(crossingValley()){
  const t=s.run,x=-5.8+20*t
  cam.fov=64+10*sin(PI*t)
  cam.position.set(x-3.51*cos(t*PI*.86),5.4+1.94*sin(PI*t),-7+4.2*sin(PI*t*.96))
@@ -188,6 +190,7 @@ function view(){
 }
 function focusStation(f){
  if(f!==terminal){silence();link.hidden=true;say.textContent=""}
+ if(connected)canvas.setAttribute('aria-label',s.ch3.introSeen?'The Causeway':'The Fold')
  clearHands();inspect=f;pad.classList.toggle('parked',!!f);guide=0;arrow.hidden=true;pad.hidden=false
  if(f&&f.baseCam){f.camera=f.baseCam;f.aim=f.baseAim;f.baseCam=null}
  if(f&&f.camera){if(!f._cam){f._cam=f.camera;f._aim=f.aim;f._angle=f.angle}
@@ -195,7 +198,7 @@ function focusStation(f){
  back.textContent=f?'←':'II';back.setAttribute('aria-label',f?'Leave focus':'Pause')
  $('shGuide').hidden=(!!f||s.done&&s.x>15)&&!(s.ch3?.introSeen&&s.z>40);view()
 }
-$('cityGate').onclick=()=>{if(s.passed){save();location.assign(connected?'habitat.html?story':'habitat.html')}}
+$('cityGate').onclick=()=>{if(!connected&&s.passed){save();location.assign('habitat.html')}}
 const toPost=document.createElement('button')
 toPost.textContent='RETURN TO OUTPOST'
 $('resume').before(toPost);toPost.hidden=true
@@ -207,12 +210,12 @@ toPost.onclick=()=>{
 // Keep the final award visible in the world and in the pause menu, including on resume.
 const thirdComplete=()=>s.ch3.done&&s.ch3.carry===2
 function setPause(v){
- toPost.hidden=!s.passed||s.x<=15
+ toPost.hidden=connected||!s.passed||s.x<=15
  if(v){
   menu.querySelector('h1').textContent=s.ch3.introSeen?'THE CAUSEWAY':s.z>=13.8?'THE FOLD':'THE FRACTURE'
   $('caption').textContent=thirdComplete()?'2361　/　CHAPTER THREE COMPLETE':s.ch3.introSeen?'2361　/　CHAPTER III':'2361　/　CHAPTER II'
  }
- $('cityGate').hidden=!!host||!s.passed
+ $('cityGate').hidden=connected||!s.passed
 
  paused=v;clearHands();level()
  if(v){save();$('saveInfo').textContent=volatile?'SESSION ONLY':'LOCAL SAVE'}
@@ -227,13 +230,13 @@ $('shBook').onclick=()=>{
  wake();setPause(true);pages.hidden=false
  pages.querySelector('h2').textContent=s.ch3.introSeen?'The Causeway':'The Fold'
  const entries=['The first thing I saw was snow. Then a flake landed on my sleeve and left a black streak.',
-  'I saw the 03:17 clear the bridge. Here, the memorial still bears my daughter’s name.']
+  'At 03:18 she told me she still had the boat. How did it end up behind the glass of a memorial to the 03:17?']
  if(s.ch2.ring)entries.push('I used to set my watch by the train. Tonight I watched two clocks part company without either of them stopping.')
  if(s.ch3.introSeen)entries.push('I heard her voice on the causeway. She sounded cross with me. I had forgotten what that sounded like.')
  if(s.ch3.tide)entries.push('At low tide the station steps come out of the water. We used to sit on the bottom one and get our shoes wet.')
  if(s.ch3.arch)entries.push('In the archive I caught my own reflection. I have grown older since the crash. She hasn’t.')
  if(s.ch3.done)entries.push('She turned and raised her hand. The glass between us never moved.')
- if(s.ch3.envelope)entries.push('There was an envelope on the bench. She still ties the string twice.')
+ if(s.ch3.envelope)entries.push('The envelope is still on the bench. She tied the string twice, just as she always did.')
  pages.querySelector('div').replaceChildren(...entries.map(text=>{const p=document.createElement('p');p.textContent=text;return p}))
 }
 $('shClose').onclick=()=>{pages.hidden=true;setPause(false)}
@@ -243,7 +246,18 @@ function direction(){
  if(arrow.hidden)return
  let pos
  if(s.ch3?.introSeen){
-  pos=window.ch3GuideTarget?V(...window.ch3GuideTarget()):V(0,1.8,61)}
+  pos=window.ch3GuideTarget?V(...window.ch3GuideTarget()):V(0,1.8,61)
+  // The archive spans the path. Sight the open side of the deck until
+  // the player has a clear line to the next era, in either direction.
+  const side=s.x<0?-1:1
+  const forward=pos.z>70.35&&s.z<71,returning=pos.z<=68.5&&s.z>66.6
+  if(forward||returning){
+   if(s.z<63.5)pos=V(0,1,65)
+   else if(s.z>72.5)pos=V(0,1,71.6)
+   else if(abs(s.x)<6.12)pos=V(side*6.53,1,forward?65.7:71.58)
+   else pos=V(side*6.53,1,forward?71.58:65.7)
+  }else if(s.z>63.5&&abs(s.x)>2.1&&pos.z<63.5)pos=V(0,1,65)
+ }
  else if(s.z>=13.8){
   const c=s.ch2
   pos=s.ron.part<2?V(0,1,22):s.z<29?V(0,1,30):c.vane<2&&(c.tine>=2||s.x<=0)?V(-10,1,37):c.tine<2?V(10,1,37):c.ring<2?V(0,1,44.5):V(0,1,33.5)
@@ -262,7 +276,7 @@ function legalBody(x,z){
  return legal(x,z)&&legal(x+r,z)&&legal(x-r,z)&&legal(x,z+r)&&legal(x,z-r)
 }
 function travel(dt){
- if(opening<1||cut||s.run>0&&!s.done||window.ronLock?.on)return
+ if(opening<1||cut||crossingValley()||window.ronLock?.on)return
  let a=Number(!!keys.KeyD)-Number(!!keys.KeyA),b=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  for(const h of hands.values())if(h.pad){a=h.a;b=h.b}
  if(inspect&&(hypot(a,b)>.28)){focusStation(null)}
@@ -326,8 +340,11 @@ function choose(x,y){
  if(s.done&&s.x>15){requestAnswer();return}
  const cast=new T.Raycaster()
  cast.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),cam)
- let best=6.8,sel
+ // The rear wall of the outpost is further away than its front deck.
+ const reach=connected&&s.z<16.5?9.7:6.8
+ let best=reach,sel
  for(const f of stations){
+ if(!f.p.visible||!s.ch3.introSeen&&f===window.ch3Stations?.gateSt)continue
  if(f===receiver&&s.throw<1||f===drive&&s.throw===1||(f===drive||f===receiver||f===conduit)!==(ground(s.x,s.z)>3.5))continue
  const hit=cast.intersectObjects(f===cache?[f.p,pod]:f===drive||f===receiver?[f.p,car]:[f.p],true).find(h=>{if(!(h.distance<best&&h.object.visible&&h.object.parent.visible))return false;let o=h.object;while(o){if(o.userData.noChoose)return false;o=o.parent}return true})
  if(hit){best=hit.distance;sel=f}
@@ -343,7 +360,7 @@ function choose(x,y){
 for(const f of stations)for(const c of f.parts)if(c.gesture&&f.camera)c.tapAction=!c.gesture.continuous
 function down(e){
  if(opening<1){wake();return}
- if(paused||cut||s.run>0&&!s.done||window.ronLock?.on)return
+ if(paused||cut||crossingValley()||window.ronLock?.on)return
  wake()
  const [x,y]=local(e),h={x,y,a:0,b:0,pad:e.currentTarget===pad,yaw:s.yaw,pitch:s.pitch}
  // One walking thumb and one looking finger can run independently.
@@ -452,7 +469,7 @@ for(const element of [canvas,pad]){
  element.onpointerup=element.onpointercancel=element.onlostpointercapture=up
 }
 onkeydown=e=>{keys[e.code]=true;wake()
- if(e.code==='Escape'&&!cut&&(!s.run||s.done)&&!window.ronLock?.on){
+ if(e.code==='Escape'&&!cut&&!crossingValley()&&!window.ronLock?.on){
   if(!pages.hidden)$('shClose').click() /* journal layer first */
   else if(paused&&!menu.hidden)$('resume').click()
   else if(!paused)back.click()}}
@@ -480,7 +497,7 @@ $('skip').onclick=()=>{
  if(opening<1){opening=1;throat.visible=false;save()}
  else if(cut)cut.t=1
  else if(window.ronLock?.skip)window.ronLock.skip()
- else if(s.run)s.run=1
+ else if(crossingValley())s.run=1
 }
 if(host){
  window.flushStory=()=>{save();return !volatile}
@@ -495,18 +512,18 @@ if(host){
  $('titleBack').onclick=()=>{save();if(soundCtx&&soundCtx!==host.audio)soundCtx.close().catch(()=>{});host.close()}
  if(host.audio){wake();if(opening<1){pulse(141,2.32,.124,1.96);pulse(218,1.78,.061,1.29)}}
 }
-s.done&&terminal.p.position.set(19.54,5.2,-7);resize();focusStation(s.throw===1&&!s.done?receiver:null)
+s.done&&terminal.p.position.set(19.54,5.2,-7);resize();focusStation(!connected&&s.throw===1&&!s.done?receiver:null)
 function frame(now){
  const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.1);last=now
  frameEMA=frameEMA*.92+elapsed*.08
  if(frameEMA>.024&&pixelScale>.72){pixelScale-=.08;renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  else if(frameEMA<.013&&pixelScale<1){pixelScale=min(1,pixelScale+.04);renderer.setPixelRatio(min(devicePixelRatio,1.45,1280/W)*pixelScale)}
  if(Math.floor(clock*2)!==Math.floor((clock+dt)*2))renderer.shadowMap.needsUpdate=true
- const overlay=!menu.hidden||!pages.hidden,filmingNow=opening<1||!!cut||!!window.ronLock?.skip||s.run>0&&!s.done
+ const overlay=!menu.hidden||!pages.hidden,filmingNow=opening<1||!!cut||!!window.ronLock?.skip||crossingValley()
  for(const id of ['shExit','shBook','shGuide','shMute','shLevel'])$(id).style.visibility=filmingNow||overlay?'hidden':''
  for(const id of ['ronTray','ch2Tray','ch3Tray','ronSky','ronWide']){
   const el=$(id);if(el)el.style.visibility=filmingNow||overlay?'hidden':''}
- $('shComplete').hidden=overlay||filmingNow||!thirdComplete()
+ if($('shComplete'))$('shComplete').hidden=overlay||filmingNow||!thirdComplete()
  if(overlay)pad.hidden=true
  if(!paused){
  if(cut){
@@ -523,7 +540,7 @@ function frame(now){
  if(was<.28&&opening>=.28)pulse(376,2.24,.092,.16)
  if(opening===1){throat.visible=false;save()}
  }
- const filming=opening<1||!!cut||!!window.ronLock?.skip||s.run>0&&!s.done
+ const filming=opening<1||!!cut||!!window.ronLock?.skip||crossingValley()
  $('skip').hidden=!filming
  pad.hidden=filming;travel(dt);view();simulate(dt);direction()
  if(air){air.frequency.setTargetAtTime((cut?480+750*sin(PI*cut.t):0)+260+60*sin(clock*.46)+180*(inspect===field)+130*s.throw,soundCtx.currentTime,.09)
@@ -533,8 +550,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 frame(last)
-if(s.done&&s.x>15&&!s.passed)requestAnswer()
-if(s.passed&&s.x>15&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
+if(!connected&&s.done&&s.x>15&&!s.passed)requestAnswer()
+if(!connected&&s.passed&&s.x>15&&location.hash!=='#bank'){menu.hidden=false;setPause(true);$('caption').textContent='2361　/　PASSAGE GRANTED'}
 
 // Touch browsers can suppress the compatibility click after a captured drag.
 for(const button of document.querySelectorAll('button')){

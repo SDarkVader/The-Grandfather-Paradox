@@ -127,8 +127,13 @@ function checkRelease(name,seconds){
  verify(releaseView?.name===name&&!$('skipFilm').hidden,'Ordinary tap cut the release')
  $('skipFilm').onclick();advance()
  verify(!releaseView&&!drag&&cam.position.distanceTo(inspection?.fixed?V(...inspection.fixed.slice(0,3)):eye)<1e-5,'Release did not yield '+name)
- verify(origin.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Release changed player pose '+name)
- if(name!=='transfer')verify(podCycle.age(name)>=100,'Skipped arm still loaded '+name)
+ if(name==='transfer'){
+  verify(eye.distanceTo(V(...origin.slice(0,3)))<1e-5,'Drive transfer moved the player')
+  verify(!inspection&&zoom===1&&cam.getWorldDirection(V()).dot(V(0,1.45,1).sub(eye).normalize())>.99,'Skipped drive transfer lost the destination')
+ }else{
+  verify(origin.every((v,i)=>v===[...eye.toArray(),yaw,pitch,zoom][i]),'Release changed player pose '+name)
+  verify(podCycle.age(name)>=100,'Skipped arm still loaded '+name)
+ }
 }
 function testInspection(){
  const size=[innerWidth,innerHeight],start=[...eye.toArray(),yaw,pitch,zoom]
@@ -296,7 +301,14 @@ advance(1)
 m('canopy',1.08);verify(S.canopyFit,'canopy')
 checkRelease('gasket',1.96)
 m('hatch',0,4);verify(S.visor>.3,'empty seat failure')
-m('hatch',-1.72,4);m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit&&!validControl(controls.find(c=>c.id==='seatback')),'seat latch')
+m('hatch',-1.72,4)
+const gripControl=controls.find(c=>c.id==='fitGrip')
+verify(!S.gripFitted&&!validControl(controls.find(c=>c.id==='couch')),'Runner moved without its grip')
+m('fitGrip',[0,.12,0],0,true)
+verify(!S.gripFitted&&!$('gripPocket').hidden,'A dropped grip must stay in inventory')
+m('fitGrip',gripControl.objs[0].getWorldPosition(V()).sub(grip(gripControl)).toArray(),0,true)
+verify(S.gripFitted,'Handle not seated')
+m('couch',1.25,2);m('seatback',1.06,2);verify(S.seatFit&&!validControl(controls.find(c=>c.id==='seatback')),'seat latch')
 verify(nextFace(inspection)!=='Pilot','Premature cockpit')
 m('hatch',0,4);verify(S.visor===0,'Exterior seal')
 if(!alt)m('keel',3.35,1);verify(S.keelFit,'keel')

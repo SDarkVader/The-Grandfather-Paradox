@@ -154,7 +154,19 @@ module.exports=async function later({p,c,w,h,log=console.log}){
  for(const v of seq)await hit(v)
  assert.equal((await state()).ch3.sig,2)
  const coastTune=async()=>{const t=(await state()).ch3;await tune(B,3,{phase:.63,amp:.38+(t.obs-.4)*.18+t.sigRef,clear:.57})}
- await coastTune();await select(A,'ash','Ash key');await take(B,'tide',6)
+ // Stay just outside the release band for longer than the dwell time.
+ // The last division must agree with the catch, even after a long wait.
+ const gauge=()=>E(()=>{
+  const cells=inspect.p.children.filter(o=>o.position.y===1.18&&o.position.z===.42&&o.scale.x===.15)
+  return [cells.length,cells.filter(o=>o.material===cells[0].material).length,s.ch3.tide]
+ })
+ const near=(await state()).ch3
+ await tune(B,3,{phase:.63,amp:.38+(near.obs-.4)*.18+near.sigRef,clear:.61})
+ assert.deepEqual(await gauge(),[9,8,0])
+ await shot('test-gauge')
+ await coastTune()
+ assert.deepEqual(await gauge(),[9,9,1])
+ await select(A,'ash','Ash key');await take(B,'tide',6)
  assert.equal((await state()).ch2.sel,'');await back()
  await walk(6,56);await enter('bench')
  for(let i=0;i<3;i++){

@@ -407,7 +407,7 @@
    ctx.textAlign='center';ctx.font='bold 39px monospace'
    ;['shock','heat','drift'].forEach((key,j)=>{
      const x=175+j*337
-     ctx.fillStyle='#e1faff';ctx.fillText(key.toUpperCase(),x,39)
+     ctx.fillStyle='#e1faff';ctx.fillText(traceNames[key],x,39)
      records.forEach((a,b)=>{
        ctx.fillStyle=b?'#69ffdb':'#c49aff'
        ctx.fillText(Math.round(a[key]*100)+'%',x+(b?71:-71),85)
@@ -435,6 +435,8 @@
  }
  // The interchangeable instruments share the archive lift and its physical
  // coordinate frame. Only the installed cassette accepts pointer events.
+ // Keep the headings engraved on the 1890 proof paper, including on refits.
+ const traceNames={shock:'IMPACT',heat:'HEAT',drift:'LAG'}
  const toolsByLoad={},titles={shock:'STRUCTURAL MEMORY',heat:'CAUSAL INTERFERENCE',drift:'TEMPORAL FRACTURE'}
  function cassette(key){
    const g=group(p,0,0,.36)
@@ -640,23 +642,25 @@
      }
    }})
  batch(body,true)
- const datumReader=group(p,0,-1.21,.28)
+ // Keep the recorder clear of both the sampler cradle and the exposure
+ // strip. A seated recorder remains in its socket throughout playback.
+ const datumReader=group(p,-1.96,-1.21,.38)
  shell(datumReader,blue,0,0,-.21,.65,.47,.19,.096)
  for(const s of [-1,1])box(datumReader,silver,.201*s,0,0,.063,.48,.135)
  const datumSlot=group(datumReader)
  cyl(datumSlot,ink,0,-.13,.034,.157,.17)
- ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
+ const datumRim=ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
  const datumDrum=group(datumReader)
  cyl(datumDrum,opal,0,0,0,.109,.46)
  for(let j=-2;j<=2;j++)cyl(datumDrum,j%2?iceLight:silver,0,j*.082,0,.133,.041)
  ring(datumDrum,amber,0,.287,0,.093,.029)
  let seating=0
- bind(datumSlot,{station:id,id:'fitDatum',name:'Pressure reader',kind:'pull',axis:[0,-1,0],
+ bind([datumSlot,datumDrum],{station:id,id:'fitDatum',name:'Pressure recorder',kind:'pull',axis:[0,-1,0],
    enabled:()=>inFlood()&&S.datumPlug===1&&!S.evidence,
-   hit:()=>datumSlot.getWorldPosition(V()).toArray(),get:()=>seating,
+   hit:()=>(datumDrum.visible?datumDrum:datumSlot).getWorldPosition(V()).toArray(),get:()=>seating,
    set:v=>{seating=cl(v,0,.32)},
    end:cancel=>{
-     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0)}
+     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0);announce('Pressure recorder · seated')}
      seating=0
    }})
  const flash=group(probe)
@@ -670,9 +674,10 @@
      lightWell.intensity=0
      if(!p.visible)return
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
-     datumReader.visible=inFlood()&&!S.evidence
-     datumDrum.visible=S.datumPlug===2||seating>0
+     datumReader.visible=inFlood()
+     datumDrum.visible=S.datumPlug===2||S.datumPlug===1&&focus===id
      datumDrum.position.y=S.datumPlug===2?.08:.4-seating
+     datumRim.material=S.datumPlug===2?cool:iceLight
      const n=N(),ready=archiveReady()
      if(!n.instrument){
        if(n.stage===1&&S.cycle)prepare(n)
@@ -720,7 +725,7 @@
      strip.visible=!!n.plates&&ready
      if(strip.visible&&painted!==n&&stage===3)engrave(n)
      rack.visible=!!n.plates&&ready&&exposure<.17
-     holder.visible=!tool&&!n.plates
+     holder.visible=ready&&!tool&&!n.plates
      if(rack.visible)articulate(n,dt)
      field.visible=!tool&&!n.plates&&(stage===1||stage===2)
      let matches=0
@@ -736,11 +741,17 @@
      }
      if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
      else if(!stage)legend('VIADUCT   /   1890','#ffa63d',redress()<.112?'IN REGISTER':'OFFSET '+Math.ceil(redress()*100))
-     else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',n.instrument.toUpperCase())
+     else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',traceNames[n.instrument])
      else if(stage===1&&n.plates)legend('PASSAGE   /   '+S.cycle+'   →   '+(S.cycle+1),'#bda2ff','DOUBLE EXPOSURE')
      else if(stage===1)legend('03.17   /   ECHO','#9befff',matches+' / 3 IN PHASE')
      else if(stage===2)legend('SAMPLE   /   03.17','#ffb649','UNRECORDED')
-     else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
+     else {
+       // The sampler follows the strongest echo, but playback shows every fault.
+       const {wet,hot,late}=S.incident
+       const damage=wet&&hot?'FRACTURE + FIRE':wet&&late?'FRACTURE + DRIFT':hot&&late?'FIRE + DRIFT':
+         ['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind]
+       legend(damage,'#73ffd4','ARCHIVED')
+     }
      bezel.visible=stage===2
      const proximity=cl(1-moved()/1.42,0,1)
      dockLight.color.setHex(stage===3?0x73ffd4:stage===2?0xffb649:0xb8f8ff)

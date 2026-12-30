@@ -76,7 +76,9 @@ function coherenceOf(pairs,cross){
  return clamp(1-Math.sqrt(e+cross*cross)*2.1)
 }
 function releaseMachine(st,ready,onDone,doneAlready){
- const m={dwell:0,rel:doneAlready?1:0,t:-1}
+ // Latch springs take up the initial strain, then the lids run free.
+ const m={dwell:0,rel:doneAlready?1:0,t:-1,
+  get travel(){return this.rel+(1-this.rel)*.18*clamp(this.dwell/3.5)}}
  updates.push(dt=>{
   if(m.rel>=1&&m.t<0)return
   if(m.t>=0){m.t+=dt;m.rel=smooth(m.t/6)
@@ -137,7 +139,7 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
 {
  const p=epr.p
  panel(p,ironP,0,1.5,-.55,6.4,3.1,.5,.2)
- label(p,0,3.35,-.25,1.7,.28,'1935')
+ label(p,0,3.68,.16,1.86,.34,'1935')
  const shutters=[],orbs=[]
  for(const k of sides){
   const g=group(p,k*1.9,0,0)
@@ -174,8 +176,8 @@ epr.camera=[0,2.4,7.6];epr.aim=[0,1.2,0];epr.angle=50
   gateWheel.rotation.z=c.eprGate*PI*3
   orbs[0].position.y=.62+sin(clock*(1.5+k*2))*.05*(1-k+.2)
   orbs[1].position.y=.62-sin(clock*(1.5+k*2))*.05*(1-k+.2)
-  lidL.position.x=-.55-m.rel*.8;lidR.position.x=.55+m.rel*.8
-  vaneObj.visible=c.vane<2;vaneObj.rotation.y=m.rel*1.4
+  lidL.position.x=-.55-m.travel*.8;lidR.position.x=.55+m.travel*.8
+  vaneObj.visible=c.vane<2;vaneObj.rotation.y=m.rel*.36
   cradleE.position.y=2.85+m.rel*.25
  })
 }
@@ -188,7 +190,7 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
 {
  const p=tesla.p
  panel(p,ironP,0,1.5,-.55,6.4,3.2,.5,.2)
- label(p,0,3.42,-.25,1.7,.28,'1893')
+ label(p,0,3.42,.16,1.86,.34,'1893')
  const bank=group(p,-.61,.55,.1),folds=[]
  for(let i=0;i<5;i++){
   const g=group(bank,(i-2)*.82,0,0)
@@ -226,8 +228,8 @@ tesla.camera=[0,2.5,7.8];tesla.aim=[0,1.3,0];tesla.angle=50
    g.scale.y=.72+c.fold*.55})
   coil.rotation.y=c.res*PI*4
   coil.position.y=sin(clock*(2+k*5))*.03*k
-  lidL.position.x=-2.9-m.rel*.75;lidR.position.x=-1.8+m.rel*.75
-  tineObj.visible=c.tine<2;tineObj.rotation.y=m.rel*1.2
+  lidL.position.x=-2.9-m.travel*.75;lidR.position.x=-1.8+m.travel*.75
+  tineObj.visible=c.tine<2;tineObj.rotation.y=m.rel*.36
  })
 }
 
@@ -240,38 +242,42 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
 {
  const p=dil.p
  panel(p,darkP,0,1.9,-.7,8.6,3.9,.55,.24)
- label(p,0,4.15,-.38,1.9,.3,'2140')
+ label(p,0,4.34,.25,2.05,.37,'2140')
  const clocks=[]
  for(const k of sides){
   const g=group(p,k*2.5,2.15,.1)
   const rim=mesh(g,new T.TorusGeometry(1.05,.09,10,44),k<0?paleP:brassP)
-  const hand1=bar(g,white,[0,0,.08],[0,.85,.08],.045)
-  const hand2=bar(g,k<0?tealG:amberG,[0,0,.1],[.6,0,.1],.035)
+  const hand1=group(g),hand2=group(g)
+  bar(hand1,white,[0,0,.08],[0,.85,.08],.045)
+  bar(hand2,k<0?tealG:amberG,[0,0,.1],[.6,0,.1],.035)
+  pin(g,brassP,0,0,.13,.14,.1)
   for(let i=0;i<12;i++){const a=i/12*PI*2;box(g,edge,sin(a)*.92,cos(a)*.92,.05,.05,.12,.04)}
   clocks.push({g,hand1,hand2,k})
  }
  /* observation box: state shown only when panel slides — cat logic */
  const catBox=group(p,0,.85,.25)
- panel(catBox,paleP,0,0,-.25,1.7,1.3,.4,.14)
- const catLid=panel(catBox,darkP,0,0,.05,1.5,1.1,.1,.08)
- const catOrb=mesh(catBox,new T.IcosahedronGeometry(.26,1),amber,0,0,.15)
+ panel(catBox,paleP,0,0,-.45,1.7,1.3,.25,.1)
+ const catLid=panel(catBox,darkP,0,0,.38,1.5,1.1,.1,.08)
+ const catOrb=mesh(catBox,new T.IcosahedronGeometry(.26,1),amber,0,0,0)
  for(const [key,x] of [['vane',-3.6],['tine',3.6]]){
   const g=group(p,x,.95,.2)
   panel(g,darkP,0,0,-.18,1.05,1.5,.34,.12)
-  mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='vane'?brassP:steel,0,.25,.12)
+  const rim=mesh(g,new T.TorusGeometry(.34,.07,8,28),key==='vane'?brassP:steel,0,.25,.12)
+  let refused=-1
+  updates.push(()=>{rim.position.z=.12+.12*sin(PI*clamp((clock-refused)/.34))})
   box(g,key==='vane'?amberG:seaG,0,-.45,.05,.5,.06,.05)
   insert(g,key,.25,.69,()=>C()[key]===3)
   hand(dil,g,()=>C()[key]===2,(h)=>{
    if(h.used)return;h.used=true
    if(C().sel===key){C()[key]=3;C().sel='';pulse(196,.5,.09,1.5)}
-   else pulse(82,.3,.07)
+   else{refused=clock;pulse(82,.3,.07)}
    save()
   },.18)
  }
  const ratePad=panel(p,paleP,-1.7,.42,.55,1.7,.85,.2,.1);ratePad.rotation.x=-.5
- box(p,tealG,-1.7,.68,.68,1.25,.06,.05).rotation.x=-.5
+ const rateLight=box(ratePad,tealG,0,.29,.12,1.25,.06,.05)
  const obsPad=panel(p,paleP,1.7,.42,.55,1.7,.85,.2,.1);obsPad.rotation.x=-.5
- box(p,amberG,1.7,.68,.68,1.25,.06,.05).rotation.x=-.5
+ const obsLight=box(obsPad,amberG,0,.29,.12,1.25,.06,.05)
  const ringObj=group(p,0,3.55,.2)
  mesh(ringObj,new T.TorusGeometry(.42,.08,10,40),bronze)
  mesh(ringObj,new T.IcosahedronGeometry(.16,1),cold,0,0,.06)
@@ -282,26 +288,31 @@ dil.camera=[0,2.9,9.2];dil.aim=[0,1.5,0];dil.angle=52
  const m=releaseMachine(dil,()=>C().ring===0&&seated()&&coh()>.93,()=>{C().ring=1},C().ring>=1)
  witness(p,-1.16,2.11,.18,()=>C().dil-.57,tealG,seated)
  witness(p,1.16,2.11,.18,()=>C().obs-.38,amberG,seated)
- const cD=hand(dil,ratePad,()=>C().ring===0,drag('dil',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
- const cO=hand(dil,obsPad,()=>C().ring===0,drag('obs',d=>{C().dil=clamp(C().dil+d*.22)}),.19)
+ const live=()=>seated()&&C().ring===0
+ const cD=hand(dil,ratePad,live,drag('dil',d=>{C().obs=clamp(C().obs-d*.3)}),.19)
+ const cO=hand(dil,obsPad,live,drag('obs',d=>{C().dil=clamp(C().dil+d*.22)}),.19)
  cD.view={camera:[-2.8,1.8,3.6],aim:[-1.7,.8,0],angle:44}
  cO.view={camera:[2.8,1.8,3.6],aim:[1.7,.8,0],angle:44}
  earnHand(dil,ringObj,'ring',2)
- let phase=0
+ let phase=0,power=seated()?1:0
  updates.push(dt=>{
   const c=C(),k=coh()
-  phase+=dt*(seated()?1:.25)
+  if(seated())power=min(1,power+dt*1.8)
+  phase+=dt*power
   for(const cl of clocks){
    const rate=cl.k<0?1:(0.35+c.dil*1.15)
    cl.hand1.rotation.z=-phase*rate*.9
    cl.hand2.rotation.z=-phase*rate*.14+c.obs*2
   }
-  catLid.position.x=(c.obs-.5)*1.15
-  catOrb.visible=c.obs>.55||c.ring>=1
+  rateLight.material=live()?tealG:ironP
+  obsLight.material=live()?amberG:ironP
+  catLid.position.x=power*1.12*(c.ring>=1?1:smooth((c.obs-.46)/.22))
+  catOrb.visible=seated()
   catOrb.scale.setScalar(.8+k*.45)
-  ratePad.position.y=.42-c.dil*.14;obsPad.position.y=.42-c.obs*.14
-  lidL.position.x=-.62-m.rel*.9;lidR.position.x=.62+m.rel*.9
-  ringObj.visible=c.ring<2;ringObj.rotation.y=m.rel*1.5
+  ratePad.position.y=.12+power*(.44-c.dil*.28)
+  obsPad.position.y=.12+power*(.44-c.obs*.28)
+  lidL.position.x=-.62-m.travel*.9;lidR.position.x=.62+m.travel*.9
+  ringObj.visible=c.ring<2;ringObj.rotation.y=m.rel*.36
  })
 }
 
@@ -315,10 +326,20 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
  const bigRing=mesh(p,new T.TorusGeometry(1.85,.13,10,56),carbon,0,2.15,-.3)
  const innerRing=mesh(p,new T.TorusGeometry(1.45,.07,8,48),bronze,0,2.15,-.2)
  for(let i=0;i<16;i++){const a=i/16*PI*2
-  box(p,i%4?edge:amberG,sin(a)*1.85,2.15+cos(a)*1.85,-.16,.09,.22,.07).rotation.z=-a}
+  box(bigRing,i%4?edge:amberG,sin(a)*1.85,cos(a)*1.85,.14,.09,.22,.07).rotation.z=-a
+  if(i%4===0)box(innerRing,steel,sin(a)*1.45,cos(a)*1.45,.08,.22,.2,.11).rotation.z=-a}
  panel(p,darkP,0,.55,-.55,6.8,1.1,.5,.18)
  label(p,0,4.35,-.3,3.4,.3,'2361   /   MERIDIAN')
  const ashObj=group(p,0,2.15,.15)
+ lockSt.ashKey=ashObj
+ // The rotating races part the two covers of a recessed brass carrier.
+ pin(p,ironP,0,2.15,-.49,2.8,.17)
+ const covers=sides.map(k=>{
+  const leaf=panel(p,paleP,k*.38,2.15,.32,.76,1.64,.14,.1)
+  box(leaf,bronze,-k*.3,0,.09,.075,1.42,.055)
+  for(const y of [-.58,.58])pin(leaf,steel,k*.16,y,.08,.105,.055)
+  return leaf
+ })
  mesh(ashObj,new T.OctahedronGeometry(.3),boneP)
  bar(ashObj,brassP,[0,-.55,0],[0,.3,0],.06)
  for(const k of sides)bar(ashObj,brassP,[k*.18,-.62,0],[k*.18,-.35,0],.045)
@@ -328,7 +349,7 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
   {key:'decoyL',x:-4.1,mat:ironP,glowM:seaG,decoy:true},
   {key:'decoyR',x:4.1,mat:ironP,glowM:seaG,decoy:true},
  ]
- let rejectT=-9,rejectX=0
+ let rejectT=-9,rejectX=0,turn=C().lockRing+C().lockPart
  for(const d of sockDefs){
   const g=group(p,d.x,1.15,.1)
   panel(g,darkP,0,0,-.2,.95,1.7,.36,.12)
@@ -338,9 +359,8 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
   if(!d.decoy)insert(g,d.key==='lockRing'?'ring':d.key,.3,d.key==='lockRing'?.67:.86,()=>C()[d.key])
   hand(lockSt,g,()=>!C().done&&(d.decoy||!C()[d.key]),(h)=>{
    if(h.used)return;h.used=true
-   if(d.decoy){rejectT=clock;rejectX=d.x;pulse(74,.34,.09)}
-   else if(d.test()){d.seat();pulse(196,.55,.09,1.6)}
-   else pulse(88,.28,.06)
+   if(!d.decoy&&d.test()){d.seat();pulse(196,.55,.09,1.6)}
+   else{rejectT=clock;rejectX=d.x;pulse(d.decoy?74:88,.32,.08)}
    save()
   },.18)
  }
@@ -354,13 +374,15 @@ lockSt.camera=[0,2.7,8.8];lockSt.aim=[0,1.5,0];lockSt.angle=52
  })
  updates.push(dt=>{
   const c=C()
-  bigRing.rotation.z=(c.lockRing+c.lockPart)*.4+m.rel*PI*1.5
-  innerRing.rotation.z=-(c.lockRing+c.lockPart)*.55-m.rel*PI*2.2
-  ashObj.visible=c.ash===1
-  ashObj.rotation.y=m.rel*2.4
-  ashObj.position.y=2.15+m.rel*.3
+  turn+=(c.lockRing+c.lockPart-turn)*min(1,dt*6)
+  bigRing.rotation.z=turn*.4+m.travel*PI*1.5
+  innerRing.rotation.z=-turn*.55-m.travel*PI*2.2
+  covers.forEach((leaf,i)=>{leaf.position.x=sides[i]*(.38+smooth(m.rel/.76)*.57)})
+  ashObj.visible=c.ash<2
+  ashObj.rotation.y=m.rel*.5
+  ashObj.position.z=-.06+smooth((m.rel-.5)/.5)*.54
   const rej=clamp(1-(clock-rejectT)/.7)
-  for(const d of sockDefs)if(d.decoy)d.g.position.x=d.x+(d.x===rejectX?rej*.22*Math.sign(d.x):0)
+  for(const d of sockDefs)d.g.position.x=d.x+(d.x===rejectX?rej*.22*Math.sign(d.x):0)
  })
 }
 /* expose for end-to-end tests (state only, no solutions) */

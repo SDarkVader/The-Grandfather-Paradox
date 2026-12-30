@@ -152,11 +152,8 @@ async function main(){
   assert(await page.evaluate(()=>S.seatEarned&&!S.locked))
   assert.deepEqual((await pose()).slice(0,3),start.slice(0,3))
   if(cueLog)fs.writeFileSync(cueLog,JSON.stringify(await page.evaluate(()=>contacts)))
-  const handleInstalled=await page.evaluate(()=>{
-    const seat=controls.find(c=>c.id==='couch')
-    return seat.objs.includes(window.carriageHandle.parent)
-  })
-  assert(handleInstalled,'Released handle missing from seat')
+  assert(await page.evaluate(()=>!S.gripFitted&&!window.carriageHandle.visible&&!$('gripPocket').hidden),
+    'Transit must release the grip into inventory without fitting it')
   await page.evaluate(()=>back())
   await advance(.82)
   await stand(5.91,2.44,5.91,2.34,5.7)

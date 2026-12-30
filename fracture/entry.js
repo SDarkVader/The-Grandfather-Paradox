@@ -21,7 +21,13 @@ const chapterII=(()=>{
   const key=keyFor(slot)
   let audio
   try{if(library.sound){audio=new AudioContext();audio.resume().catch(()=>{})}}catch{}
-  window.foldHost={key,audio,sound:library.sound,exit:isApk?exitApp:null,
+  // Only events the player actually witnessed can weather the later scene.
+  // Pass the material consequences, never settings or the full save.
+  const scars={wet:false,hot:false,late:false}
+  for(const r of slot.state.records)if(r.witnessed&&r.outcome!=='saved'){
+   for(const k of Object.keys(scars))scars[k] ||= !!r[k]
+  }
+  window.foldHost={key,audio,scars,sound:library.sound,exit:isApk?exitApp:null,
    flush(){return win.contentWindow.flushStory?.()===true},
    pause(){win.contentWindow.pauseStory?.()},
    setSound(on){library.sound=on;persist()},

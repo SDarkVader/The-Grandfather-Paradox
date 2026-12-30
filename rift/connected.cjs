@@ -145,6 +145,12 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
   console.log('PASS witnessed crossing → II, exit and reload')
  }
  await tick(2);await shot('start')
+ // The original northern valley meets the landing here. A player backing up
+ // must stay on the connected deck, even though a separate playtest uses it.
+ const landingPad=await surface.locator('#shPad').boundingBox()
+ await touch('touchStart',landingPad.x+landingPad.width*.5,landingPad.y+landingPad.height*.84)
+ await tick(10);await touch('touchEnd');await tick()
+ assert(await E(()=>s.z>=13.8&&s.z<14&&!legal(0,10.74)&&!terminal.p.visible))
  await walk(0,16);await enter('post',[0,1,-2])
  await tune('ron',0,{ap:.63,vn:.38,br:.55})
  await take('ron','part',3);await tick(19);await back()
@@ -160,7 +166,9 @@ const w=+(process.argv[2]||844),h=+(process.argv[3]||390)
   await back()
  }
  await walk(0,39);await enter('dil')
+ assert(await E(()=>!inspect.parts[2].enabled()&&!inspect.parts[3].enabled()))
  await select(A,'vane','Paired vane');await hit(0);await select(A,'tine','Tuning tine');await hit(1)
+ assert(await E(()=>inspect.parts[2].enabled()&&inspect.parts[3].enabled()))
  await tune(A,2,{dil:.57,obs:.38});await take(A,'ring',4);await back()
  await road([-5,37],[-5,30],[0,30]);await enter('lockSt')
  await hit(0);await surface.locator('#ronTray button').first().tap({timeout:2000});await tick();await hit(1);await tick(105)

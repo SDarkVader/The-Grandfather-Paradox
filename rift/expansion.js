@@ -30,7 +30,7 @@ const itemNames={braid:'Braid',fin:'Fin',clip:'Collar',ronPart:'Sealed component
 let traySig=''
 function refreshTray(){
  const held=[]
- for(const k of['braid','fin','clip'])if(s[k]>=1&&s[k]<2)held.push(k)
+ if(!connected)for(const k of['braid','fin','clip'])if(s[k]>=1&&s[k]<2)held.push(k)
  if(R().part===2)held.push('ronPart')
  const sig=held.join()+':'+R().heldSel
  if(sig===traySig)return;traySig=sig
@@ -48,7 +48,7 @@ updates.push(()=>refreshTray())
 /* ---------- outpost deck over the southern drop ---------- */
 const deckC={x:0,z:20.5,r:5.1}
 const outpost=station(deckC.x,0,deckC.z,10.5,5.2,PI)
-outpost.camera=[0,2.6,8.6];outpost.aim=[0,.7,-.6];outpost.angle=52
+outpost.camera=[0,2.6,8];outpost.aim=[0,.7,-.6];outpost.angle=55
 outpost.noChoose=false
 const p=outpost.p
 const glassMat=new T.MeshPhysicalMaterial({color:0x9fd4e8,transparent:true,opacity:.28,roughness:.12,metalness:.1,side:T.DoubleSide})
@@ -72,10 +72,26 @@ glassMat.depthWrite=false;const glass=mesh(p,new T.CircleGeometry(2.55,40),glass
 const glassRim=mesh(p,new T.TorusGeometry(2.55,.07,8,48),bronze,0,.03,.2);glassRim.rotation.x=PI/2
 for(let i=0;i<8;i++){const a=i/8*PI*2;bar(p,carbon,[sin(a)*2.5,-.05,.2+cos(a)*2.5],[sin(a)*4.7,-2.6,.2+cos(a)*4.7],.11)}
 /* walkway to existing floor (local +z is world north after PI rotation) */
-for(let i=0;i<5;i++){
+for(let i=0;i<(connected?3:5);i++){
  box(p,i%2?darkPanel:palePanel,0,-.14,5.2+i*1.05,2.5,.28,1.1)
  box(p,tealGlow,-1.18,.04,5.2+i*1.05,.06,.05,1.0)
  box(p,amberGlow,1.18,.04,5.2+i*1.05,.06,.05,1.0)
+}
+// The landing ends here. Keep the rail separate from the selectable deck.
+if(connected){
+ const rail=group(world,0,0,13.23)
+ panel(rail,darkPanel,0,.91,-.11,2.52,1.82,.14,.05)
+ box(rail,steel,0,1.83,-.11,2.56,.075,.17)
+ for(const k of sides){
+  box(rail,bronze,k*1.22,1.41,-.04,.08,.82,.08)
+  for(const z of [0,1.13,2.27]){
+   box(rail,carbon,k*1.22,.52,z,.09,1.04,.11)
+   box(rail,bronze,k*1.22,.91,z,.125,.08,.14)
+  }
+  for(const h of [.43,1.02])bar(rail,steel,[k*1.22,h,0],[k*1.22,h,2.27],.07)
+ }
+ for(const h of [.43,1.02])box(rail,steel,0,h,0,2.52,.07,.07)
+ box(rail,carbon,0,.13,0,2.52,.26,.15)
 }
 /* sub-deck carriage + cradle, visible through glass */
 const carriage=group(p,0,-1.15,.2)
@@ -105,9 +121,15 @@ for(let i=0;i<5;i++){
  vanes.push(v)
 }
 const brakePad=panel(p,darkPanel,2.9,.5,-1.2,1.5,1.0,.24,.12);brakePad.rotation.x=-.5
-box(p,amberGlow,2.9,.78,-1.05,1.1,.06,.05).rotation.x=-.5
+box(brakePad,amberGlow,0,.32,.14,1.1,.06,.05)
 const touchA=panel(p,palePanel,-2.9,.5,-1.2,1.5,1.0,.24,.12);touchA.rotation.x=-.5
-box(p,tealGlow,-2.9,.78,-1.05,1.1,.06,.05).rotation.x=-.5
+box(touchA,tealGlow,0,.32,.14,1.1,.06,.05)
+// Brass guides stay put as the shoes travel. The shutters carry the studs.
+for(const k of sides){
+ box(p,bronze,k*2.9,.44,-1.45,1.73,.84,.16)
+ const leaf=k<0?apertureL:apertureR
+ for(let j=0;j<3;j++)box(leaf,steel,k*(.75-j*.18),.38,.13,.07,.68,.06)
+}
 /* indicator arcs: broken ring that becomes continuous at coherence */
 const arcs=[]
 for(let i=0;i<12;i++){
@@ -178,6 +200,10 @@ decoys.forEach((g,i)=>{
   else pulse(96,.2,.05)
  },.15)
 })
+// Both leaves share a rack. Their remote shoe and the full vane bank
+// transmit the same motion as grabbing the moving metal directly.
+for(const o of [apertureR,touchA])hand(outpost,o,cAp.enabled,cAp.gesture,.09)
+for(const o of vanes)if(o!==cVn.o)hand(outpost,o,cVn.enabled,cVn.gesture,.07)
 updates.push(dt=>{
  const r=R(),coh=coherence()
  if(r.part>=2)lift=min(1,lift+dt/1.7)
@@ -197,14 +223,17 @@ updates.push(dt=>{
  /* articulation follows state, never idle-spins */
  apertureL.position.x=-1.15-settle.ap*.95;apertureR.position.x=1.15+settle.ap*.95
  vanes.forEach((v,i)=>{v.rotation.x=(settle.vn-.5)*1.5+sin(clock*(2+ (1-coh)*7)+i)*(1-coh)*.14})
- brakePad.position.y=.5-settle.br*.16
+ brakePad.position.y=.63-settle.br*.42
+ touchA.position.y=.63-settle.ap*.42
  const carriageX=sin(clock*(.35+settle.ap*.9))*(1.5-settle.br*1.1)*(1-rel)+0*rel
  carriage.position.x=carriageX;carriage.position.y=-1.15+rel*.35
- cradle.position.y=-.72+rel*.95
+ // The initial load is visible even before the latches release.
+ const strain=releaseT>=0||r.part>=1?1:clamp(dwell/4)
+ cradle.position.y=-.72+strain*.18+rel*.77
  cradleLidL.position.x=-.42-rel*.85;cradleLidR.position.x=.42+rel*.85
  cradleLidL.rotation.z=rel*.7;cradleLidR.rotation.z=-rel*.7
  component.visible=r.part<2
- component.rotation.y=rel*1.2
+ component.rotation.y=rel*.35
  gateL.position.x=-.85-smooth(lift)*1.35;gateR.position.x=.85+smooth(lift)*1.35
  gateGlow.material=lift>.5?white:tealGlow
  flowGlow.material.opacity=.22+coh*.55
@@ -212,7 +241,7 @@ updates.push(dt=>{
  arcs.forEach(({arc,a},i)=>{
   const gap=(1-coh)*.5
   arc.rotation.z=a+gap*sin(i*2.4)
-  arc.position.y=.09+coh*.05
+  arc.position.y=.09+coh*.05+strain*.13*(1-rel)
   arc.visible=!(refractory&&i%2===0&&sin(clock*6)>0)
  })
  const rej=clamp(1-(clock-rejectT)/.7)
@@ -404,6 +433,7 @@ updates.push(()=>{
 /* auto-select newly held existing components (choice, not softlock) */
 let prevHeld=''
 updates.push(()=>{
+ if(connected)return
  const held=['braid','fin','clip'].filter(k=>s[k]>=1&&s[k]<2).join()
  if(held&&held!==prevHeld&&!R().heldSel)R().heldSel=held.split(',')[0]
  prevHeld=held

@@ -31,6 +31,10 @@
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
     rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
+  // Before the grip was carried, extraction fitted it immediately. Preserve
+  // an existing installation, including a partly pushed runner.
+  init({gripFitted:!!S.seatEarned})
+  if(S.cs>0||S.seatFit)S.gripFitted=true
   // Early builds could mark a drive fitted before its housing existed.
   // Keep the earned part, never leave it suspended in an empty berth.
   if(S.ringTrue&&!S.shellFit&&!S.coreFit){
@@ -51,7 +55,7 @@
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
   let mastPark=Number(S.canopyFit),keelPark=Number(S.keelFit)
-  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
+  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
   function stepSound(a,b,pitch,kind,index){
@@ -139,7 +143,7 @@
   let eccentric
   function pendantPart(sign,dx,material,pawl){
     const haul=sign===1,key=haul?'haulDog':'brakeCam',cover=haul?'haulCover':'brakeCover'
-    const name=haul?'Ratchet pawl':'Brake eccentric'
+    const name=haul?'Ratchet pawl':'Eccentric'
     const X=haul?-3.09:3.12,Z=haul?7.09:-5.66,Y=haul?1.33:1.98
     const casework=group(hoist,X-5,Y,Z-1)
     casework.rotation.y=sign*pi/2
@@ -161,7 +165,7 @@
     if(!haul){lip.position.set(.252,0,.067);lip.rotation.z=pi/2}
     cyl(lip,material,0,0,0,.039,.365,'x')
     for(let t of [-1,1])cyl(lip,brass,t*.159,0,-.029,.041,.093,'z')
-    plaque(lid,haul?'LIFT  /  I':'FALL  /  II',0,-.281,.025,.48)
+    plaque(lid,haul?'LIFT  /  I':'CAM  /  II',0,-.281,.025,.48)
     bindCase(lid,cover,lip,{name:'Inspection shutter',kind:'pull',axis:haul?[0,-1,0]:[0,0,-1],
       enabled:()=>S[key]===0,get:()=>S[cover],set:v=>{S[cover]=cl(v,0,.726)},
       end:()=>{if(S[cover]>.59){S[cover]=.726;sfx('latch',3)}else S[cover]=0}})
@@ -227,7 +231,7 @@
       box(pawl,brass,0,0,.098,.092,.019,.015)
       eccentric=component(group(pod),material)
     }
-    plaque(tackle,haul?'I':'II',dx,3.837,1.655,.19)
+    plaque(tackle,haul?'I':'−',dx,3.837,1.655,.19)
     if(haul)bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
       enabled:()=>free()&&swung===1&&S[key]!==2,
       tap:()=>{
@@ -445,6 +449,13 @@
 
   }
   const seatGrip=window.carriageHandle
+  const gripSocket=group(couch,0,.661,.485)
+  box(gripSocket,carbon,0,0,-.018,.402,.1,.051)
+  for(const sign of [-1,1]){
+    cyl(gripSocket,nickel,sign*.094,0,.02,.054,.055,'z')
+    cyl(gripSocket,black,sign*.094,0,.051,.039,.012,'z')
+  }
+  const runnerOpen=()=>!S.canopyFit||S.visor>=1.33
   const harnessFree=()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit&&(!S.canopyFit||S.visor>=1.33)
   // Recess the working bars into their housings when the catches engage.
   const bail=group(chair,0,1.084,0),sockets=[]
@@ -458,7 +469,7 @@
     sockets.push(box(couch,coral,socket.position.x,.661,.519,.05,.025,.012))
   }
   let runnerLock=S.cs===1.25?1:0,bailOut=harnessFree()?1:0
-  bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
+  bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.gripFitted&&S.cs<1.25&&runnerOpen(),
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
   bind(chair,{station:4,id:'seatback',kind:'pull',name:'Harness',axis:[0,1,0],
@@ -557,7 +568,8 @@
       ring(socket,enamel,0,0,.002,.069,.012)
       cyl(socket,nickel,0,0,.025,.029,.061,'z')
       socket.add(eccentric)
-      lathe(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+      plaque(arm,'II',0,.158,.135,.17)
+      lathe(socket,{station:4,id:'fitbrakeCam',name:'Eccentric',kind:'tap',
         enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
         tap(){
           if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
@@ -648,15 +660,17 @@
   // Pocket and socket lie in one touch plane. A missed or cancelled
   // drop never creates a world object or removes the inventory item.
   function transfer(target,id,lens,enabled,fit){
+    const seat=id==='fitGrip',axis=seat?'z':'x',icon=$(seat?'gripPocket':'rimPocket')
+    const name=seat?'Carriage socket':id==='loadRim'?'Casting saddle':'Drive flange'
     const contact=()=>{
       const at=target.getWorldPosition(V())
-      if(inspection?.recess!==lens)return at
-      const ray=V(-.82,-.06,.5).unproject(cam).sub(cam.position)
-      return cam.position.clone().addScaledVector(ray,(at.x-cam.position.x)/ray.x)
+      if(seat?!inspection?.dockFace:inspection?.recess!==lens)return at
+      const ray=V(-.82,seat&&!$('rimPocket').hidden?.4:-.06,.5).unproject(cam).sub(cam.position)
+      return cam.position.clone().addScaledVector(ray,(at[axis]-cam.position[axis])/ray[axis])
     }
     let offered=false
-    bind(target,{id,station:4,name:id==='loadRim'?'Casting saddle':'Drive flange',
-      lens,inventory:true,kind:'plane',axis:[1,0,0],enabled,origin:contact,hit:contact,
+    bind(target,{id,station:4,name,
+      lens,inventory:true,kind:'plane',axis:seat?[0,0,1]:[1,0,0],enabled,origin:contact,hit:contact,
       get:()=>Number(!enabled()),
       start(){offered=false},
       move(delta){
@@ -664,16 +678,16 @@
         const socket=target.getWorldPosition(V())
         // Accept the centre of the held part or the finger above it.
         offered=at.distanceTo(socket)<.29||drag.startPoint.clone().add(delta).distanceTo(socket)<.29
-        const icon=$('rimPocket')
         icon.style.left=screen.x+'px';icon.style.top=screen.y+'px'
       },
       end(cancel){
-        const icon=$('rimPocket')
         icon.style.left='';icon.style.top=''
         if(!cancel&&offered&&enabled()){fit();sfx('keeper',4,.8)}
         offered=false
       }})
   }
+  transfer(gripSocket,'fitGrip',undefined,()=>S.seatEarned&&!S.gripFitted&&runnerOpen(),
+    ()=>{S.gripFitted=true})
   transfer(saddle,'loadRim',bedLens,()=>S.cast&&S.castCollected&&!S.rimLoaded&&!S.rimTaken&&!S.ringTrue,
     ()=>{S.rimLoaded=true;seatTime=0})
   transfer(flange,'raceSeat',portLens,()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue,
@@ -851,7 +865,6 @@
       // drop in pressure lowers the ballast until the latch takes its load.
       ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
       counterRise=S.weight?1:cl(((S.delivery||0)-.42)/.58,0,1)
-      seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
       keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
       keelRails.position.y=-.41*ease(keelPark)-.38*(1-ease(ballastRise))
@@ -859,7 +872,8 @@
       keelGrip.visible=keelPark<1
       keel.position.set(S.ks-3.35,.33-1.05*(1-ease(ballastRise)),0)
       keel.rotation.z=(S.keelFit?0:-.05)*(1-S.ks/3.35)
-      if(S.seatEarned&&seatGrip.parent!==couch){
+      if(S.seatEarned&&!S.gripFitted)seatGrip.visible=false
+      if(S.gripFitted&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
       runnerLock=moveTo(runnerLock,S.cs===1.25,dt*5)
@@ -871,12 +885,12 @@
       for(const socket of sockets)socket.material=runnerLock===1?mint:coral
       bail.visible=bailOut>0
       bail.position.y=.952+.132*ease(bailOut)
-      const extension=cl(1.25*ease(seatRise)-S.cs,0,1.25)
+      // The folded runner is already captive on its rails. Removing a part
+      // at Transit cannot move or fit anything on this side of the room.
+      const extension=1.25-S.cs
       middle.position.z=extension*.5
       tips.position.z=extension
-      couch.visible=!!S.seatEarned
-      couch.position.z=1.25-S.cs
-      couch.position.y=.33-1.42*(1-ease(seatRise))
+      couch.position.z=extension
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
       if(couch.visible)unfoldSeat(dt)
       mastPark=S.canopyFit?cl((podCycle.age('gasket')-2.74)/1.12,0,1):0
@@ -904,6 +918,9 @@
       const pocket=$('rimPocket'),label=$('rimLabel')
       const carried=S.rimTaken||S.castCollected&&!S.rimLoaded
       pocket.hidden=!(carried&&!S.ringTrue&&S.era==='now'&&!filmActive())
+      const handle=$('gripPocket')
+      handle.hidden=!(S.seatEarned&&!S.gripFitted&&S.era==='now'&&!filmActive())
+      handle.classList.toggle('stacked',!pocket.hidden)
       const caption=S.rimTaken?'Trued rim':'Cast rim'
       if(!pocket.hidden&&label.textContent!==caption)label.textContent=caption
       rotor.visible=S.ringTrue||S.rimLoaded&&!S.rimTaken

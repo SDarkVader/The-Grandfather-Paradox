@@ -60,7 +60,7 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','fitGrip','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
@@ -87,6 +87,10 @@ function pick(x,y,hits,touch=false){
      if(dist<limit){nearest=c;limit=dist}
    }
    if(nearest)return nearest
+ }
+ if(inspection?.dockFace&&!$('gripPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*($('rimPocket').hidden?.53:.3))<36){
+   const item=controls.find(c=>c.id==='fitGrip'&&validControl(c))
+   if(item)return item
  }
  if(inspection?.recess&&!$('rimPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
    const item=controls.find(c=>c.inventory&&c.lens===inspection.recess&&validControl(c))
@@ -136,7 +140,7 @@ function sightline(){
    const [label,x,z]=destination()
    return {label,spot:V(x,1.8,z)}
  }
- if(S.coreFit)return bay(4)
+ if(S.coreFit)return S.cycle||podCycle.loading?undefined:bay(4)
  // The governor has a different load after casting. An open cabinet
  // doesn't mean its pressure supply is ready.
  const governor=()=>bay(0,names[0],specs[0].views[1].at)
@@ -158,7 +162,7 @@ function sightline(){
  // Aim at an unfinished subassembly rather than the cradle's shared origin.
  const active=new Set(controls.filter(validControl).map(c=>c.station))
  const podAreas=[
-   [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
+   [S.seatEarned&&!S.seatFit,['fitGrip','couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
    [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-2.36,1.63,1]],
@@ -882,6 +886,13 @@ function faceReturn(){
  yaw=Math.atan2(eye.x,eye.z-1);pitch=Math.atan2(1.6-eye.y,Math.hypot(eye.x,eye.z-1))
  syncLens()
 }
+function facePod(){
+ // Leave the player standing by the press, looking where the drive arrived.
+ inspection=null;sequence=look=walkTo=null;focus=-1;zoom=focusZoom=1
+ yaw=Math.atan2(eye.x,eye.z-1)
+ pitch=Math.atan2(1.45-eye.y,Math.hypot(eye.x,eye.z-1))
+ syncLens()
+}
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
@@ -889,7 +900,8 @@ function clearRelease(){
  if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
  if(name==='casting'){window.finishCasting?.();releaseView=null;return}
  if(name==='race'){releaseView=null;return}
- if(name!=='transfer'){
+ if(name==='transfer')facePod()
+ else{
    podCycle.finish(name)
    sfx('podStop',4)
  }
@@ -902,7 +914,7 @@ function chase(heat){
  if(releaseView||jump||!inspection)return
  const x=inFlood()?5.35:-5.52
  const knots=heat?[[7.69,2.455,-3.06],[7.12,3.96,-2.58],[4.63,4.28,-1.87],[2.53,3.98,.51],[x*.35,3.95,2.34],[x,3.62,4.97],[x-1.62,3.506,6.32]]:
- [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-5.35,.35,-3.24],[-5.35,1.35,-3.79]]
+ [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-6.15,.35,-3.24],[-7.31,1.35,-3.79]]
  const curve=new T.CatmullRomCurve3(knots.map(k=>V(...k)))
  const link=group(scene),tip=ball(link,heat?thermalMaterial:tracerMaterial,0,0,0,.074)
  glow(tip,0,0,0,1.02,heat?0xffab44:0x42d4ff)
@@ -929,7 +941,7 @@ function frameRelease(){
    pos.y+=heat?-.45:.74
    cam.position.copy(pos);cam.lookAt(tip.position);cam.rotateZ(.055*sin(t*2.28))
    cam.position.lerp(old,1-k);cam.quaternion.slerp(rot,1-k);cam.fov+=(48-cam.fov)*k
-   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('latch',heat?2:0,.69)}
+   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('chime',heat?2:0,.42)}
    return
  }
  if(name==='signal'){
@@ -950,6 +962,7 @@ function frameRelease(){
    cam.fov+=(at(7)-cam.fov)*blend
    return
  }
+ if(name==='transfer'&&t>=shot.end-shot.out&&inspection)facePod()
  if(t>=shot.end||jump||S.era!=='now'||S.boarded){releaseView=null;return}
  const path=shot.frames.findLast(line=>line[0][0]<=t)||shot.frames[0]
  const k=n=>railValue(t,n,path)

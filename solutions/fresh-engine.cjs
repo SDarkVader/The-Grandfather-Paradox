@@ -30,7 +30,7 @@ module.exports=async ({m,tick,E,back,walk,check,log})=>{
   await check(()=>S.coreSpin>=tau&&!S.coreFit&&!S.boarded,'Engine proof before transfer')
   await m('ram',.55)
   await tick(3.4)
-  await check(()=>S.coreFit&&!podCycle.loading&&!releaseView&&!S.boarded,'Transfer ended outside vehicle')
+  await check(()=>S.coreFit&&!podCycle.loading&&!releaseView&&!inspection&&!S.boarded&&cam.getWorldDirection(V()).dot(V(0,1.45,1).sub(eye).normalize())>.98,'Transfer should end facing pod on foot')
   log('Chapter I · engine installation and transfer')
   await back()
   await walk(-4.91,3.78)

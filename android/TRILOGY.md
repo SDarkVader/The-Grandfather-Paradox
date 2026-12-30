@@ -1,4 +1,4 @@
-# Meridian Works 0.11.4 · Android test build
+# Meridian Works 0.11.5 · Android test build
 
 Install Meridian.apk over the same signed Meridian application. Keep the old installation in place to retain its Android WebView storage. Browser and home-screen web saves use a separate origin. This test build keeps the existing profile and timeline IDs and creates a separate Fold/Causeway checkpoint per successful passage.
 

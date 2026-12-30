@@ -116,7 +116,9 @@
  }
  const comb=window.solarWick(receiver)
  let press=0
- bind(comb,{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
+ // The empty guide selects the cell. Only bring the loose comb to its
+ // rails in inspection, and leave it there permanently once latched.
+ bind([comb,receiver],{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
    enabled:()=>inSolar()&&S.shadeFit&&S.wick===1&&!S.cellFit,
    get:()=>press,set:v=>{press=cl(v,0,.46)},
    end(cancelled){
@@ -235,7 +237,7 @@
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
      if(!p.visible)return
-     comb.visible=S.wick>0
+     comb.visible=S.wick===2||S.wick===1&&focus===id
      comb.position.y=S.wick===2?0:.46-press
      age+=dt
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}

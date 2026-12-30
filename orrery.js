@@ -612,9 +612,10 @@ const lastFace=restFace.clone()
 bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1,0],
  hit:gripAt,origin:gripAt,enabled:()=>!S.seatEarned&&S.receiverCount===2&&openingBar===1,
  get:()=>liftBar,set:n=>{liftBar=cl(n,0,.325)},
- end:()=>{
-   if(liftBar<.245)return
+ end:cancelled=>{
+   if(cancelled||liftBar<.245)return
    S.seatEarned=S.scout=true
+   announce('Carriage grip · carried')
    finishTransit()
  }})
 function finishTransit(){

@@ -89,7 +89,7 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
 #skipFilm{position:fixed;z-index:10001;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:44px;border-radius:24px;gap:7px;display:flex;justify-content:center;align-items:center;font:small-caps 17px Georgia;letter-spacing:1px;border-color:#7da7a5;box-shadow:inset 0 0 0 3px #061921,inset 0 0 0 4px #496360}
 #skipFilm svg{width:17px;color:#fcbb6e}
 #wide{width:auto;padding:0 16px;border-radius:24px;font:small-caps 600 15px Georgia,serif;letter-spacing:1.5px}
-#rimPocket{
+#rimPocket,#gripPocket{
  position:fixed;left:9%;top:53%;transform:translate(-50%,-50%);pointer-events:none;
  display:grid;justify-items:center;align-items:center;grid-template-rows:1fr auto 1fr;
  width:clamp(72px,9vw,88px);padding:4px 0;border:1px solid #789b9e;border-radius:6px;
@@ -97,10 +97,16 @@ body header,body.hosted header{left:max(4vw,env(safe-area-inset-left));right:max
  box-shadow:inset 0 0 0 2px #03111a,0 2px 5px #0007;color:#ffe6b6;
  font:600 clamp(12px,1.55vw,14px)/1.16 Georgia,serif;white-space:nowrap
 }
-#rimPocket small{color:#b6eeeb;font:600 clamp(10px,1.24vw,11px)/1 system-ui;letter-spacing:.06em}
-#rimPocket svg{height:clamp(25px,9vh,40px);width:auto;aspect-ratio:54/48}
+#rimPocket small,#gripPocket small{color:#b6eeeb;font:600 clamp(10px,1.24vw,11px)/1 system-ui;letter-spacing:.06em}
+#gripPocket.stacked{top:30%}
+#rimPocket svg,#gripPocket svg{height:clamp(25px,9vh,40px);width:auto;aspect-ratio:54/48}
 </style>
 <body><script>window.workbench={"cast":true,"run":false,"travel":0,"era":"now","trace":[],"coreFit":false,"scout":false,"used":{"rail0":true,"rail1":true,"catch":true,"weight3":true,"weight5":true,"weight2":true,"feed":true,"fork":true,"bob":true,"ladle":true,"dieRear":true,"dieFront":true,"dieSlide":true,"casting":true,"weight4":true,"counter":true,"traverse":true,"hoistLine":true,"brakeLine":true,"clevis":true,"fin3":true,"fin1":true,"fin2":true,"fin4":true,"canopy":true,"hatch":true,"couch":true,"seatback":true,"keel":true,"ringRail":true,"spin":true,"padL":true,"padR":true},"cycle":0,"records":[],"incident":null,"outcome":null,"fabricated":false,"calibrated":{},"evidence":false,"witnessed":false,"pastWater":0,"returnWater":0,"futureDry":false,"primed":false,"receiver":0,"throat":0,"fieldL":1.14,"fieldR":1.14,"beamPower":false,"mirrorSeat":[0,4,5],"mirrorTilt":[-0.5235987755982988,1.5707963267948966,-0.7853981633974483],"shadeFit":false,"cellFit":false,"stitch":0,"cellSpills":0,"pleats":[[-2.34,0],[-0.89,-0.63],[-1.48,0.47],[0.28,-0.75],[1.58,-0.21],[0.83,0.62],[2.34,0]],"inlet":6,"returning":3,"pans":[0,1,2,1,0],"trip":false,"reset":0,"feed":true,"locked":true,"keelEarned":true,"stroke":1,"panSlot":[0,1,0,0,1],"sun":0.4178108610258996,"luna":0.5465762733446747,"fork":0.372,"seatEarned":true,"dieRear":1.48,"dieFront":-1.48,"dieSlide":0,"pitcher":0,"bronze":1,"cured":1,"extract":0.6,"keelFit":true,"ks":3.35,"seatFit":true,"chair":1.06,"cs":1.25,"weightHung":true,"mass":1.6,"ringFit":true,"rail":1.87,"spin":15.518044009186918,"padL":0.22,"padR":0.31,"ringTrue":true,"cable":0,"clevis":0.7399999999999999,"dock":true,"height":[1.8960000000000001,1.344,0.792,0.24],"stuck":[true,true,true,true],"shellFit":true,"canopyFit":true,"visor":0,"roofDrop":1.08,"leverA":0.2,"leverB":0.2,"stage":6,"bx":1.774,"bv":0,"brake":0,"weight":true,"delivery":1,"raiser":0,"by":0,"pastFixed":false,"ramLift":0,"ramVel":0,"spill":0,"sluice":0,"iceSplit":false,"lampRaft":0,"basinLevel":0,"spindle":0.75,"cheekL":0,"cheekR":0,"sealA":0,"sealB":0,"collar":-1.2,"coreSpin":0,"coreStroke":0,"hubTravel":0,"boarded":false,"beltL":0,"beltR":0,"glassDraw":0,"trim":-1,"rpm":0,"throttle":0,"dwell":0,"scoutLift":0,"burst":false,"clipY":0,"overruns":0,"massRadius":-1,"springSeat":-1,"coolingPath":-1,"slugL":-1,"slugR":-1,"negative":null,"seen":[5,0,1,2,4,3]}</script>
+<div id="gripPocket" hidden>
+<small>Inventory</small>
+<svg viewBox="0 0 54 48" aria-hidden="true"><path d="M3 24h48" stroke="#cc613f" stroke-width="9"/><path d="M3 21h48" stroke="#ed9563" stroke-width="2"/><g stroke="#d6bc8f" stroke-width="2" fill="#243335"><circle cx="18" cy="24" r="5"/><circle cx="36" cy="24" r="5"/></g><path d="M3 18v12m48-12v12" stroke="#c8d9d4" stroke-width="3"/></svg>
+<span>Grip</span>
+</div>
 <div id="rimPocket" hidden>
 <small>Inventory</small>
 <svg viewBox="0 0 54 48" aria-hidden="true"><circle cx="27" cy="25" r="18" stroke="#ac7847" stroke-width="7"/><circle cx="27" cy="25" r="20" stroke="#fae5ac" stroke-width="2"/><circle cx="27" cy="25" r="17" stroke="#182428" stroke-width="5" stroke-dasharray="2 6.9"/><path d="M20 6h14" stroke="#df7348" stroke-width="6"/></svg>
@@ -2474,9 +2480,10 @@ const lastFace=restFace.clone()
 bind(seatBar,{id:'seatGrip',station:1,kind:'pull',name:'Carriage grip',axis:[0,1,0],
  hit:gripAt,origin:gripAt,enabled:()=>!S.seatEarned&&S.receiverCount===2&&openingBar===1,
  get:()=>liftBar,set:n=>{liftBar=cl(n,0,.325)},
- end:()=>{
-   if(liftBar<.245)return
+ end:cancelled=>{
+   if(cancelled||liftBar<.245)return
    S.seatEarned=S.scout=true
+   announce('Carriage grip · carried')
    finishTransit()
  }})
 function finishTransit(){
@@ -5285,6 +5292,10 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   init({keelFit:false,ks:0,seatFit:false,chair:0,cs:0,weightHung:false,mass:0,ringFit:false,rail:0,
     rimLoaded:!!(S.ringFit||S.rail),rimTaken:false,raceReady:false,spin:0,padL:0,padR:0,ringTrue:false,travel:10,cable:1.84,clevis:0,dock:false,
     height:[0,0,0,0],stuck:[false,false,false,false],shellFit:false,canopyFit:false,visor:1.72,roofDrop:0})
+  // Before the grip was carried, extraction fitted it immediately. Preserve
+  // an existing installation, including a partly pushed runner.
+  init({gripFitted:!!S.seatEarned})
+  if(S.cs>0||S.seatFit)S.gripFitted=true
   // Early builds could mark a drive fitted before its housing existed.
   // Keep the earned part, never leave it suspended in an empty berth.
   if(S.ringTrue&&!S.shellFit&&!S.coreFit){
@@ -5305,7 +5316,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   const ease=t=>t*t*(3-2*t)
   const moveTo=(v,target,step)=>v+cl(Number(target)-v,-step,step)
   let mastPark=Number(S.canopyFit),keelPark=Number(S.keelFit)
-  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0,seatRise=S.seatEarned?1:0
+  let ballastRise=S.keelEarned?1:0,counterRise=S.weight?1:0
   const aprons=[]
   function reject(){sfx("grind",3,.41)}
   function stepSound(a,b,pitch,kind,index){
@@ -5393,7 +5404,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   let eccentric
   function pendantPart(sign,dx,material,pawl){
     const haul=sign===1,key=haul?'haulDog':'brakeCam',cover=haul?'haulCover':'brakeCover'
-    const name=haul?'Ratchet pawl':'Brake eccentric'
+    const name=haul?'Ratchet pawl':'Eccentric'
     const X=haul?-3.09:3.12,Z=haul?7.09:-5.66,Y=haul?1.33:1.98
     const casework=group(hoist,X-5,Y,Z-1)
     casework.rotation.y=sign*pi/2
@@ -5415,7 +5426,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     if(!haul){lip.position.set(.252,0,.067);lip.rotation.z=pi/2}
     cyl(lip,material,0,0,0,.039,.365,'x')
     for(let t of [-1,1])cyl(lip,brass,t*.159,0,-.029,.041,.093,'z')
-    plaque(lid,haul?'LIFT  /  I':'FALL  /  II',0,-.281,.025,.48)
+    plaque(lid,haul?'LIFT  /  I':'CAM  /  II',0,-.281,.025,.48)
     bindCase(lid,cover,lip,{name:'Inspection shutter',kind:'pull',axis:haul?[0,-1,0]:[0,0,-1],
       enabled:()=>S[key]===0,get:()=>S[cover],set:v=>{S[cover]=cl(v,0,.726)},
       end:()=>{if(S[cover]>.59){S[cover]=.726;sfx('latch',3)}else S[cover]=0}})
@@ -5481,7 +5492,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       box(pawl,brass,0,0,.098,.092,.019,.015)
       eccentric=component(group(pod),material)
     }
-    plaque(tackle,haul?'I':'II',dx,3.837,1.655,.19)
+    plaque(tackle,haul?'I':'−',dx,3.837,1.655,.19)
     if(haul)bind(socket,{station:3,id:'fit'+key,name,hit:point(socket),kind:'tap',
       enabled:()=>free()&&swung===1&&S[key]!==2,
       tap:()=>{
@@ -5699,6 +5710,13 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
 
   }
   const seatGrip=window.carriageHandle
+  const gripSocket=group(couch,0,.661,.485)
+  box(gripSocket,carbon,0,0,-.018,.402,.1,.051)
+  for(const sign of [-1,1]){
+    cyl(gripSocket,nickel,sign*.094,0,.02,.054,.055,'z')
+    cyl(gripSocket,black,sign*.094,0,.051,.039,.012,'z')
+  }
+  const runnerOpen=()=>!S.canopyFit||S.visor>=1.33
   const harnessFree=()=>S.seatEarned&&S.cs===1.25&&!S.seatFit&&!S.coreFit&&(!S.canopyFit||S.visor>=1.33)
   // Recess the working bars into their housings when the catches engage.
   const bail=group(chair,0,1.084,0),sockets=[]
@@ -5712,7 +5730,7 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
     sockets.push(box(couch,coral,socket.position.x,.661,.519,.05,.025,.012))
   }
   let runnerLock=S.cs===1.25?1:0,bailOut=harnessFree()?1:0
-  bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.seatEarned&&S.cs<1.25,
+  bind(couch,{id:'couch',station:4,name:'Seat runner',kind:'pull',axis:[0,0,-1],enabled:()=>S.gripFitted&&S.cs<1.25&&runnerOpen(),
     get:()=>S.cs,hit:()=>[0,1,2.735-S.cs,.13],set:v=>{S.cs=cl(v,0,1.25)},
     end:()=>{if(S.cs>1.13){S.cs=1.25;sfx('latch',4)}}})
   bind(chair,{station:4,id:'seatback',kind:'pull',name:'Harness',axis:[0,1,0],
@@ -5811,7 +5829,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       ring(socket,enamel,0,0,.002,.069,.012)
       cyl(socket,nickel,0,0,.025,.029,.061,'z')
       socket.add(eccentric)
-      lathe(socket,{station:4,id:'fitbrakeCam',name:'Brake eccentric',kind:'tap',
+      plaque(arm,'II',0,.158,.135,.17)
+      lathe(socket,{station:4,id:'fitbrakeCam',name:'Eccentric',kind:'tap',
         enabled:()=>S.ringFit&&!S.raceReady&&S.brakeCam!==2,
         tap(){
           if(!S.brakeCam){announce('Empty brake spindle');sfx('grind',4,.3);return}
@@ -5902,15 +5921,17 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
   // Pocket and socket lie in one touch plane. A missed or cancelled
   // drop never creates a world object or removes the inventory item.
   function transfer(target,id,lens,enabled,fit){
+    const seat=id==='fitGrip',axis=seat?'z':'x',icon=$(seat?'gripPocket':'rimPocket')
+    const name=seat?'Carriage socket':id==='loadRim'?'Casting saddle':'Drive flange'
     const contact=()=>{
       const at=target.getWorldPosition(V())
-      if(inspection?.recess!==lens)return at
-      const ray=V(-.82,-.06,.5).unproject(cam).sub(cam.position)
-      return cam.position.clone().addScaledVector(ray,(at.x-cam.position.x)/ray.x)
+      if(seat?!inspection?.dockFace:inspection?.recess!==lens)return at
+      const ray=V(-.82,seat&&!$('rimPocket').hidden?.4:-.06,.5).unproject(cam).sub(cam.position)
+      return cam.position.clone().addScaledVector(ray,(at[axis]-cam.position[axis])/ray[axis])
     }
     let offered=false
-    bind(target,{id,station:4,name:id==='loadRim'?'Casting saddle':'Drive flange',
-      lens,inventory:true,kind:'plane',axis:[1,0,0],enabled,origin:contact,hit:contact,
+    bind(target,{id,station:4,name,
+      lens,inventory:true,kind:'plane',axis:seat?[0,0,1]:[1,0,0],enabled,origin:contact,hit:contact,
       get:()=>Number(!enabled()),
       start(){offered=false},
       move(delta){
@@ -5918,16 +5939,16 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
         const socket=target.getWorldPosition(V())
         // Accept the centre of the held part or the finger above it.
         offered=at.distanceTo(socket)<.29||drag.startPoint.clone().add(delta).distanceTo(socket)<.29
-        const icon=$('rimPocket')
         icon.style.left=screen.x+'px';icon.style.top=screen.y+'px'
       },
       end(cancel){
-        const icon=$('rimPocket')
         icon.style.left='';icon.style.top=''
         if(!cancel&&offered&&enabled()){fit();sfx('keeper',4,.8)}
         offered=false
       }})
   }
+  transfer(gripSocket,'fitGrip',undefined,()=>S.seatEarned&&!S.gripFitted&&runnerOpen(),
+    ()=>{S.gripFitted=true})
   transfer(saddle,'loadRim',bedLens,()=>S.cast&&S.castCollected&&!S.rimLoaded&&!S.rimTaken&&!S.ringTrue,
     ()=>{S.rimLoaded=true;seatTime=0})
   transfer(flange,'raceSeat',portLens,()=>S.shellFit&&S.raceReady&&S.rimTaken&&!S.ringTrue,
@@ -6105,7 +6126,6 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       // drop in pressure lowers the ballast until the latch takes its load.
       ballastRise=S.keelEarned?1:cl((S.stroke-.28)/.72,0,1)
       counterRise=S.weight?1:cl(((S.delivery||0)-.42)/.58,0,1)
-      seatRise=moveTo(seatRise,S.seatEarned||false,1.76*dt)
       keelPark=moveTo(keelPark,S.keelFit,dt*2.2)
       keel.visible=ballastRise>0;keelRails.visible=ballastRise>0&&keelPark<1
       keelRails.position.y=-.41*ease(keelPark)-.38*(1-ease(ballastRise))
@@ -6113,7 +6133,8 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       keelGrip.visible=keelPark<1
       keel.position.set(S.ks-3.35,.33-1.05*(1-ease(ballastRise)),0)
       keel.rotation.z=(S.keelFit?0:-.05)*(1-S.ks/3.35)
-      if(S.seatEarned&&seatGrip.parent!==couch){
+      if(S.seatEarned&&!S.gripFitted)seatGrip.visible=false
+      if(S.gripFitted&&seatGrip.parent!==couch){
         couch.add(seatGrip);seatGrip.position.set(0,.661,.485)
       }
       runnerLock=moveTo(runnerLock,S.cs===1.25,dt*5)
@@ -6125,12 +6146,12 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       for(const socket of sockets)socket.material=runnerLock===1?mint:coral
       bail.visible=bailOut>0
       bail.position.y=.952+.132*ease(bailOut)
-      const extension=cl(1.25*ease(seatRise)-S.cs,0,1.25)
+      // The folded runner is already captive on its rails. Removing a part
+      // at Transit cannot move or fit anything on this side of the room.
+      const extension=1.25-S.cs
       middle.position.z=extension*.5
       tips.position.z=extension
-      couch.visible=!!S.seatEarned
-      couch.position.z=1.25-S.cs
-      couch.position.y=.33-1.42*(1-ease(seatRise))
+      couch.position.z=extension
       chair.rotation.x=1.51-Math.asin(S.chair/1.06)*.96
       if(couch.visible)unfoldSeat(dt)
       mastPark=S.canopyFit?cl((podCycle.age('gasket')-2.74)/1.12,0,1):0
@@ -6158,6 +6179,9 @@ window.pressureCarriage=({pod,deck,keel,gantry,roof,prints})=>{
       const pocket=$('rimPocket'),label=$('rimLabel')
       const carried=S.rimTaken||S.castCollected&&!S.rimLoaded
       pocket.hidden=!(carried&&!S.ringTrue&&S.era==='now'&&!filmActive())
+      const handle=$('gripPocket')
+      handle.hidden=!(S.seatEarned&&!S.gripFitted&&S.era==='now'&&!filmActive())
+      handle.classList.toggle('stacked',!pocket.hidden)
       const caption=S.rimTaken?'Trued rim':'Cast rim'
       if(!pocket.hidden&&label.textContent!==caption)label.textContent=caption
       rotor.visible=S.ringTrue||S.rimLoaded&&!S.rimTaken
@@ -8640,7 +8664,9 @@ function tickTime(dt){
  }
  const comb=window.solarWick(receiver)
  let press=0
- bind(comb,{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
+ // The empty guide selects the cell. Only bring the loose comb to its
+ // rails in inspection, and leave it there permanently once latched.
+ bind([comb,receiver],{id:'fitWick',station:id,name:'Capillary comb',kind:'pull',axis:[0,-1,0],
    enabled:()=>inSolar()&&S.shadeFit&&S.wick===1&&!S.cellFit,
    get:()=>press,set:v=>{press=cl(v,0,.46)},
    end(cancelled){
@@ -8759,7 +8785,7 @@ function tickTime(dt){
      p.visible=inSolar()
      p.position.x=inFlood()?5.35:X
      if(!p.visible)return
-     comb.visible=S.wick>0
+     comb.visible=S.wick===2||S.wick===1&&focus===id
      comb.position.y=S.wick===2?0:.46-press
      age+=dt
      if(S.cellFit){x=mx=drain[0];y=my=drain[1];place()}
@@ -9709,7 +9735,7 @@ function tickTime(dt){
    ctx.textAlign='center';ctx.font='bold 39px monospace'
    ;['shock','heat','drift'].forEach((key,j)=>{
      const x=175+j*337
-     ctx.fillStyle='#e1faff';ctx.fillText(key.toUpperCase(),x,39)
+     ctx.fillStyle='#e1faff';ctx.fillText(traceNames[key],x,39)
      records.forEach((a,b)=>{
        ctx.fillStyle=b?'#69ffdb':'#c49aff'
        ctx.fillText(Math.round(a[key]*100)+'%',x+(b?71:-71),85)
@@ -9737,6 +9763,8 @@ function tickTime(dt){
  }
  // The interchangeable instruments share the archive lift and its physical
  // coordinate frame. Only the installed cassette accepts pointer events.
+ // Keep the headings engraved on the 1890 proof paper, including on refits.
+ const traceNames={shock:'IMPACT',heat:'HEAT',drift:'LAG'}
  const toolsByLoad={},titles={shock:'STRUCTURAL MEMORY',heat:'CAUSAL INTERFERENCE',drift:'TEMPORAL FRACTURE'}
  function cassette(key){
    const g=group(p,0,0,.36)
@@ -9942,23 +9970,25 @@ function tickTime(dt){
      }
    }})
  batch(body,true)
- const datumReader=group(p,0,-1.21,.28)
+ // Keep the recorder clear of both the sampler cradle and the exposure
+ // strip. A seated recorder remains in its socket throughout playback.
+ const datumReader=group(p,-1.96,-1.21,.38)
  shell(datumReader,blue,0,0,-.21,.65,.47,.19,.096)
  for(const s of [-1,1])box(datumReader,silver,.201*s,0,0,.063,.48,.135)
  const datumSlot=group(datumReader)
  cyl(datumSlot,ink,0,-.13,.034,.157,.17)
- ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
+ const datumRim=ring(datumSlot,iceLight,0,-.047,.034,.145,.014,'y')
  const datumDrum=group(datumReader)
  cyl(datumDrum,opal,0,0,0,.109,.46)
  for(let j=-2;j<=2;j++)cyl(datumDrum,j%2?iceLight:silver,0,j*.082,0,.133,.041)
  ring(datumDrum,amber,0,.287,0,.093,.029)
  let seating=0
- bind(datumSlot,{station:id,id:'fitDatum',name:'Pressure reader',kind:'pull',axis:[0,-1,0],
+ bind([datumSlot,datumDrum],{station:id,id:'fitDatum',name:'Pressure recorder',kind:'pull',axis:[0,-1,0],
    enabled:()=>inFlood()&&S.datumPlug===1&&!S.evidence,
-   hit:()=>datumSlot.getWorldPosition(V()).toArray(),get:()=>seating,
+   hit:()=>(datumDrum.visible?datumDrum:datumSlot).getWorldPosition(V()).toArray(),get:()=>seating,
    set:v=>{seating=cl(v,0,.32)},
    end:cancel=>{
-     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0)}
+     if(!cancel&&seating>.24){S.datumPlug=2;sfx('latch',0);announce('Pressure recorder · seated')}
      seating=0
    }})
  const flash=group(probe)
@@ -9972,9 +10002,10 @@ function tickTime(dt){
      lightWell.intensity=0
      if(!p.visible)return
      if(!N()||N().cycle!==(S.cycle||0))S.negative=newExposure()
-     datumReader.visible=inFlood()&&!S.evidence
-     datumDrum.visible=S.datumPlug===2||seating>0
+     datumReader.visible=inFlood()
+     datumDrum.visible=S.datumPlug===2||S.datumPlug===1&&focus===id
      datumDrum.position.y=S.datumPlug===2?.08:.4-seating
+     datumRim.material=S.datumPlug===2?cool:iceLight
      const n=N(),ready=archiveReady()
      if(!n.instrument){
        if(n.stage===1&&S.cycle)prepare(n)
@@ -10022,7 +10053,7 @@ function tickTime(dt){
      strip.visible=!!n.plates&&ready
      if(strip.visible&&painted!==n&&stage===3)engrave(n)
      rack.visible=!!n.plates&&ready&&exposure<.17
-     holder.visible=!tool&&!n.plates
+     holder.visible=ready&&!tool&&!n.plates
      if(rack.visible)articulate(n,dt)
      field.visible=!tool&&!n.plates&&(stage===1||stage===2)
      let matches=0
@@ -10038,11 +10069,17 @@ function tickTime(dt){
      }
      if(!ready)legend('ARCHIVE','#948aa8','OFFLINE')
      else if(!stage)legend('VIADUCT   /   1890','#ffa63d',redress()<.112?'IN REGISTER':'OFFSET '+Math.ceil(redress()*100))
-     else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',n.instrument.toUpperCase())
+     else if(stage===1&&tool)legend(titles[n.instrument],'#81fff3',traceNames[n.instrument])
      else if(stage===1&&n.plates)legend('PASSAGE   /   '+S.cycle+'   →   '+(S.cycle+1),'#bda2ff','DOUBLE EXPOSURE')
      else if(stage===1)legend('03.17   /   ECHO','#9befff',matches+' / 3 IN PHASE')
      else if(stage===2)legend('SAMPLE   /   03.17','#ffb649','UNRECORDED')
-     else legend(['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind],'#73ffd4','ARCHIVED')
+     else {
+       // The sampler follows the strongest echo, but playback shows every fault.
+       const {wet,hot,late}=S.incident
+       const damage=wet&&hot?'FRACTURE + FIRE':wet&&late?'FRACTURE + DRIFT':hot&&late?'FIRE + DRIFT':
+         ['FOOTING FRACTURE','RELAY FIRE','SIGNAL DRIFT','SPAN INTACT'][kind]
+       legend(damage,'#73ffd4','ARCHIVED')
+     }
      bezel.visible=stage===2
      const proximity=cl(1-moved()/1.42,0,1)
      dockLight.color.setHex(stage===3?0x73ffd4:stage===2?0xffb649:0xb8f8ff)
@@ -11905,7 +11942,7 @@ function logEntry(){
    if(!S.witnessed)return 'She said she’d hold the boat up to the window. I can see every window from here. I’m afraid to count them.'
    return S.outcome==='saved'?'03:18. “Dad? We’re across.” I can hear her folding the ticket. I had forgotten that sound.':'I kept the phone at my ear until my hand went numb. A man on the platform asked if I was waiting for someone.'
  }
- if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'For a moment I saw her in the glass. I turned round before I realised whose eyes she’d inherited.'
+ if(S.era==='future')return S.evidence?'Three seconds of her voice. I played them until the words ran together. I miss the little intake of breath just before she says Dad.':'I left the works in 1890. Two hundred and fifty years later, the glass still carries the trace of my engine.'
  if(S.era==='past')return 'The cold comes up through the soles of my boots. From here I can see the bank where Father will build the works. There’s a tree growing where his desk should be.'
  if(S.boarded)return 'The seat is still too big for me. Father used to fold his coat behind my back.'
  if(S.cycle)return 'I came back with my hand still cupped around the place where the phone had been.'
@@ -11919,17 +11956,34 @@ function letter(){
  if(S.era==='past')return 'You once asked if a river remembers the shape of a boat. I wish I’d asked you what you thought.'
  return 'You left your paper boat in my coat. I found it on the train home, flattened between the lining and my ticket. I spent the whole journey trying to get the bow right.'
 }
+// When both parts are loose, follow the most recent pickup. This affects
+// the light path and the eye only. Either part can still be fitted first.
+let lastPickup=''
 function destination(){
  if(S.era!=='future')return null
  if(S.evidence)return ['Return field',0,1]
+ const archive=['Fracture archive',-5.35,-4.1]
+ const cell=['Thermal cell',inFlood()?5.35:-5.52,6.67]
+ if(releaseView?.link)lastPickup=releaseView.heat?'comb':'recorder'
+ if(inFlood()&&S.datumPlug===1&&!(S.wick===1&&lastPickup==='comb'))return archive
+ if(inSolar()&&S.wick===1)return cell
  if(!S.beamPower)return ['Beam relay',5.35,6.74]
- if(inFlood()&&!S.futureDry)return ['Siphon',-5.68,6.74]
- if(inFlood()&&!S.datumPlug)return ['Siphon',-5.68,6.74]
+ if(inFlood()&&(!S.futureDry||!S.datumPlug))return ['Siphon',-5.68,6.74]
  if(inSolar()&&(!S.shadeFit||!S.wick))return ['Sun shield',5.35,-3.58]
- if(inSolar()&&!S.cellFit)return ['Thermal cell',inFlood()?5.35:-5.52,6.67]
- return ['Fracture archive',-5.35,-4.1]
+ if(inSolar()&&!S.cellFit)return cell
+ return archive
 }
-let priorStory='',storyUntil=0
+function crossingSound(){
+ const {wet,hot,late}=S.incident
+ if(wet&&hot)return 'The relay window flared orange. I heard the pier crack through her phone.'
+ if(wet&&late)return 'Two bells on the same span. Then the pier gave way.'
+ if(hot&&late)return 'Both trains were on the span when the relay caught fire.'
+ if(wet)return 'The pier went first. I heard the stone crack through her phone.'
+ if(hot)return 'The relay window went orange. Then the line went quiet.'
+ if(late)return 'Two bells. Both trains were cleared onto the same span.'
+ return 'One bell. I can still hear her breathing.'
+}
+let priorStory='',storyUntil=0,gripSeen=!!S.seatEarned
 function annotations(){
  const a=destination()
  const say=(key,line)=>[key,line]
@@ -11938,22 +11992,26 @@ function annotations(){
      if(S.witnessed)return S.outcome==='saved'
        ?say('safe','Chapter I complete  ·  03:18  “Dad? We’re across. I’ve still got the boat.”')
        :say('slip','The line went dead again. Something stirred inside the recorder.')
-     if(window.crossingBeat===2)return say('impact',S.outcome==='saved'?'One bell. I can still hear her breathing.':S.incident.wet?'The pier went first. I heard the stone crack through her phone.':S.incident.hot?'The relay window went orange. Then the line went quiet.':'Two bells. Both trains were cleared onto the same span.')
+     if(window.crossingBeat===2)return say('impact',crossingSound())
      if(window.crossingBeat===1)return say('voice','“Dad, can you see me? First carriage. Look for the boat.”')
      return say('brake','Three seconds before her call cuts out. The service pier is frozen in time.')
    }
    if(S.era==='past')return S.pastFixed?say('well','The well has emptied. Its lamp is shining on the pod.'):S.lampRaft>.96?say('lamp','The lamp is safe on the sill. The well is still full.'):S.iceSplit?say('break','Water under the ice. There’s a light below the surface.'):say('ice','1847. The water from the burnt return froze here, years before Father built the works.')
    if(a){
      if(S.evidence)return say('read','I have the last three seconds of her call. The field in the middle of the hall leads back to it.')
-     if(window.salvaged()){
+     if(archiveReady()){
        const stage=S.negative?.stage||0
        const key=S.negative?.instrument
-       if(key==='shock')return say(key,'The bridge remembers the load. Even the centre pier is moving under her train.')
-       if(key==='heat')return say(key,'The relay glass fused. Three separate signals went in. The colours came out in the wrong places.')
-       if(key==='drift')return say(key,'Her train is crossing in both directions. Only one section of track is empty.')
+       if(key==='shock')return say(key,'I know that jolt. I felt it through the floor of the works. The bridge remembers it too.')
+       if(key==='heat')return say(key,'The relay glass kept a trace of the heat from my engine. I can see three colours in it.')
+       if(key==='drift')return say(key,'The delay I saw on the engine trace is here too, in the space between the trains.')
        if(S.negative?.plates)return say('comparison','The violet trace is the crossing I remember. The green one is the crossing I just built. Both carry her train.')
-       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader below the glass is empty.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'The survey glass survived. That’s her bridge, before the arches shifted.')
+       return say('survey'+stage,stage===2?'Her voice is caught in the probe. The reader below the glass is empty.':stage===1?'Three echoes of the same bell. Where they meet is the instant she called.':'That’s her bridge in the survey glass. It still bears the imprint of the engine I built in 1890.')
      }
+     if(a[0]==='Fracture archive')return say('recorder','The pressure recorder is cold in my hand. The glass is still dark.')
+     if(a[0]==='Siphon'&&S.futureDry)return say('dry','The water’s gone. I heard the jaws around the recorder spring apart.')
+     if(a[0]==='Sun shield'&&S.shadeFit)return say('seam','The last slit of daylight has gone. The little brass grip came loose with a click.')
+     if(a[0]==='Thermal cell'&&S.wick===1)return say('comb','Three little teeth. The comb is still warm from the sun.')
      return say(a[0],({
        'Beam relay':'2140. Two trains took the same signal. The broken light paths end at the relay.',
        Siphon:'The pier cracked under load. Water has reached the records. The siphon can clear it.',
@@ -11961,8 +12019,16 @@ function annotations(){
        'Thermal cell':'The seam is holding. One drop of coolant has to reach the wick.'
      })[a[0]])
    }
-   if(S.boarded)return say('pilot','Her train is still two centuries away. The instruments at the helm are waking up.')
-   if(S.coreFit)return say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   if(S.boarded)return say('pilot','Her train is still more than a century away. The instruments at the helm are waking up.')
+   if(S.coreFit){
+     if(S.cycle)return say('refit','The drive catches. The room is slipping away again.')
+     return podCycle.loading?say('transfer','The floor trembles as the drive rolls under the keel.'):say('carriage','The drive is under the keel. I can get into the pilot seat now.')
+   }
+   if(S.seatEarned&&!S.gripFitted&&(!gripSeen||priorStory==='seat'&&(focus===1||releaseView||clock<storyUntil&&focus<0))){
+     gripSeen=true
+     return say('seat','The grip came free of the mirror. I recognise the worn brass from Father’s pilot seat.')
+   }
+   if(S.cast&&!S.castCollected)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')
    if(S.cast&&!driven())return say('unloaded','The wheel is still turning, but the pump has fallen silent. The gauges have shifted.')
    if(S.fabricated)return say('head','The whole room smells of hot oil.')
    if(assemblyOpen()){
@@ -11971,9 +12037,7 @@ function annotations(){
    if(S.canopyFit)return say('roof','The seal held. The hands above the roof have let go.')
    if(S.shellFit)return say('sill','The hull took its own weight. I felt the last bolt go home through the soles of my boots.')
    if(S.dock)return say('dock','The sling is clear. Both shoulders are riding the same bridge.')
-   if(S.seatEarned)return say('seat','The grip came free. It bears the mark of the pilot’s cradle.')
-   if(S.cast)return say('cast','The bronze has cooled. Father used a ring like this to steady the drive.')
-   if(S.keelEarned)return say('keel','Pressure lifted the keel. That’s the first piece of my way back to her.')
+   if(S.keelEarned)return S.cast?say('driven','The belt has taken up the new load. I can feel the floor vibrating again.'):say('keel','Pressure lifted the keel. I can feel the whole floor vibrating.')
    if(S.weight)return say('weight','The cup took the load. I heard the canopy counterweight drop beside the pod.')
    return say('start',opening)
  }
@@ -12012,8 +12076,15 @@ function showNotebook(){
  $('edition').textContent='Passage '+(S.cycle+1)+'  /  '+dates[S.era]
  $('imprint').setAttribute('aria-hidden','false')
  $('imprint').setAttribute('aria-label',dates[S.era])
- const carried=[S.wick===1&&'capillary comb',S.datumPlug===1&&'pressure recorder',S.castCollected&&!S.rimLoaded&&!S.ringTrue&&'cast rim',S.rimTaken&&!S.ringTrue&&'trued ring',S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'brake eccentric'].filter(Boolean)
- $('log').textContent=logEntry()+(carried.length?' · Carrying '+carried.join(' and '):'')
+ const carried=[
+   S.wick===1&&'capillary comb',S.datumPlug===1&&'pressure recorder',
+   S.seatEarned&&!S.gripFitted&&'carriage grip',
+   S.castCollected&&!S.rimLoaded&&!S.rimTaken&&!S.ringTrue&&'cast rim',
+   S.rimTaken&&!S.ringTrue&&'trued rim',
+   S.haulDog===1&&'ratchet pawl',S.brakeCam===1&&'eccentric'
+ ].filter(Boolean)
+ const list=carried.length>1?carried.slice(0,-1).join(', ')+' and '+carried.at(-1):carried[0]
+ $('log').textContent=logEntry()+(list?' · Carrying '+list:'')
  $('entries').textContent=letter()
  for(const button of document.querySelectorAll('#leaves [data-leaf]'))button.onclick=()=>openLeaf(button.dataset.leaf)
  openLeaf('entry')
@@ -12084,7 +12155,7 @@ function lockedView(){return !!inspection||S.boarded}
 const pressStation=i=>i===coreIndex||i===window.assemblyIndex
 // The dock spans two modelling stations. One inspection owns the whole
 // working face, regardless of which grip the first touch happened to hit.
-const dockGrips=new Set(['fin1','fin2','fin3','fin4','couch','seatback','canopy','hatch'])
+const dockGrips=new Set(['fin1','fin2','fin3','fin4','fitGrip','couch','seatback','canopy','hatch'])
 function frameDock(q){
  q.face="Front";q.previous=null;q.dockFace=true
  q.fixed=[0,2.02,6.45,0,4.56,6.3,2.82]
@@ -12111,6 +12182,10 @@ function pick(x,y,hits,touch=false){
      if(dist<limit){nearest=c;limit=dist}
    }
    if(nearest)return nearest
+ }
+ if(inspection?.dockFace&&!$('gripPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*($('rimPocket').hidden?.53:.3))<36){
+   const item=controls.find(c=>c.id==='fitGrip'&&validControl(c))
+   if(item)return item
  }
  if(inspection?.recess&&!$('rimPocket').hidden&&Math.abs(x-innerWidth*.09)<39&&Math.abs(y-innerHeight*.53)<39){
    const item=controls.find(c=>c.inventory&&c.lens===inspection.recess&&validControl(c))
@@ -12160,7 +12235,7 @@ function sightline(){
    const [label,x,z]=destination()
    return {label,spot:V(x,1.8,z)}
  }
- if(S.coreFit)return bay(4)
+ if(S.coreFit)return S.cycle||podCycle.loading?undefined:bay(4)
  // The governor has a different load after casting. An open cabinet
  // doesn't mean its pressure supply is ready.
  const governor=()=>bay(0,names[0],specs[0].views[1].at)
@@ -12182,7 +12257,7 @@ function sightline(){
  // Aim at an unfinished subassembly rather than the cradle's shared origin.
  const active=new Set(controls.filter(validControl).map(c=>c.station))
  const podAreas=[
-   [S.seatEarned&&!S.seatFit,['couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
+   [S.seatEarned&&!S.seatFit,['fitGrip','couch','seatback'],'Pilot cradle',[0,1.19,1.92]],
    [S.canopyFit&&!S.seatFit&&S.visor<1.33,['hatch'],'Pressure glass',[1.05,1.85,2.48]],
    [S.keelEarned&&!S.keelFit,['keel'],'Ballast bed',[S.ks-3.35,.724,2]],
    [S.rimTaken&&!S.ringTrue,['raceSeat'],'Drive flange',[-2.36,1.63,1]],
@@ -12906,6 +12981,13 @@ function faceReturn(){
  yaw=Math.atan2(eye.x,eye.z-1);pitch=Math.atan2(1.6-eye.y,Math.hypot(eye.x,eye.z-1))
  syncLens()
 }
+function facePod(){
+ // Leave the player standing by the press, looking where the drive arrived.
+ inspection=null;sequence=look=walkTo=null;focus=-1;zoom=focusZoom=1
+ yaw=Math.atan2(eye.x,eye.z-1)
+ pitch=Math.atan2(1.45-eye.y,Math.hypot(eye.x,eye.z-1))
+ syncLens()
+}
 function clearRelease(){
  if(!releaseView)return
  const name=releaseView.name
@@ -12913,7 +12995,8 @@ function clearRelease(){
  if(name==='signal'){releaseView=null;if(restored())faceReturn();return}
  if(name==='casting'){window.finishCasting?.();releaseView=null;return}
  if(name==='race'){releaseView=null;return}
- if(name!=='transfer'){
+ if(name==='transfer')facePod()
+ else{
    podCycle.finish(name)
    sfx('podStop',4)
  }
@@ -12926,7 +13009,7 @@ function chase(heat){
  if(releaseView||jump||!inspection)return
  const x=inFlood()?5.35:-5.52
  const knots=heat?[[7.69,2.455,-3.06],[7.12,3.96,-2.58],[4.63,4.28,-1.87],[2.53,3.98,.51],[x*.35,3.95,2.34],[x,3.62,4.97],[x-1.62,3.506,6.32]]:
- [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-5.35,.35,-3.24],[-5.35,1.35,-3.79]]
+ [[-3.92,1.92,5.85],[-3.71,.47,4.71],[-3.22,.19,2.38],[-3.03,.19,.18],[-3.74,.16,-2.18],[-6.15,.35,-3.24],[-7.31,1.35,-3.79]]
  const curve=new T.CatmullRomCurve3(knots.map(k=>V(...k)))
  const link=group(scene),tip=ball(link,heat?thermalMaterial:tracerMaterial,0,0,0,.074)
  glow(tip,0,0,0,1.02,heat?0xffab44:0x42d4ff)
@@ -12953,7 +13036,7 @@ function frameRelease(){
    pos.y+=heat?-.45:.74
    cam.position.copy(pos);cam.lookAt(tip.position);cam.rotateZ(.055*sin(t*2.28))
    cam.position.lerp(old,1-k);cam.quaternion.slerp(rot,1-k);cam.fov+=(48-cam.fov)*k
-   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('latch',heat?2:0,.69)}
+   if(u===1&&!releaseView.hit){releaseView.hit=true;sfx('chime',heat?2:0,.42)}
    return
  }
  if(name==='signal'){
@@ -12974,6 +13057,7 @@ function frameRelease(){
    cam.fov+=(at(7)-cam.fov)*blend
    return
  }
+ if(name==='transfer'&&t>=shot.end-shot.out&&inspection)facePod()
  if(t>=shot.end||jump||S.era!=='now'||S.boarded){releaseView=null;return}
  const path=shot.frames.findLast(line=>line[0][0]<=t)||shot.frames[0]
  const k=n=>railValue(t,n,path)

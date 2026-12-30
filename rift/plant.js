@@ -18,6 +18,14 @@ try{
  }
 }catch{volatile=true}
 function save(){try{localStorage.setItem(slot,JSON.stringify(s))}catch{volatile=true}}
+// The old valley shared the landing with the Fold. A save on its far
+// bank (even mid-crossing) must return with its own later chapters intact.
+if(connected&&restored){
+ if(s.z<13.8||s.z<15.75&&abs(s.x)>1.15)
+  Object.assign(s,{x:0,z:14,yaw:PI,pitch:0})
+ if(s.ron.heldSel!=='ronPart')s.ron.heldSel=''
+}
+const crossingValley=()=>!connected&&s.run>0&&!s.done
 const stations=[],updates=[],sides=[-1,1]
 function station(x,y,z,w,h,angle=0){
  const p=group(scene,x,y,z);p.rotation.y=angle
@@ -454,7 +462,7 @@ const route=()=>{
 }
 function simulate(dt){
  clock+=dt
- if(s.run>0&&!s.done){
+ if(crossingValley()){
  s.run=clamp(s.run+dt/8)
  if(s.run===1){
  s.done=true;s.x=16.86;s.z=-7;s.yaw=-PI/2;s.pitch=.03
@@ -569,3 +577,11 @@ updates.push(()=>{
   q.visible=s.done||j%3!==0
  })
 })
+// The separate Fracture playtest owns these stations, vehicles and ticks.
+// Keep station indices stable for both builds without animating or picking
+// old machinery on the connected landing.
+if(connected){
+ for(const f of stations){f.p.visible=false;f.tick.length=0}
+ updates.length=0
+ car.visible=false
+}
